@@ -4,6 +4,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
 require("./buildings");
 require("./city");
 require("./difficulty");
+require("./happiness");
+require("./health");
 require("./improvements");
 require("./promotions");
 require("./resources");

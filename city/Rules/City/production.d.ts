@@ -8,21 +8,12 @@ import { Game } from '@civ-clone/core-game';
 import { Production } from '../../Yields';
 import ProductionChanged from '@civ-clone/core-city-build/Rules/ProductionChanged';
 import Yield from '@civ-clone/core-yield/Yield';
-type ProductionGame = Pick<
-  Game,
-  | 'cities'
-  | 'cityBuilds'
-  | 'cityImprovements'
-  | 'extension'
-  | 'playerResearch'
-  | 'rules'
->;
 /** What a turn's production does, in Civilization IV: it goes into what the city is building, or is kept for the next thing. */
 export declare const produce: (
-  game: ProductionGame
+  game: Game
 ) => (production: Production, city: City, yields: Yield[]) => void;
 export declare const getRules: (
-  game: ProductionGame
+  game: Game
 ) => (
   | BuildOverflow
   | BuildingCancelled

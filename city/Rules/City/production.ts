@@ -17,16 +17,6 @@ import { cityWorks } from '../../CityWorks';
 import { knownBuilding } from '../../../buildings/buildingTable';
 import { inDisorder } from '../../lib/inDisorder';
 
-type ProductionGame = Pick<
-  Game,
-  | 'cities'
-  | 'cityBuilds'
-  | 'cityImprovements'
-  | 'extension'
-  | 'playerResearch'
-  | 'rules'
->;
-
 const itemOf = (cityBuild: CityBuild): typeof Buildable | null =>
   (cityBuild.building()?.item() ?? null) as typeof Buildable | null;
 
@@ -35,7 +25,7 @@ const madeThisTurn = new WeakMap<CityBuild, number>();
 
 /** What a turn's production does, in Civilization IV: it goes into what the city is building, or is kept for the next thing. */
 export const produce =
-  (game: ProductionGame) =>
+  (game: Game) =>
   (production: Production, city: City, yields: Yield[]): void => {
     if (inDisorder(city, yields, game)) {
       return;
@@ -74,7 +64,7 @@ export const produce =
   };
 
 export const getRules = (
-  game: ProductionGame
+  game: Game
 ): (
   | BuildOverflow
   | BuildingCancelled

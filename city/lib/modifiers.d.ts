@@ -3,20 +3,17 @@ import City from '@civ-clone/core-city/City';
 import { Game } from '@civ-clone/core-game';
 /** What adds to what a city makes of something, and by how many percent. */
 export type Modifier = [source: string, percent: number];
-type ModifierGame = Pick<Game, 'cityImprovements' | 'playerResearch'>;
-/** Whether `city` has electricity. */
-export declare const hasPower: (city: City, game: ModifierGame) => boolean;
 /** What adds to `city`'s production, of `item` if it's building one. */
 export declare const productionModifiers: (
   city: City,
   item: typeof Buildable | null,
-  game: ModifierGame
+  game: Game
 ) => Modifier[];
 /** The same of what its commerce goes to, as the tables name it. */
 export declare const commerceModifiers: (
   city: City,
   kind: 'culture' | 'espionage' | 'gold' | 'research',
-  game: ModifierGame
+  game: Pick<Game, 'cityImprovements' | 'playerResearch'>
 ) => Modifier[];
 /** All of `modifiers` together, as what 100 becomes. */
 export declare const percentOf: (modifiers: Modifier[]) => number;
@@ -28,4 +25,3 @@ export declare const sharesOf: (
   base: number,
   modifiers: Modifier[]
 ) => [source: string, amount: number][];
-export {};

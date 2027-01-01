@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.deriveAvailableRules = void 0;
+const resources_1 = require("../../../network/lib/resources");
 const canHave_1 = require("../../lib/canHave");
 const improvementTable_1 = require("../../improvementTable");
 const Available_1 = require("@civ-clone/core-tile-improvement/Rules/Available");
@@ -32,6 +33,11 @@ const deriveAvailableRules = (game) => (requirement) => {
                 new Criterion_1.default((...[tile]) => tile.isLand() &&
                     !(0, onTile_1.isPeak)(tile) &&
                     onTile(tile).every((other) => { var _a, _b; return ((_b = (_a = (0, improvementTable_1.knownRoute)(other)) === null || _a === void 0 ? void 0 : _a.entry.rank) !== null && _b !== void 0 ? _b : -1) < route.entry.rank; })),
+                // And a railroad needs Coal or Oil beside it.
+                new Criterion_1.default((...[tile, , player]) => {
+                    var _a, _b;
+                    return (_b = (_a = route.entry.prereqOrBonuses) === null || _a === void 0 ? void 0 : _a.some((keys) => keys.every((key) => (0, resources_1.isInReach)(key, tile, player, game)))) !== null && _b !== void 0 ? _b : true;
+                }),
             ]
             : [
                 new Criterion_1.default((...[tile, , player]) => {

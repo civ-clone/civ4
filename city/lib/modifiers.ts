@@ -1,33 +1,42 @@
+import { hasPower } from './power';
+import { resourcesOf } from '../../network/lib/resources';
 import Buildable from '@civ-clone/core-city-build/Buildable';
 import City from '@civ-clone/core-city/City';
 import { Game } from '@civ-clone/core-game';
 import Unit from '@civ-clone/core-unit/Unit';
 import { unitEntry } from '../../unit/unitTable';
+import { knownBuilding } from '../../buildings/buildingTable';
 import { workingIn } from '../../buildings/lib/buildings';
 
 /** What adds to what a city makes of something, and by how many percent. */
 export type Modifier = [source: string, percent: number];
 
-type ModifierGame = Pick<Game, 'cityImprovements' | 'playerResearch'>;
-
-/** Whether `city` has electricity. */
-export const hasPower = (city: City, game: ModifierGame): boolean =>
-  workingIn(city, game).some(({ entry }) => entry.power);
-
 /** What adds to `city`'s production, of `item` if it's building one. */
 export const productionModifiers = (
   city: City,
   item: typeof Buildable | null,
-  game: ModifierGame
+  game: Game
 ): Modifier[] => {
-  const unit = item === null ? null : unitEntry(item as unknown as typeof Unit),
+  const resources = resourcesOf(city, game),
+    building = item === null ? null : knownBuilding(item as never),
+    unit = item === null ? null : unitEntry(item as unknown as typeof Unit),
     power = hasPower(city, game);
 
-  return workingIn(city, game)
-    .map(
+  return [
+    // What it's made of comes ready to hand.
+    ...Object.entries(building?.entry.bonusProductionModifiers ?? {}).filter(
+      ([key]) => resources.has(key)
+    ),
+    ...workingIn(city, game).map(
       ({ building, entry }): Modifier => [
         building.name,
         (entry.yieldModifiers?.production ?? 0) +
+          (entry.bonusYieldModifiers ?? [])
+            .filter(({ bonusType }) => resources.has(bonusType))
+            .reduce(
+              (total, { yieldModifiers }) => total + yieldModifiers.production,
+              0
+            ) +
           (power ? entry.powerYieldModifiers?.production ?? 0 : 0) +
           (unit === null
             ? 0
@@ -36,15 +45,15 @@ export const productionModifiers = (
             ? entry.militaryProductionModifier ?? 0
             : 0),
       ]
-    )
-    .filter(([, percent]) => percent !== 0);
+    ),
+  ].filter(([, percent]) => percent !== 0);
 };
 
 /** The same of what its commerce goes to, as the tables name it. */
 export const commerceModifiers = (
   city: City,
   kind: 'culture' | 'espionage' | 'gold' | 'research',
-  game: ModifierGame
+  game: Pick<Game, 'cityImprovements' | 'playerResearch'>
 ): Modifier[] =>
   workingIn(city, game)
     .map(
