@@ -1,3 +1,4 @@
+import { rememberedOf } from '../../world/lib/forgetYields';
 import { Game } from '@civ-clone/core-game';
 import Player from '@civ-clone/core-player/Player';
 import Tile from '@civ-clone/core-world/Tile';
@@ -11,6 +12,7 @@ type Irrigated = Pick<
   Game,
   | 'cities'
   | 'extension'
+  | 'players'
   | 'playerResearch'
   | 'terrainFeatures'
   | 'tileImprovements'
@@ -52,26 +54,34 @@ const carries = (game: Irrigated, tile: Tile): boolean => {
   return owner !== null && knowsAny(game, owner, spreading);
 };
 
-/** Whether water has come to `tile`, across it and any number like it, from fresh water. */
+/**
+ * Whether water has come to `tile`, across it and any number like it, from fresh water. It's the same for all that are
+ *  joined, so it's worked out once for them together.
+ */
 export const isIrrigated = (game: Irrigated, tile: Tile): boolean => {
-  if (!carries(game, tile)) {
-    return false;
+  const known = rememberedOf<boolean>(game, 'irrigated'),
+    before = known.get(tile);
+
+  if (before !== undefined) {
+    return before;
   }
 
-  const channel = new Set<Tile>([tile]);
+  const channel = new Set<Tile>(carries(game, tile) ? [tile] : []);
 
   for (const along of channel) {
-    if (hasFreshWater(along, game.terrainFeatures)) {
-      return true;
-    }
-
     along
       .getNeighbours()
       .filter((beside) => !channel.has(beside) && carries(game, beside))
       .forEach((beside) => channel.add(beside));
   }
 
-  return false;
+  const wet = [...channel].some((along) =>
+    hasFreshWater(along, game.terrainFeatures)
+  );
+
+  [tile, ...channel].forEach((along) => known.set(along, wet));
+
+  return wet;
 };
 
 /** Whether `tile` has water to farm with: its own, or what comes from beside it. */
@@ -79,7 +89,7 @@ export const hasIrrigation = (game: Irrigated, tile: Tile): boolean =>
   hasFreshWater(tile, game.terrainFeatures) ||
   tile.getNeighbours().some((beside) => isIrrigated(game, beside));
 
-/** The tiles whose water may be other than it was, if `tile` has become a farm or stopped being one: each farm joined to it, and what's beside them. */
+/** The tiles whose water may be other than it was, if `tile` has become a farm, a city, a lake or somebody's, or stopped being one: each farm joined to it, and what's beside them. */
 export const watered = (game: Irrigated, tile: Tile): Tile[] => {
   const channel = new Set<Tile>([tile]),
     beside = new Set<Tile>([tile]);

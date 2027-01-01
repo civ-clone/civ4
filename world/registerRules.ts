@@ -6,7 +6,7 @@ import tileYield from './Rules/Tile/yield';
 
 export const register = (game: Game): void =>
   game.rules.register(
-    ...built(game.terrainFeatures, game.rng),
+    ...built(game),
     ...pickGenerator(game),
     ...terrainChanged(game),
     ...tileYield(game)

@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.placeResources = exports.latitudeOf = void 0;
+const landMasses_1 = require("../../world/lib/landMasses");
 const resourceTable_1 = require("../resourceTable");
 const terrainTable_1 = require("../../world/terrainTable");
 const onTile_1 = require("../../world/lib/onTile");
@@ -18,24 +19,6 @@ const distanceBetween = (a, b, world) => {
     const along = (from, to, size) => Math.min(Math.abs(from - to), size - Math.abs(from - to)), x = along(a.x(), b.x(), world.width()), y = along(a.y(), b.y(), world.height());
     return Math.max(x, y) + Math.floor(Math.min(x, y) / 2);
 };
-// Every tile with the body of land or water it's part of. Coast and Ocean are the same water.
-const bodiesOf = (tiles) => {
-    const bodies = new Map();
-    tiles.forEach((start) => {
-        if (bodies.has(start)) {
-            return;
-        }
-        const body = new Set([start]);
-        for (const tile of body) {
-            bodies.set(tile, body);
-            tile
-                .getNeighbours()
-                .filter((beside) => beside.isWater() === start.isWater())
-                .forEach((beside) => body.add(beside));
-        }
-    });
-    return bodies;
-};
 /**
  * Lays `world`'s resources as the game does: in the order it gives, as many of each as it says for the players and for
  *  the tiles that suit it, and not beside another. Some are all on one continent, or as few as will hold them, so that
@@ -43,7 +26,10 @@ const bodiesOf = (tiles) => {
  *  in clumps.
  */
 const placeResources = (world, terrainFeatureRegistry, randomNumberGenerator) => {
-    const tiles = world.entries(), bodies = bodiesOf(tiles), { defaultPlayers } = (0, worldSize_1.nearestSize)(world.width() * world.height()), random = (below) => Math.floor(randomNumberGenerator() * below), 
+    const tiles = world.entries(), bodies = new Map((0, landMasses_1.bodiesOf)(world).flatMap((body) => [...body].map((tile) => [tile, body]))), 
+    // Nobody has joined yet as the world is made, so it's for as many as usually play on one this size, where the game
+    //  counts who does.
+    { defaultPlayers } = (0, worldSize_1.nearestSize)(world.width() * world.height()), random = (below) => Math.floor(randomNumberGenerator() * below), 
     // What's been laid, by this or by whoever drew the world.
     laid = new Map(), shuffled = (sites) => sites
         .map((tile) => [randomNumberGenerator(), tile])
@@ -60,10 +46,8 @@ const placeResources = (world, terrainFeatureRegistry, randomNumberGenerator) =>
         })
             .find((key) => key !== undefined)) !== null && _a !== void 0 ? _a : null;
     }, 
-    // Whether any city could ever work it: water has to be near land that isn't a Peak.
-    inReach = (tile) => within(tile, 2).some((other) => other.isLand() &&
-        !(0, onTile_1.isPeak)(other) &&
-        distanceBetween(tile, other, world) <= 2), 
+    // Whether any city could ever work it: water has to be near land.
+    inReach = (tile) => within(tile, 2).some((other) => other.isLand() && distanceBetween(tile, other, world) <= 2), 
     // What matters of each tile, which is the same for every resource. There's nothing of a Peak, or of water out of reach.
     sitesToUse = tiles
         .filter((tile) => !(0, onTile_1.isPeak)(tile) && (tile.isLand() || inReach(tile)))

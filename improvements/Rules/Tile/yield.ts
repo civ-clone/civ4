@@ -1,4 +1,4 @@
-import { Amounts } from '../../../world/Rules/Tile/yield';
+import { Amounts, natureOf } from '../../../world/Rules/Tile/yield';
 import { Food, Production, Trade } from '../../../world/Yields';
 import {
   KnownImprovement,
@@ -82,14 +82,24 @@ export const getRules = (game: Game): TileYield[] => [
           player
         );
 
+        // Together they never make less than nothing: a Workshop on fallout has no food to take.
+        const nature =
+          Math.min(food, production, commerce) < 0
+            ? natureOf(
+                tile,
+                game.terrainFeatures,
+                resourceKnownTo(tile, player, game)?.entry.yieldChanges
+              )
+            : null;
+
         return (
           [
-            [Food, food],
-            [Production, production],
-            [Trade, commerce],
+            [Food, Math.max(food, -(nature?.food ?? 0))],
+            [Production, Math.max(production, -(nature?.production ?? 0))],
+            [Trade, Math.max(commerce, -(nature?.commerce ?? 0))],
           ] as [new (value: number, provider?: string) => Yield, number][]
         )
-          .filter(([, value]) => value !== 0)
+          .filter(([, value]) => Math.abs(value) > 0)
           .map(
             ([YieldType, value]) =>
               new YieldType(value, improvement.constructor.name)

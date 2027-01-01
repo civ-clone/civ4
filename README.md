@@ -14,3 +14,9 @@ They are numbers, flags and short names. None of the game's prose, art, sound or
 An entry leaves out whatever is none or nothing, what only draws or sounds, which jobs the original's own computer players
 give each unit, and the prices of its Advanced Start. A file is read from Beyond the Sword's folder first, then Warlords', then
 the original game's, as the game does.
+
+## Not yet
+
+- A Railroad needs Coal or Oil as well as its advance, which waits for cities and their trade.
+- Clearing woods or fallout with nothing built in their place waits for the units that do it.
+- Resources are laid for as many players as the game has by default on a world that size, as nobody has joined yet.

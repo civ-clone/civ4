@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.watered = exports.hasIrrigation = exports.isIrrigated = exports.isChannel = exports.needsNoIrrigation = void 0;
+const forgetYields_1 = require("../../world/lib/forgetYields");
 const advanceTable_1 = require("../../science/advanceTable");
 const freshWater_1 = require("../../world/lib/freshWater");
 const onTile_1 = require("../../world/lib/onTile");
@@ -25,29 +26,32 @@ const carries = (game, tile) => {
     const owner = game.extension(TileOwner_1.tileOwners).ownerOf(tile);
     return owner !== null && knowsAny(game, owner, spreading);
 };
-/** Whether water has come to `tile`, across it and any number like it, from fresh water. */
+/**
+ * Whether water has come to `tile`, across it and any number like it, from fresh water. It's the same for all that are
+ *  joined, so it's worked out once for them together.
+ */
 const isIrrigated = (game, tile) => {
-    if (!carries(game, tile)) {
-        return false;
+    const known = (0, forgetYields_1.rememberedOf)(game, 'irrigated'), before = known.get(tile);
+    if (before !== undefined) {
+        return before;
     }
-    const channel = new Set([tile]);
+    const channel = new Set(carries(game, tile) ? [tile] : []);
     for (const along of channel) {
-        if ((0, freshWater_1.hasFreshWater)(along, game.terrainFeatures)) {
-            return true;
-        }
         along
             .getNeighbours()
             .filter((beside) => !channel.has(beside) && carries(game, beside))
             .forEach((beside) => channel.add(beside));
     }
-    return false;
+    const wet = [...channel].some((along) => (0, freshWater_1.hasFreshWater)(along, game.terrainFeatures));
+    [tile, ...channel].forEach((along) => known.set(along, wet));
+    return wet;
 };
 exports.isIrrigated = isIrrigated;
 /** Whether `tile` has water to farm with: its own, or what comes from beside it. */
 const hasIrrigation = (game, tile) => (0, freshWater_1.hasFreshWater)(tile, game.terrainFeatures) ||
     tile.getNeighbours().some((beside) => (0, exports.isIrrigated)(game, beside));
 exports.hasIrrigation = hasIrrigation;
-/** The tiles whose water may be other than it was, if `tile` has become a farm or stopped being one: each farm joined to it, and what's beside them. */
+/** The tiles whose water may be other than it was, if `tile` has become a farm, a city, a lake or somebody's, or stopped being one: each farm joined to it, and what's beside them. */
 const watered = (game, tile) => {
     const channel = new Set([tile]), beside = new Set([tile]);
     for (const along of channel) {

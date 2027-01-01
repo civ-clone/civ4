@@ -15,10 +15,6 @@ export const getRules = (
     new High(),
     new Effect(carryFeatures(game.terrainFeatures))
   ),
-  new TerrainChanged(
-    'civ4-world:tile/terrain-changed/yields',
-    new Effect((tile: Tile): void => forgetYields(game, tile))
-  ),
 ];
 
 export default getRules;

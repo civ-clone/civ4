@@ -1,4 +1,9 @@
 import '../index';
+import PickGenerator from '@civ-clone/core-world-generator/Rules/PickGenerator';
+import { bodiesOf } from '../world/lib/landMasses';
+import { forgetYields } from '../world/lib/forgetYields';
+import { nearestSize } from '../world/lib/worldSize';
+import { latitudeOf } from '../resources/lib/placeResources';
 import {
   Coast,
   Desert,
@@ -22,10 +27,18 @@ import {
   Windmill,
   Workshop,
 } from '../improvements/TileImprovements';
-import { Forest, Hill, Oasis, River, SeaIce } from '../world/TerrainFeatures';
+import {
+  Fallout,
+  FloodPlains,
+  Forest,
+  Hill,
+  Oasis,
+  River,
+  SeaIce,
+} from '../world/TerrainFeatures';
 import { Food, Production, Trade } from '../world/Yields';
 import { Game, defaultGame } from '@civ-clone/core-game';
-import { featureOn, riverBetween } from '../world/lib/onTile';
+import { featureOn, isRiverSide, riverBetween } from '../world/lib/onTile';
 import { improvementTable, routeTable } from '../improvements/improvementTable';
 import { resourceOn, resourceKnownTo } from '../resources/lib/resourceOn';
 import Advance from '@civ-clone/core-science/Advance';
@@ -171,6 +184,7 @@ const playOn = async (rows: string[], seed = 1): Promise<Played> => {
     tile: Tile,
     Improvement: typeof TileImprovement
   ): TileImprovement => new Improvement(tile, game.rules),
+  farmOn = (tile: Tile): Farm => new Farm(tile, new Game().rules),
   on = ({ game }: Played, tile: Tile): string[] =>
     game.tileImprovements
       .getByTile(tile)
@@ -337,6 +351,97 @@ describe('resources', (): void => {
         )
     ).to.equal(true);
   });
+
+  it('should go by latitude, rivers, the size of the land and who plays', async (): Promise<void> => {
+    const totals = new Map<string, { found: number; beside: number }>();
+
+    for (const seed of [1, 2, 3]) {
+      const game = new Game({ rng: createRng(seed) });
+
+      registerImprovements(game);
+      registerWorld(game);
+
+      const [Picked] = game.rules.process(PickGenerator) as any[],
+        world = new World(
+          new Picked(52, 84, { topologyId: 'square' }),
+          game.rules,
+          game.landMasses
+        );
+
+      await world.build();
+      placeResources(world, game.terrainFeatures, game.rng);
+
+      const tiles = world.entries() as Tile[],
+        bodies = bodiesOf(world),
+        sizeOf = (tile: Tile): number =>
+          bodies.find((body) => body.has(tile))!.size;
+
+      resourceTable.forEach(({ entry, resource }) => {
+        const found = tiles.filter(
+            (tile) =>
+              resourceOn(tile, game.terrainFeatures)?.resource === resource
+          ),
+          total = totals.get(entry.key) ?? { found: 0, beside: 0 };
+
+        totals.set(entry.key, {
+          found: total.found + found.length,
+          beside:
+            total.beside +
+            found.filter((tile) =>
+              tile.getNeighbours().some((beside) => found.includes(beside))
+            ).length,
+        });
+
+        found.forEach((tile) => {
+          expect(latitudeOf(tile, world), entry.key).to.be.within(
+            entry.minLatitude ?? 0,
+            entry.maxLatitude ?? 90
+          );
+          expect(
+            entry.noRiverSide && isRiverSide(tile, game.terrainFeatures),
+            entry.key
+          ).not.to.equal(true);
+          expect(sizeOf(tile), entry.key).to.be.at.least(
+            entry.minAreaSize ?? 0
+          );
+        });
+
+        // No more at sea than the share of them that may be.
+        if (entry.minLandPercent && found.length > 0) {
+          expect(
+            (found.filter((tile) => tile.isLand()).length / found.length) * 100,
+            entry.key
+          ).to.be.at.least(entry.minLandPercent);
+        }
+
+        // As many as the players on a world this size want, for those that go by nothing else.
+        if (entry.player && !entry.tilesPer) {
+          const players = nearestSize(tiles.length).defaultPlayers,
+            most =
+              (((entry.constAppearance ?? 0) +
+                (entry.rands?.randApp1 ?? 0) +
+                (entry.rands?.randApp2 ?? 0)) *
+                players *
+                entry.player) /
+              10000;
+
+          expect(found.length, entry.key).to.be.at.most(Math.max(1, most));
+        }
+      });
+    }
+
+    // Iron for about each of them, and what grows in groups does.
+    expect(totals.get('Iron')!.found).to.be.greaterThan(3 * 3);
+
+    const grouped = resourceTable
+      .filter(({ entry }) => entry.groupRange)
+      .map(({ entry }) => totals.get(entry.key)!);
+
+    expect(
+      grouped.reduce((total, { beside }) => total + beside, 0) /
+        grouped.reduce((total, { found }) => total + found, 0)
+    ).to.be.greaterThan(0.3);
+  }).timeout(60000);
 });
 
 describe('improvements', (): void => {
@@ -498,6 +603,135 @@ describe('improvements', (): void => {
     learn(player, 'Biology');
     expect(made(row[4], player)).to.eql([3, 0, 0]);
     expect(can(played, row[2], player, Farm)).to.equal(true);
+  });
+
+  it('should have water go on through a city, and only on its owner’s farms', async (): Promise<void> => {
+    const played = await playOn(meadow(14, 9)),
+      { at, game, learn, own, player, rival } = played,
+      [wet, town, beyond] = [2, 3, 4].map((x) => at(x, 4)),
+      foodOf = (tile: Tile): number => made(tile, player)[0];
+
+    learn(player, 'Agriculture', 'CivilService');
+    runAlong(wet, 'w', game.terrainFeatures);
+
+    const first = own(player, at(12, 0), wet, town, beyond);
+
+    [wet, beyond].forEach((tile) => build(played, tile, Farm));
+    expect([wet, beyond].map(foodOf)).to.eql([3, 2]);
+
+    // Founded between them, it carries the water across.
+    const city = own(player, town);
+
+    expect(foodOf(beyond)).to.equal(3);
+
+    city.destroy();
+    expect(foodOf(beyond)).to.equal(2);
+
+    // And so does a farm, until somebody who doesn't know how holds it.
+    build(played, town, Farm);
+    expect(foodOf(beyond)).to.equal(3);
+
+    const owners = game.extension(tileOwners),
+      theirs = own(rival, at(12, 8));
+
+    owners.release(town);
+    owners.claim(town, theirs);
+
+    expect(foodOf(beyond)).to.equal(2);
+    owners.release(town);
+    owners.claim(town, first);
+    expect(foodOf(beyond)).to.equal(3);
+
+    // No water crosses a hill with a city on it.
+    const hill = await playOn(meadow(14, 9)),
+      [a, b, c] = [2, 3, 4].map((x) => hill.at(x, 4));
+
+    put(hill, b, Hill);
+    hill.learn(hill.player, 'Agriculture', 'CivilService');
+    runAlong(a, 'w', hill.game.terrainFeatures);
+    hill.own(hill.player, hill.at(12, 0), a, c);
+    [a, c].forEach((tile) => build(hill, tile, Farm));
+    hill.own(hill.player, b);
+    expect(made(c, hill.player)[0]).to.equal(2);
+  });
+
+  it('should have a lake that’s new water what’s beside it', async (): Promise<void> => {
+    const played = await playOn(meadow()),
+      { at, learn, own, player } = played,
+      farm = at(4, 4);
+
+    learn(player, 'Agriculture', 'Biology');
+    own(player, at(0, 0), farm);
+    build(played, farm, Farm);
+
+    const dry = made(farm, player)[0];
+
+    at(5, 4).setTerrain(new Coast());
+    expect(made(farm, player)[0]).to.equal(dry + 1);
+  });
+
+  it('should be quick about the water of a great many farms', async (): Promise<void> => {
+    const played = await playOn(meadow(24, 24)),
+      { at, game, learn, own, player, world } = played,
+      tiles = (world.entries() as Tile[]).filter((tile) => tile !== at(0, 0));
+
+    learn(player, 'Agriculture', 'CivilService');
+    own(player, at(0, 0), ...tiles);
+    runAlong(at(1, 1), 'w', game.terrainFeatures);
+    tiles.forEach((tile) => game.tileImprovements.register(farmOn(tile)));
+
+    const started = Date.now();
+
+    build(played, at(0, 0), Road);
+    forgetYields(game, ...tiles);
+    expect(tiles.every((tile) => made(tile, player)[0] === 3)).to.equal(true);
+    // A second would be slow. Worked out for each farm alone, it took many.
+    expect(Date.now() - started).to.be.lessThan(4000);
+  });
+
+  it('should need flat land with food to farm, or a resource', async (): Promise<void> => {
+    const played = await playOn(['gdgggggg', ...meadow()]),
+      { at, game, learn, own, player } = played,
+      [flat, desert, hill] = [at(0, 0), at(1, 0), at(4, 4)];
+
+    put(played, hill, Hill);
+    own(player, at(7, 7), flat, desert, hill, at(1, 1));
+    learn(player, 'Agriculture', 'Pottery', 'MetalCasting');
+    [flat, desert, hill].forEach((tile) =>
+      runAlong(tile, 'w', game.terrainFeatures)
+    );
+
+    // Each has fresh water, which would do for the ground, but a desert has no food and a hill isn't flat.
+    expect(
+      [flat, desert, hill].map((tile) => can(played, tile, player, Farm))
+    ).to.eql([true, false, false]);
+    expect(
+      [flat, desert, hill].map((tile) => can(played, tile, player, Workshop))
+    ).to.eql([true, false, false]);
+
+    // Flood Plains have the food, and the water, for a Cottage.
+    expect(can(played, desert, player, Cottage)).to.equal(false);
+    put(played, desert, FloodPlains);
+    expect(can(played, desert, player, Cottage)).to.equal(true);
+  });
+
+  it('should earn more by a river where it says so, and never less than nothing', async (): Promise<void> => {
+    const played = await playOn(meadow()),
+      { at, game, learn, own, player } = played,
+      [by, away, spoilt] = [at(2, 2), at(5, 5), at(2, 5)];
+
+    learn(player, 'ReplaceableParts', 'MetalCasting');
+    own(player, at(7, 7), by, away, spoilt);
+    runAlong(by, 'w', game.terrainFeatures);
+    [by, away].forEach((tile) => {
+      put(played, tile, Forest);
+      build(played, tile, Lumbermill);
+    });
+    expect(made(by, player)[2] - made(away, player)[2]).to.equal(1);
+
+    put(played, spoilt, Fallout);
+    build(played, spoilt, Workshop);
+    expect(made(spoilt, player)[0]).to.equal(0);
   });
 
   it('should have a mill on one side of a stretch of river, not both', async (): Promise<void> => {

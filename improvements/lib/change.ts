@@ -3,7 +3,7 @@ import Tile from '@civ-clone/core-world/Tile';
 import TileImprovement from '@civ-clone/core-tile-improvement/TileImprovement';
 import { forgetYields } from '../../world/lib/forgetYields';
 import { knownImprovement } from '../improvementTable';
-import { watered } from './irrigation';
+import { waterChanged } from './waterChanged';
 
 /** Has what `tile` makes worked out again now that `improvement` is there or has gone, and what the water of a farm came to. */
 export const improvementChanged = (
@@ -11,11 +11,8 @@ export const improvementChanged = (
   tile: Tile,
   improvement: TileImprovement
 ): void =>
-  forgetYields(
-    game,
-    ...(knownImprovement(improvement)?.entry.carriesIrrigation
-      ? watered(game, tile)
-      : [tile])
-  );
+  knownImprovement(improvement)?.entry.carriesIrrigation
+    ? waterChanged(game, tile)
+    : forgetYields(game, tile);
 
 export default improvementChanged;

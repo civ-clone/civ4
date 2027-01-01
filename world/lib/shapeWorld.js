@@ -92,8 +92,8 @@ const shapeLand = (world, terrainFeatureRegistry, randomNumberGenerator) => {
 };
 exports.shapeLand = shapeLand;
 /**
- * What the rivers bring once they're there, and the want of them: Flood Plains and Oases. There's no ice on the sea, as the
- *  game puts none on a world that goes round both ways, as these do: it would close seas off.
+ * What the rivers bring once they're there, and the want of them: Flood Plains and Oases. There's no ice on the sea, as
+ *  these worlds go round both ways, and a band of it would close seas off.
  */
 const shapeFeatures = (world, terrainFeatureRegistry, randomNumberGenerator) => {
     const oases = new Set(), add = (tile, FeatureType) => {

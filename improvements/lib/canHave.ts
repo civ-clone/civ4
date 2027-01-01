@@ -19,6 +19,7 @@ type Played = Pick<
   | 'cities'
   | 'extension'
   | 'playerResearch'
+  | 'players'
   | 'terrainFeatures'
   | 'tileImprovements'
 >;

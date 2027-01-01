@@ -5,6 +5,7 @@ type Irrigated = Pick<
   Game,
   | 'cities'
   | 'extension'
+  | 'players'
   | 'playerResearch'
   | 'terrainFeatures'
   | 'tileImprovements'
@@ -16,10 +17,13 @@ export declare const needsNoIrrigation: (
 ) => boolean;
 /** Whether water could go on from `tile`, if it had any: across a farm, or a city that isn't on a hill. */
 export declare const isChannel: (game: Irrigated, tile: Tile) => boolean;
-/** Whether water has come to `tile`, across it and any number like it, from fresh water. */
+/**
+ * Whether water has come to `tile`, across it and any number like it, from fresh water. It's the same for all that are
+ *  joined, so it's worked out once for them together.
+ */
 export declare const isIrrigated: (game: Irrigated, tile: Tile) => boolean;
 /** Whether `tile` has water to farm with: its own, or what comes from beside it. */
 export declare const hasIrrigation: (game: Irrigated, tile: Tile) => boolean;
-/** The tiles whose water may be other than it was, if `tile` has become a farm or stopped being one: each farm joined to it, and what's beside them. */
+/** The tiles whose water may be other than it was, if `tile` has become a farm, a city, a lake or somebody's, or stopped being one: each farm joined to it, and what's beside them. */
 export declare const watered: (game: Irrigated, tile: Tile) => Tile[];
 export {};

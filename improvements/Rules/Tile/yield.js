@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getRules = exports.improvementAdds = void 0;
+const yield_1 = require("../../../world/Rules/Tile/yield");
 const Yields_1 = require("../../../world/Yields");
 const improvementTable_1 = require("../../improvementTable");
 const Effect_1 = require("@civ-clone/core-rule/Effect");
@@ -45,17 +46,22 @@ const improvementAdds = (game, tile, { entry }, player) => {
 exports.improvementAdds = improvementAdds;
 const getRules = (game) => [
     new Yield_1.Yield('civ4-improvements:tile/yield/improvement', new Effect_1.default((tile, player) => game.tileImprovements.getByTile(tile).flatMap((improvement) => {
+        var _a, _b, _c, _d;
         const known = (0, improvementTable_1.knownImprovement)(improvement);
         if (known === null) {
             return [];
         }
         const { commerce, food, production } = (0, exports.improvementAdds)(game, tile, known, player);
+        // Together they never make less than nothing: a Workshop on fallout has no food to take.
+        const nature = Math.min(food, production, commerce) < 0
+            ? (0, yield_1.natureOf)(tile, game.terrainFeatures, (_a = (0, resourceOn_1.resourceKnownTo)(tile, player, game)) === null || _a === void 0 ? void 0 : _a.entry.yieldChanges)
+            : null;
         return [
-            [Yields_1.Food, food],
-            [Yields_1.Production, production],
-            [Yields_1.Trade, commerce],
+            [Yields_1.Food, Math.max(food, -((_b = nature === null || nature === void 0 ? void 0 : nature.food) !== null && _b !== void 0 ? _b : 0))],
+            [Yields_1.Production, Math.max(production, -((_c = nature === null || nature === void 0 ? void 0 : nature.production) !== null && _c !== void 0 ? _c : 0))],
+            [Yields_1.Trade, Math.max(commerce, -((_d = nature === null || nature === void 0 ? void 0 : nature.commerce) !== null && _d !== void 0 ? _d : 0))],
         ]
-            .filter(([, value]) => value !== 0)
+            .filter(([, value]) => Math.abs(value) > 0)
             .map(([YieldType, value]) => new YieldType(value, improvement.constructor.name));
     }))),
 ];

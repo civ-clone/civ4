@@ -1,4 +1,5 @@
 import '../index';
+import Shaped from '@civ-clone/core-world/Rules/Shaped';
 import {
   Coast,
   Desert,
@@ -38,7 +39,12 @@ import layRivers, { runAlong } from '../world/lib/layRivers';
 import { register } from '../world/registerRules';
 import { registerClasses } from '@civ-clone/core-save-game/registerClasses';
 import { save } from '@civ-clone/core-save-game/save';
-import { shapeLand, shapeWater } from '../world/lib/shapeWorld';
+import {
+  addLakes,
+  shapeFeatures,
+  shapeLand,
+  shapeWater,
+} from '../world/lib/shapeWorld';
 
 const newGame = (seed = 1): Game => {
     const game = new Game({ rng: createRng(seed) });
@@ -293,7 +299,11 @@ describe('world', (): void => {
       wanted = Math.floor((28 * 22) / defines.PLOTS_PER_RIVER_EDGE);
 
     expect(rivers.length).to.be.greaterThan(1);
-    expect(laid).to.be.within(wanted, wanted + 30);
+    // None rises once there's enough, so the last may take it past that, but no more.
+    expect(laid).to.be.within(
+      wanted,
+      wanted + Math.max(...rivers.map(({ steps }) => steps.length))
+    );
 
     const atWater = (corner: Tile): boolean =>
       [
@@ -520,6 +530,133 @@ describe('world', (): void => {
             featureOn(tile, Jungle, game.terrainFeatures))
       )
     ).to.equal(true);
+  });
+
+  it('should count its land as it is once its lakes are in', async (): Promise<void> => {
+    const [game, world] = await randomWorld(7),
+      tiles = world.entries() as Tile[],
+      masses = game.landMasses.entries();
+
+    expect(tiles.some(isLake)).to.equal(true);
+    expect(
+      masses
+        .flatMap((mass) => mass.tiles())
+        .map((tile) => tile.id())
+        .sort()
+    ).to.eql(
+      tiles
+        .filter((tile) => tile.isLand())
+        .map((tile) => tile.id())
+        .sort()
+    );
+    // And each is apart from the others.
+    masses.forEach((mass) => {
+      const within = new Set(mass.tiles());
+
+      expect(
+        mass
+          .tiles()
+          .flatMap((tile) => tile.getNeighbours())
+          .every((beside) => beside.isWater() || within.has(beside))
+      ).to.equal(true);
+    });
+  });
+
+  it('should have rivers wander, some of them a long way', async (): Promise<void> => {
+    const game = newGame(2),
+      world = await worldOf(game, island(40, 30));
+
+    shapeWater(world);
+
+    const lengths = layRivers(world, game.terrainFeatures, game.rng).map(
+      ({ steps }) => steps.length
+    );
+
+    expect(
+      lengths.reduce((total, length) => total + length, 0) / lengths.length
+    ).to.be.greaterThan(2.5);
+    expect(Math.max(...lengths)).to.be.greaterThan(8);
+  });
+
+  it('should add a lake in so much land, away from other water', async (): Promise<void> => {
+    const game = newGame(4),
+      world = await worldOf(game, island(60, 60)),
+      land = world.filter(
+        (tile: Tile): boolean => tile.isLand() && !tile.isCoast()
+      );
+
+    put(game, land[0], Forest);
+    addLakes(world, game.terrainFeatures, game.rng);
+
+    const lakes = land.filter((tile) => tile.isWater());
+
+    expect(lakes.length / land.length).to.be.within(
+      0.4 / defines.LAKE_PLOT_RAND,
+      1.6 / defines.LAKE_PLOT_RAND
+    );
+    expect(
+      lakes.every((tile) => isLake(tile) && tile.terrain() instanceof Coast)
+    ).to.equal(true);
+  });
+
+  it('should keep the lakes and the rivers of a world that was drawn', async (): Promise<void> => {
+    const built = async (river: boolean): Promise<[Game, World]> => {
+        const game = newGame(1),
+          rows = island(20, 16);
+
+        rows[12] = rows[12].slice(0, 14) + 'o' + rows[12].slice(15);
+
+        const world = await worldOf(game, rows);
+
+        if (river) {
+          runAlong(world.get(10, 10), 'w', game.terrainFeatures);
+        }
+
+        game.rules.process(Shaped, world);
+
+        return [game, world];
+      },
+      edgesIn = ([game, world]: [Game, World]): number =>
+        (world.entries() as Tile[]).reduce(
+          (total, tile) =>
+            total +
+            (featureOn(tile, River, game.terrainFeatures)?.edges().length ?? 0),
+          0
+        ) / 2,
+      drawn = await built(true),
+      bare = await built(false);
+
+    expect(edgesIn(drawn)).to.equal(1);
+    expect(edgesIn(bare)).to.be.greaterThan(5);
+    [drawn, bare].forEach(([, world]) =>
+      expect(
+        (world.entries() as Tile[])
+          .filter(isLake)
+          .map((tile) => [tile.x(), tile.y()])
+      ).to.eql([[14, 12]])
+    );
+  });
+
+  it('should have no two Oases side by side', async (): Promise<void> => {
+    const game = newGame(1),
+      world = await worldOf(game, Array(40).fill('d'.repeat(40)));
+
+    shapeFeatures(world, game.terrainFeatures, game.rng);
+
+    const oases = (world.entries() as Tile[]).filter(
+      (tile) => featureOn(tile, Oasis, game.terrainFeatures) !== null
+    );
+
+    expect(oases.length).to.be.greaterThan(20);
+    expect(
+      oases.some((tile) =>
+        tile
+          .getNeighbours()
+          .some(
+            (beside) => featureOn(beside, Oasis, game.terrainFeatures) !== null
+          )
+      )
+    ).to.equal(false);
   });
 
   it('should make the same world from the same seed', async (): Promise<void> => {

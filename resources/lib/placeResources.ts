@@ -1,3 +1,4 @@
+import { bodiesOf } from '../../world/lib/landMasses';
 import { KnownResource, resourceTable } from '../resourceTable';
 import { featureTable, terrainEntry } from '../../world/terrainTable';
 import { isHill, isPeak, isRiverSide } from '../../world/lib/onTile';
@@ -25,29 +26,6 @@ const distanceBetween = (a: Tile, b: Tile, world: World): number => {
   return Math.max(x, y) + Math.floor(Math.min(x, y) / 2);
 };
 
-// Every tile with the body of land or water it's part of. Coast and Ocean are the same water.
-const bodiesOf = (tiles: Tile[]): Map<Tile, Set<Tile>> => {
-  const bodies = new Map<Tile, Set<Tile>>();
-
-  tiles.forEach((start) => {
-    if (bodies.has(start)) {
-      return;
-    }
-
-    const body = new Set<Tile>([start]);
-
-    for (const tile of body) {
-      bodies.set(tile, body);
-      tile
-        .getNeighbours()
-        .filter((beside) => beside.isWater() === start.isWater())
-        .forEach((beside) => body.add(beside));
-    }
-  });
-
-  return bodies;
-};
-
 /**
  * Lays `world`'s resources as the game does: in the order it gives, as many of each as it says for the players and for
  *  the tiles that suit it, and not beside another. Some are all on one continent, or as few as will hold them, so that
@@ -60,7 +38,13 @@ export const placeResources = (
   randomNumberGenerator: () => number
 ): void => {
   const tiles = world.entries() as Tile[],
-    bodies = bodiesOf(tiles),
+    bodies = new Map<Tile, Set<Tile>>(
+      bodiesOf(world).flatMap((body) =>
+        [...body].map((tile): [Tile, Set<Tile>] => [tile, body])
+      )
+    ),
+    // Nobody has joined yet as the world is made, so it's for as many as usually play on one this size, where the game
+    //  counts who does.
     { defaultPlayers } = nearestSize(world.width() * world.height()),
     random = (below: number): number =>
       Math.floor(randomNumberGenerator() * below),
@@ -85,13 +69,10 @@ export const placeResources = (
             )?.entry.key
         )
         .find((key) => key !== undefined) ?? null,
-    // Whether any city could ever work it: water has to be near land that isn't a Peak.
+    // Whether any city could ever work it: water has to be near land.
     inReach = (tile: Tile): boolean =>
       within(tile, 2).some(
-        (other) =>
-          other.isLand() &&
-          !isPeak(other) &&
-          distanceBetween(tile, other, world) <= 2
+        (other) => other.isLand() && distanceBetween(tile, other, world) <= 2
       ),
     // What matters of each tile, which is the same for every resource. There's nothing of a Peak, or of water out of reach.
     sitesToUse = tiles
