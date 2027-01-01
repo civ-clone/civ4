@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.register = void 0;
+const MovedThisTurn_1 = require("@civ-clone/base-unit-healing/lib/MovedThisTurn");
 const build_1 = require("./Rules/City/build");
 const build_cost_1 = require("./Rules/City/build-cost");
 const deriveBuildRules_1 = require("@civ-clone/base-city-lifecycle/lib/deriveBuildRules");
@@ -40,7 +41,10 @@ const strength_1 = require("./Rules/Unit/strength");
 const traits_1 = require("./Rules/Unit/traits");
 const yield_1 = require("./Rules/Unit/yield");
 const winsOverBarbarians_1 = require("./Rules/Unit/winsOverBarbarians");
+const unitTable_1 = require("./unitTable");
 const register = (game) => {
+    // So that a saved game knows those no city trains, as beasts and the great, and the mark of one that's moved.
+    game.classes.register(...unitTable_1.unitTable.map(({ unit }) => unit), MovedThisTurn_1.default);
     (0, ownWork_1.knowWork)(game);
     const lifecycle = (0, lifecycleRules_1.default)('civ4-unit', {
         cityRegistry: game.cities,

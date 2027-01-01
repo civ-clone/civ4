@@ -29,7 +29,6 @@ first, then Warlords', then the original game's, as the game does.
 - What a city's resources bring is worked out from the roads, rivers and waters that join it to them, but ships don't
   blockade it, and nobody trades a resource away. Coal and Oil no city is joined to don't do for a Railroad beside
   them.
-- War doesn't yet weigh on people, but for those who share a religion with who they fight.
 - Leaders differ in what they're good at, but not yet in how the computer plays them. Computer players do nothing yet
   with their great people.
 - What civics do for corporations is to come. Nobody's asked to take up a civic or a religion by somebody else, and

@@ -105,7 +105,7 @@ const foundCity = (now, game) => {
     keen = have < wanted ? 100 + Math.floor((300 * (wanted - have)) / wanted) : 100, [site] = now.stretches
         .filter(({ isWater }) => !isWater)
         .flatMap((stretch) => {
-        const there = game.cities.filter((city) => stretch.tiles.has(city.tile())), theirs = there.filter((city) => (0, isBarbarian_1.default)(city.player())).length, free = unheld(stretch), room = free *
+        const there = game.cities.filter((city) => !city.destroyed() && stretch.tiles.has(city.tile())), theirs = there.filter((city) => (0, isBarbarian_1.default)(city.player())).length, free = unheld(stretch), room = free *
             (theirs === there.length ? 3 : 1) *
             (stretch.tiles.size < Math.floor(unownedTilesPerBarbarianCity / 3)
                 ? keen / 100
@@ -130,7 +130,11 @@ const foundCity = (now, game) => {
     if (site === undefined) {
         return;
     }
-    const [tile] = site, city = new City_1.default(now.barbarians, tile, now.barbarians.civilization().getCityName(), game.rules), guard = guardOf(city, game);
+    const [tile] = site, city = new City_1.default(now.barbarians, tile, now.barbarians.civilization().getCityName(), game.rules), guard = guardOf(city, game), village = game.goodyHuts.getByTile(tile);
+    // Nobody's left in what was there before.
+    if (village !== null) {
+        game.goodyHuts.unregister(village);
+    }
     for (let count = 0; guard !== null && count < barbarianDefenders; count++) {
         (0, spawnUnits_1.createUnit)(guard.unit, now.barbarians, tile, game.rules);
     }
@@ -150,7 +154,8 @@ const getRules = (game) => [
             barbarians,
             cities: game.cities.filter((city) => !city.destroyed() && !(0, isBarbarian_1.default)(city.player())).length,
             civilizations: all.length,
-            elapsed: game.turn.value() - 1,
+            // This all comes at the end of a turn, and only then is that one counted.
+            elapsed: Math.max(0, game.turn.value() - 2),
             // That of them all together.
             era: eras_1.eras[Math.floor([...all, barbarians].reduce((total, player) => total + (0, era_1.eraIndex)(game.playerResearch.getByPlayer(player)), 0) /
                 (all.length + 1))],

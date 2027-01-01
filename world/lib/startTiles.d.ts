@@ -1,7 +1,7 @@
 import { Game } from '@civ-clone/core-game';
 import Tile from '@civ-clone/core-world/Tile';
 import World from '@civ-clone/core-world/World';
-/** How good a place for a city `tile` is by what's around it, before anything's been done to the land: nothing for poor ground. */
+/** How good a place for a city `tile` is by what's around it, before anything's been done to the land: next to nothing for poor ground. */
 export declare const siteWorth: (
   tile: Tile,
   game: Pick<Game, 'terrainFeatures'>

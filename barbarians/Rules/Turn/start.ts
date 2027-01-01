@@ -183,8 +183,8 @@ const foundCity = (now: Situation, game: Game): void => {
     [site] = now.stretches
       .filter(({ isWater }) => !isWater)
       .flatMap((stretch): [Tile, number][] => {
-        const there = game.cities.filter((city) =>
-            stretch.tiles.has(city.tile())
+        const there = game.cities.filter(
+            (city) => !city.destroyed() && stretch.tiles.has(city.tile())
           ),
           theirs = there.filter((city) => isBarbarian(city.player())).length,
           free = unheld(stretch),
@@ -234,7 +234,13 @@ const foundCity = (now: Situation, game: Game): void => {
       now.barbarians.civilization().getCityName(),
       game.rules
     ),
-    guard = guardOf(city, game);
+    guard = guardOf(city, game),
+    village = game.goodyHuts.getByTile(tile);
+
+  // Nobody's left in what was there before.
+  if (village !== null) {
+    game.goodyHuts.unregister(village);
+  }
 
   for (let count = 0; guard !== null && count < barbarianDefenders; count++) {
     createUnit(guard.unit, now.barbarians, tile, game.rules);
@@ -264,7 +270,8 @@ export const getRules = (game: Game): Start[] => [
             (city) => !city.destroyed() && !isBarbarian(city.player())
           ).length,
           civilizations: all.length,
-          elapsed: game.turn.value() - 1,
+          // This all comes at the end of a turn, and only then is that one counted.
+          elapsed: Math.max(0, game.turn.value() - 2),
           // That of them all together.
           era: eras[
             Math.floor(

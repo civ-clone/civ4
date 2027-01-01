@@ -1,3 +1,4 @@
+import MovedThisTurn from '@civ-clone/base-unit-healing/lib/MovedThisTurn';
 import { getRules as build } from './Rules/City/build';
 import { getRules as buildCost } from './Rules/City/build-cost';
 import {
@@ -42,8 +43,12 @@ import strength from './Rules/Unit/strength';
 import traits from './Rules/Unit/traits';
 import unitYield from './Rules/Unit/yield';
 import winsOverBarbarians from './Rules/Unit/winsOverBarbarians';
+import { unitTable } from './unitTable';
 
 export const register = (game: Game): void => {
+  // So that a saved game knows those no city trains, as beasts and the great, and the mark of one that's moved.
+  game.classes.register(...unitTable.map(({ unit }) => unit), MovedThisTurn);
+
   knowWork(game);
 
   const lifecycle = lifecycleRules(

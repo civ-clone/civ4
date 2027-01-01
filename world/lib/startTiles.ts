@@ -99,7 +99,7 @@ const surveyOf = (
   return survey;
 };
 
-/** How good a place for a city `tile` is by what's around it, before anything's been done to the land: nothing for poor ground. */
+/** How good a place for a city `tile` is by what's around it, before anything's been done to the land: next to nothing for poor ground. */
 export const siteWorth = (
   tile: Tile,
   game: Pick<Game, 'terrainFeatures'>

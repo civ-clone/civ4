@@ -6,9 +6,13 @@ import Player from '@civ-clone/core-player/Player';
 import Start from '@civ-clone/core-turn-based-game/Rules/Start';
 import { advanceOf } from '../science/advanceTable';
 import { expect } from 'chai';
+import { Grassland } from '../world/Terrains';
+import { Lion } from '../unit/Units';
 import { isAnimal } from '../unit/lib/barbarians';
 import isBarbarian from '@civ-clone/base-civilization-barbarian/isBarbarian';
 import { raiderFor } from '../barbarians/lib/raiders';
+import { play } from './lib/play';
+import { reload } from './lib/reload';
 import { run } from './lib/run';
 import { unitEntry } from '../unit/unitTable';
 import { watchedTiles } from '../barbarians/lib/watched';
@@ -86,6 +90,8 @@ describe('barbarians', function (): void {
     const watched = watchedTiles(game);
 
     on(6);
+    expect(units()).lengthOf(0);
+    on(7);
     expect(units().length).to.be.greaterThan(1);
     units().forEach((unit) => {
       expect(isAnimal(unit)).to.equal(true);
@@ -93,7 +99,7 @@ describe('barbarians', function (): void {
     });
 
     // Each stretch of land only has so many.
-    for (let turn = 7; turn < 45; turn++) {
+    for (let turn = 8; turn < 45; turn++) {
       on(turn);
     }
 
@@ -182,5 +188,53 @@ describe('barbarians', function (): void {
         .filter((unit) => unit.player() === barbarians).length
     ).to.be.at.least(1);
     expect(game.cityImprovements.getByCity(city)).lengthOf(0);
+  });
+
+  it('should found as many cities, however many of theirs were razed', async (): Promise<void> => {
+    const founded = async (razed: number): Promise<number> => {
+      const { barbarians, game, on, spread } = await begin(3, 1);
+
+      spread(8);
+      game.difficulty.set(Deity);
+
+      const land = game.landMasses
+          .entries()
+          .flatMap((mass) => mass.tiles())
+          .filter((_, index) => index % 40 === 20),
+        gone = land
+          .slice(0, razed)
+          .map((tile) => new City(barbarians, tile, 'Gone', game.rules));
+
+      gone.forEach((city) => city.destroy());
+
+      for (let turn = 60; turn < 200; turn++) {
+        on(turn);
+      }
+
+      return game.cities
+        .getByPlayer(barbarians)
+        .filter((city) => !city.destroyed()).length;
+    };
+
+    expect(await founded(6)).to.be.at.least((await founded(0)) - 1);
+  });
+
+  it('should be kept in a saved game, beasts and those killed by somebody too', async (): Promise<void> => {
+    const { barbarians, game, place, player } = await play(
+      1,
+      () => new Grassland()
+    );
+
+    place(Lion, barbarians, 1, 1);
+    place(Lion, barbarians, 3, 3).destroy(player);
+
+    const loaded = reload(game);
+
+    expect(
+      loaded.units
+        .entries()
+        .filter((unit) => unit instanceof Lion)
+        .map((unit) => unit.destroyed())
+    ).to.have.members([false, true]);
   });
 });
