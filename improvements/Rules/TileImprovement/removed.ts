@@ -5,6 +5,7 @@ import Pillaged from '@civ-clone/core-tile-improvement/Rules/Pillaged';
 import Removed from '@civ-clone/core-tile-improvement/Rules/Removed';
 import Tile from '@civ-clone/core-world/Tile';
 import TileImprovement from '@civ-clone/core-tile-improvement/TileImprovement';
+import { growths } from '../../Growth';
 import { improvementChanged } from '../../lib/change';
 import { improvementTable, knownImprovement } from '../../improvementTable';
 
@@ -16,6 +17,7 @@ export const getRules = (game: Game): (Pillaged | Removed)[] => {
     ),
     takeAway = (tile: Tile, improvement: TileImprovement): void => {
       game.tileImprovements.unregister(improvement);
+      game.extension(growths).forget(improvement);
       improvementChanged(game, tile, improvement);
     };
 

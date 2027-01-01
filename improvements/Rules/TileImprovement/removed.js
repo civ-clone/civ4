@@ -5,12 +5,14 @@ const Criterion_1 = require("@civ-clone/core-rule/Criterion");
 const Effect_1 = require("@civ-clone/core-rule/Effect");
 const Pillaged_1 = require("@civ-clone/core-tile-improvement/Rules/Pillaged");
 const Removed_1 = require("@civ-clone/core-tile-improvement/Rules/Removed");
+const Growth_1 = require("../../Growth");
 const change_1 = require("../../lib/change");
 const improvementTable_1 = require("../../improvementTable");
 /** An improvement that's taken away is gone. One that's pillaged may leave something: a Town, a Village. */
 const getRules = (game) => {
     const there = new Criterion_1.default((tile, improvement) => game.tileImprovements.getByTile(tile).includes(improvement)), takeAway = (tile, improvement) => {
         game.tileImprovements.unregister(improvement);
+        game.extension(Growth_1.growths).forget(improvement);
         (0, change_1.improvementChanged)(game, tile, improvement);
     };
     return [

@@ -33,6 +33,7 @@ import { register as registerCivics } from '../../civics/registerRules';
 import { register as registerCivilizations } from '../../civilizations/registerRules';
 import { register as registerCulture } from '../../culture/registerRules';
 import { register as registerCultureYield } from '@civ-clone/base-yield-culture/registerRules';
+import { register as registerVillages } from '../../villages/registerRules';
 import { register as registerYear } from '../../game-year/registerRules';
 import { register as registerGreatPeople } from '../../great-people/registerRules';
 import { register as registerHappiness } from '../../happiness/registerRules';
@@ -50,7 +51,10 @@ import { register as registerWorld } from '../../world/registerRules';
 const rows = 7,
   columns = 9;
 
-/** Gives `game` the rules, and what there is to build, of everything here. */
+/**
+ * Gives `game` the rules, and what there is to build, of everything here but diplomacy, by which everybody would be at
+ *  peace as soon as they met, and what runs players' turns and says who's out of the game.
+ */
 export const withRules = (game: Game): Game => {
   registerBuildings(game);
   registerCity(game);
@@ -71,6 +75,7 @@ export const withRules = (game: Game): Game => {
   registerTradeRates(game);
   registerTreasury(game);
   registerUnits(game);
+  registerVillages(game);
   registerWorld(game);
 
   game.advances.register(...advanceTable.map(({ advance }) => advance));

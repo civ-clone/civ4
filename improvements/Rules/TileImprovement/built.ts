@@ -8,6 +8,7 @@ import Tile from '@civ-clone/core-world/Tile';
 import TileImprovement from '@civ-clone/core-tile-improvement/TileImprovement';
 import { featureEntry } from '../../../world/terrainTable';
 import { holderOf } from '@civ-clone/core-territory/TileOwner';
+import { growths } from '../../Growth';
 import { improvementChanged } from '../../lib/change';
 
 /**
@@ -37,6 +38,7 @@ export const getRules = (game: Game): Built[] => [
           ) ?? [];
 
       game.tileImprovements.unregister(...gone);
+      gone.forEach((each) => game.extension(growths).forget(each));
       game.terrainFeatures
         .getByTerrain(tile.terrain())
         .map((feature) => featureEntry(feature)?.key)

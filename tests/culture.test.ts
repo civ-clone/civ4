@@ -32,6 +32,7 @@ import { cultureInCities } from '../culture/CultureInCity';
 import { cultureOnTiles } from '../culture/CultureOnTile';
 import { cultureStores } from '@civ-clone/base-yield-culture/CultureStore';
 import { expect } from 'chai';
+import { growths } from '../improvements/Growth';
 import {
   TileOwner,
   heldBy,
@@ -732,6 +733,10 @@ describe('a saved game', (): void => {
     grow(city, 5);
     city.capture(player);
     build(city, Library);
+    // And how far something on the land has grown.
+    game
+      .extension(growths)
+      .add(game.tileImprovements.getByTile(city.tile())[0], 7);
 
     [game, loaded].forEach((each) =>
       each.engine.registerPlugins({ '@civ-clone/civ4': '0.1.0' } as any)
@@ -760,6 +765,11 @@ describe('a saved game', (): void => {
     expect(
       loaded.extension(cultureOnTiles).valueOf(again.tile(), them)
     ).to.equal(2);
+    expect(
+      loaded
+        .extension(growths)
+        .valueOf(loaded.tileImprovements.getByTile(again.tile())[0])
+    ).to.equal(7);
     expect(
       loaded.extension(builtBys).filter((each: BuiltBy) => each.year() < 0)
     ).not.to.eql([]);

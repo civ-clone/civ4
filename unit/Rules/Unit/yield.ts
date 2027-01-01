@@ -1,3 +1,4 @@
+import { isHill, isPeak } from '../../../world/lib/onTile';
 import {
   BaseYield,
   Yield as UnitYield,
@@ -17,6 +18,9 @@ import { promoted } from '../../lib/modifiers';
 /** How far every unit sees, in tiles, before its promotions. */
 const SIGHT = 1;
 
+/** How much further one on a hill does, over what's lower. */
+const FROM_A_HILL = 1;
+
 /**
  * A unit has one strength, which it attacks and defends at: nothing for one that only defends, or the other way about
  *  for what never fights.
@@ -31,7 +35,7 @@ export const baseStats = ({
 ] => [onlyDefensive ? 0 : combat, combat, moves, SIGHT];
 
 export const getRules = (
-  game: Pick<Game, 'transports' | 'unitImprovements'>
+  game: Pick<Game, 'terrainFeatures' | 'transports' | 'unitImprovements'>
 ): (UnitYield | BaseYield)[] => [
   ...unitTable.flatMap((known): (UnitYield | BaseYield)[] =>
     unitYield(known.unit, ...baseStats(known))
@@ -83,6 +87,19 @@ export const getRules = (
     ),
     new Effect((unit: Unit, unitYield: Yield): void =>
       unitYield.add(promoted(unit, 'visibilityChange', game), 'promotions')
+    )
+  ),
+  new UnitYield(
+    'civ4-unit:unit/yield/visibility/hill',
+    new Criterion(
+      (unit: Unit, unitYield: Yield): boolean => unitYield instanceof Visibility
+    ),
+    new Criterion(
+      (unit: Unit): boolean =>
+        isHill(unit.tile(), game.terrainFeatures) || isPeak(unit.tile())
+    ),
+    new Effect((unit: Unit, unitYield: Yield): void =>
+      unitYield.add(FROM_A_HILL, 'hill')
     )
   ),
 ];
