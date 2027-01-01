@@ -1,3 +1,4 @@
 // Every area's rules, in the order of their names: rules of the same priority run in the order they were registered.
 import './difficulty';
 import './science';
+import './world';

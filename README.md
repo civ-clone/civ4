@@ -1,7 +1,7 @@
 # civ4
 
 Civilization IV's rules for civ-clone: Beyond the Sword, version 3.19. So far it has the tables they are built from, the
-advances and the difficulty levels, and no game can be played with it yet.
+advances, the difficulty levels and the world, and no game can be played with it yet.
 
 `tables` has the numbers of the game's own rules files, made by `tools/make-tables.py` from a player's own copy:
 

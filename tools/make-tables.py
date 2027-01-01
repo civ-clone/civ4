@@ -91,6 +91,8 @@ for n,t in rows.items():
     for f in {k for r in done for k in r}:
         kinds={type(r[f]).__name__ for r in done if f in r}
         assert len(kinds)==1,(n,f,kinds)
+    # A path to a file of the game's, its art or sound, is never the tables' to hold.
+    assert not re.search(r'[/\\\\]|\.(nif|dds|tga|kfm|wav|mp3)\b',json.dumps(done),re.I),n
     ty=n[0].upper()+n[1:]; ty=(ty[:-3]+'y' if ty.endswith('ies') else ty[:-2] if ty.endswith(('sses','nuses')) else ty[:-1] if ty!='Espionage' else ty)+'Entry'
     fields=[]; [fields.append(k) for r in done for k in r if k not in fields]
     body='\n'.join('  %s%s: %s;'%(f,'' if all(f in r for r in done) else '?',shape([r[f] for r in done if f in r])) for f in fields)
