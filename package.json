@@ -96,7 +96,7 @@
     "@civ-clone/base-difficulty": "^0.1.0",
     "@civ-clone/base-diplomacy": "^0.1.17",
     "@civ-clone/base-diplomacy-interaction-contact": "^0.1.3",
-    "@civ-clone/base-game-end": "^0.1.3",
+    "@civ-clone/base-game-end": "^0.1.4",
     "@civ-clone/base-golden-age": "^0.1.1",
     "@civ-clone/base-goody-hut": "^0.1.1",
     "@civ-clone/base-goody-hut-advance": "^0.1.4",
