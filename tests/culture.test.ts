@@ -43,7 +43,7 @@ import { registerClasses } from '@civ-clone/core-save-game/registerClasses';
 import { save } from '@civ-clone/core-save-game/save';
 import { Versailles } from '../buildings/Wonders';
 import { settle } from '../happiness/lib/settle';
-import { yearOf } from '../game-year/Rules/Turn/year';
+import { yearOf } from '../game-year/lib/calendar';
 
 const play = async (
   seed = 1,

@@ -3,6 +3,7 @@ import BasePathFinder from '@civ-clone/simple-world-path/BasePathFinder';
 import EngineStart from '@civ-clone/core-engine/Rules/Start';
 import { civilizationTable } from '../../civilizations/civilizationTable';
 import { createRng } from '@civ-clone/core-random/Rng';
+import { register as registerGameEnd } from '../../game-end/registerRules';
 import { register as registerDiplomacy } from '../../diplomacy/registerRules';
 import { register as registerPlayer } from '../../player/registerRules';
 import { registerEvents } from '../../player/registerEvents';
@@ -57,6 +58,7 @@ export const run = async (
   withRules(game);
   registerBarbarians(game);
   registerDiplomacy(game);
+  registerGameEnd(game);
   registerPlayer(game);
   registerTurnEvents(game);
   registerEvents(game);

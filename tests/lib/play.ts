@@ -33,6 +33,8 @@ import { register as registerCivics } from '../../civics/registerRules';
 import { register as registerCivilizations } from '../../civilizations/registerRules';
 import { register as registerCulture } from '../../culture/registerRules';
 import { register as registerCultureYield } from '@civ-clone/base-yield-culture/registerRules';
+import { register as registerPower } from '../../power/registerRules';
+import { register as registerScore } from '../../score/registerRules';
 import { register as registerVillages } from '../../villages/registerRules';
 import { register as registerWarWeariness } from '../../war-weariness/registerRules';
 import { register as registerYear } from '../../game-year/registerRules';
@@ -77,6 +79,8 @@ export const withRules = (game: Game): Game => {
   registerTreasury(game);
   registerUnits(game);
   registerVillages(game);
+  registerScore(game);
+  registerPower(game);
   registerWarWeariness(game);
   registerWorld(game);
 

@@ -1,0 +1,40 @@
+import { Game, defaultGame } from '@civ-clone/core-game';
+import {
+  bestAtTheEnd,
+  contenders,
+  dominates,
+  winsByCulture,
+} from './lib/victory';
+import {
+  gameEndRules,
+  lastYearWarning,
+  victoryRule,
+} from '@civ-clone/base-game-end/lib/gameEndRules';
+import { gameTurns, yearOf } from '../game-year/lib/calendar';
+
+const AREA = 'civ4-game-end',
+  /** How many years before the end everybody hears that it's coming. */
+  WARNING_YEARS = 20;
+
+export const register = (game: Game): void =>
+  game.rules.register(
+    ...gameEndRules(AREA, game),
+    victoryRule(
+      AREA,
+      'domination',
+      () => contenders(game).find((player) => dominates(player, game)),
+      game
+    ),
+    victoryRule(
+      AREA,
+      'culture',
+      () => contenders(game).find((player) => winsByCulture(player, game)),
+      game
+    ),
+    victoryRule(AREA, 'date', (turn) => bestAtTheEnd(turn.value(), game), game),
+    lastYearWarning(AREA, yearOf(gameTurns + 1), WARNING_YEARS, game)
+  );
+
+register(defaultGame);
+
+export default register;
