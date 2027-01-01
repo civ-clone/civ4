@@ -21,6 +21,8 @@ export declare class PlayerCivics extends DataObject {
   fallBackOn(civics: string[]): void;
   /** More of it, for something else that's changed. */
   addAnarchy(turns: number): void;
+  /** There's no more of it. Says whether there was any. */
+  endAnarchy(): boolean;
   /** A turn nearer to being free to change again. */
   settle(): void;
   /** A turn of Anarchy is over: says whether that was the last. */

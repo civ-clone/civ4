@@ -97,9 +97,7 @@ describe('units', (): void => {
     );
 
     expect(
-      waiting.every(
-        ({ key }) => /Executive\d*$/.test(key) || key.startsWith('Great')
-      ),
+      waiting.every(({ key }) => /Executive\d*$/.test(key)),
       waiting.map(({ key }) => key).join()
     ).to.equal(true);
     expect(unitTable).lengthOf(units.length - waiting.length);

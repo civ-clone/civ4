@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getRules = exports.classesNeeded = exports.isValidSite = void 0;
+const religionTable_1 = require("../../../religion/religionTable");
 const Build_1 = require("@civ-clone/core-city-build/Rules/Build");
 const buildingTable_1 = require("../../buildingTable");
 const buildings_1 = require("../../lib/buildings");
@@ -81,6 +82,12 @@ const getRules = (game) => [
             ...(entry.prereqReligion !== undefined
                 ? [
                     rule('religion', (city) => (0, religions_1.hasReligion)(city, entry.prereqReligion, game)),
+                ]
+                : []),
+            // A shrine only stands where its religion began.
+            ...(entry.holyCity !== undefined
+                ? [
+                    rule('holy-city', (city) => (0, religions_1.isHolyCity)(city, (0, religionTable_1.religionCalled)(entry.holyCity), game)),
                 ]
                 : []),
             ...(entry.governmentCenter

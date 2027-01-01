@@ -6,6 +6,8 @@ import complete from './Rules/Research/complete';
 import cost from './Rules/Research/cost';
 import { deriveRequirementsRules } from '@civ-clone/base-science-research/lib/requirements';
 import requiresAdvances from './Requirements';
+import { AdvanceProgress } from './AdvanceProgress';
+import progress from './Rules/Research/progress';
 import started from './Rules/Research/started';
 import turnStart from './Rules/Player/turn-start';
 
@@ -13,12 +15,14 @@ export const register = (game: Game): void => {
   // Which advances a player can research, from the entries in `Requirements`.
   game.requirements.add(deriveRequirementsRules, ...requiresAdvances);
 
+  game.classes.register(AdvanceProgress);
   game.rules.register(
     ...action(game.playerResearch),
     ...added(game.advances, game.playerResearch, game.rules),
     ...barbarians(game),
     ...complete(game.engine),
     ...cost(game),
+    ...progress(game),
     ...started(game.engine),
     ...turnStart(game.playerResearch, game.rules)
   );

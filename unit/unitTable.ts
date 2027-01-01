@@ -24,7 +24,7 @@ const named: { [key: string]: string } = {
   classOf = (key: string): typeof Unit | undefined =>
     (classes as unknown as { [name: string]: typeof Unit })[named[key] ?? key];
 
-/** Every unit there is a class for, in the order the game lists them. Executives and Great People have none yet. */
+/** Every unit there is a class for, in the order the game lists them. Executives have none yet. */
 export const unitTable: KnownUnit[] = units
   .filter(({ key }) => classOf(key) !== undefined)
   .map((entry) => ({ unit: classOf(entry.key)!, entry }));

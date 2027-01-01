@@ -13,6 +13,17 @@ export { Explorer } from '@civ-clone/base-unit-explorer/Explorer';
 export { Fighter } from '@civ-clone/base-unit-fighter/Fighter';
 export { Frigate } from '@civ-clone/base-unit-frigate/Frigate';
 export { Galleon } from '@civ-clone/base-unit-galleon/Galleon';
+export {
+  GreatArtist,
+  GreatEngineer,
+  GreatGeneral,
+  GreatMerchant,
+  GreatScientist,
+} from '@civ-clone/core-great-person/Kinds';
+export {
+  GreatProphet,
+  GreatSpy,
+} from '@civ-clone/core-great-person/FurtherKinds';
 export { Ironclad } from '@civ-clone/base-unit-ironclad/Ironclad';
 export { Knight } from '@civ-clone/base-unit-knight/Knight';
 export { Marine } from '@civ-clone/base-unit-marine/Marine';

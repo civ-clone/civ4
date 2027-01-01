@@ -5,6 +5,7 @@ import './civilizations';
 import './culture';
 import './difficulty';
 import './game-year';
+import './great-people';
 import './happiness';
 import './health';
 import './improvements';

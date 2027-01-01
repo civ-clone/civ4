@@ -1,3 +1,4 @@
+import { joinedTo } from '@civ-clone/core-great-person/greatPeople';
 import { Food, Production, Trade } from '../../world/Yields';
 import City from '@civ-clone/core-city/City';
 import { Game } from '@civ-clone/core-game';
@@ -14,7 +15,7 @@ type CapitalGame = Pick<
   'cities' | 'cityGrowth' | 'cityImprovements' | 'extension' | 'rules'
 >;
 
-/** What `city` has to commend it as a capital: its people first, then what it makes, its culture and religions. */
+/** What `city` has to commend it as a capital: its people first, then what it makes, its culture and religions, and the great people who have settled there. */
 const worthOf = (city: City, game: CapitalGame): number => {
   const [food, production, commerce] = reduceYields(
     city.yields(),
@@ -33,7 +34,11 @@ const worthOf = (city: City, game: CapitalGame): number => {
     production * 3 +
     commerce * 2 +
     levelOf(city, game) +
-    religionsIn(city, game).length
+    religionsIn(city, game).length +
+    Object.values(joinedTo(city, game)).reduce(
+      (total, count) => total + count * 2,
+      0
+    )
   );
 };
 

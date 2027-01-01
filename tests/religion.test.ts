@@ -43,7 +43,6 @@ import { TileOwner } from '@civ-clone/core-territory/TileOwner';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
 import { Peace, War } from '@civ-clone/library-diplomacy/Declarations';
 import { Aztec } from '../civilizations/Civilizations';
-import PlayerResearch from '@civ-clone/core-science/PlayerResearch';
 import { Agreement, agreements } from '@civ-clone/core-agreement/Agreement';
 import { Disembark, Move } from '@civ-clone/library-unit/Actions';
 import { RightOfPassageTerm } from '@civ-clone/base-deal-term-right-of-passage/RightOfPassageTerm';
@@ -372,9 +371,6 @@ describe('spreading a religion', (): void => {
 
     third.setCivilization(new Aztec());
     game.players.register(third);
-    game.playerResearch.register(
-      new PlayerResearch(third, game.advances, game.rules)
-    );
     town(player, 1, 1);
 
     const theirs = town(rival, 5, 3),

@@ -68,7 +68,7 @@ export const makesBesides = (
 /** What each of a kind makes for `city`, with what its player's wonders add for that kind, as the tables name it. */
 export const makes = (
   city: City,
-  { entry: { commerces, key, yields } }: KnownSpecialist,
+  { entry: { commerces, key, yields } }: Pick<KnownSpecialist, 'entry'>,
   game: BuildingsGame
 ): Record<string, number> => {
   const made: Record<string, number> = { ...yields, ...commerces },

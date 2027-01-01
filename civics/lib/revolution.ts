@@ -1,3 +1,4 @@
+import { inGoldenAge } from '@civ-clone/base-golden-age/goldenAge';
 import { anarchyFor, civicCalled, civicsOf, mayChoose } from './civics';
 import { CivicEntry, civics } from '../../tables/civics';
 import { playerCivics } from '../PlayerCivics';
@@ -53,7 +54,8 @@ export const anarchyForCities = (
       .filter((turns) => turns >= 0)
   );
 
-  if (longest === 0) {
+  // Nobody minds anything in a golden age.
+  if (longest === 0 || inGoldenAge(player, game)) {
     return 0;
   }
 
@@ -104,6 +106,14 @@ export const beginAnarchy = (
         civicsOf(player, game).map(({ key }) => key)
       )
       .addAnarchy(turns);
+  }
+};
+
+/** Whatever Anarchy there is among `player`'s people is over. */
+export const endAnarchy = (player: Player, game: Game): void => {
+  if (game.extension(playerCivics).getByPlayer(player)?.endAnarchy()) {
+    resettle(player, game);
+    game.engine.emit('player:anarchy-over', player);
   }
 };
 

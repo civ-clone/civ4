@@ -55,6 +55,15 @@ export class PlayerCivics extends DataObject {
     this._anarchy += turns;
   }
 
+  /** There's no more of it. Says whether there was any. */
+  endAnarchy(): boolean {
+    const was = this._anarchy > 0;
+
+    this._anarchy = 0;
+
+    return was;
+  }
+
   /** A turn nearer to being free to change again. */
   settle(): void {
     this._settling = Math.max(0, this._settling - 1);

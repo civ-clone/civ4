@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.routesOf = exports.routesIn = void 0;
+exports.routesOf = exports.tradeProfit = exports.routesIn = void 0;
 const civics_1 = require("../../civics/lib/civics");
 const Declarations_1 = require("@civ-clone/library-diplomacy/Declarations");
 const advanceTable_1 = require("../../science/advanceTable");
@@ -58,8 +58,30 @@ const peaceModifier = (player, other, game) => {
         Math.min(full, game.turn.value() - since)) /
         full);
 };
+const marketOf = (city, game) => ({
+    city,
+    land: game.landMasses.getByTile(city.tile()),
+    most: sizeOf(city, game) * defines_1.defines.THEIR_POPULATION_TRADE_PERCENT,
+});
+/** What a turn's trade with `other` brings `market`'s city, whose own modifier is `own`, with as much more as `abroad` if it's somebody else's. */
+const profit = ({ city, land }, own, other, abroad, { tradeProfitPercent, }) => {
+    const base = Math.max(100, Math.floor((Math.min(other.most, (0, apart_1.apart)(city.tile(), other.city.tile()).distance * tradeProfitPercent) *
+        defines_1.defines.TRADE_PROFIT_PERCENT) /
+        100));
+    return Math.floor((base *
+        (own +
+            (land !== other.land ? defines_1.defines.OVERSEAS_TRADE_MODIFIER : 0) +
+            abroad)) /
+        10000);
+};
+/** What a turn's trade with `other` would bring `city`, whether or not it has any. */
+const tradeProfit = (city, other, game) => profit(marketOf(city, game), ownModifier(city, game), marketOf(other, game), city.player() === other.player()
+    ? 0
+    : modifiersOf(city, 'foreignTradeRouteModifier', game) +
+        peaceModifier(city.player(), other.player(), game), (0, worldSize_1.worldSizeOf)(game.landMasses));
+exports.tradeProfit = tradeProfit;
 const workOut = (player, game) => {
-    const network = (0, network_1.networkOf)(game), { tradeProfitPercent } = (0, worldSize_1.worldSizeOf)(game.landMasses), partners = new Map(game.players
+    const network = (0, network_1.networkOf)(game), worldSize = (0, worldSize_1.worldSizeOf)(game.landMasses), partners = new Map(game.players
         .filter((other) => other !== player &&
         (0, borders_1.haveOpenBorders)(player, other, game) &&
         ![player, other].some((each) => (0, civics_1.hasCivic)(each, ({ noForeignTrade }) => noForeignTrade, game)))
@@ -69,37 +91,26 @@ const workOut = (player, game) => {
         .filter((city) => !city.destroyed() &&
         (city.player() === player || partners.has(city.player())))
         .map((city) => ({
-        city,
+        ...marketOf(city, game),
         group: network.groupAt(player, city.tile()),
-        land: game.landMasses.getByTile(city.tile()),
-        most: sizeOf(city, game) * defines_1.defines.THEIR_POPULATION_TRADE_PERCENT,
     })), taken = new Set();
     return new Map(markets
         .filter(({ city }) => city.player() === player)
         .map((market) => ({ ...market, own: ownModifier(market.city, game) }))
         // Those who make the most of it have the first choice.
         .sort((a, b) => b.own - a.own)
-        .map(({ city, group, land, own }) => {
-        const abroad = modifiersOf(city, 'foreignTradeRouteModifier', game), links = group === null
+        .map(({ own, ...market }) => {
+        const { city, group } = market, abroad = modifiersOf(city, 'foreignTradeRouteModifier', game), links = group === null
             ? []
             : markets
                 .filter((other) => other.city !== city &&
                 other.group === group &&
                 !taken.has(other.city))
                 .map((other) => {
-                const peace = partners.get(other.city.player()), base = Math.max(100, Math.floor((Math.min(other.most, (0, apart_1.apart)(city.tile(), other.city.tile()).distance *
-                    tradeProfitPercent) *
-                    defines_1.defines.TRADE_PROFIT_PERCENT) /
-                    100));
+                const peace = partners.get(other.city.player());
                 return {
                     city: other.city,
-                    commerce: Math.floor((base *
-                        (own +
-                            (land !== other.land
-                                ? defines_1.defines.OVERSEAS_TRADE_MODIFIER
-                                : 0) +
-                            (peace === undefined ? 0 : abroad + peace))) /
-                        10000),
+                    commerce: profit(market, own, other, peace === undefined ? 0 : abroad + peace, worldSize),
                 };
             })
                 .sort((a, b) => b.commerce - a.commerce)

@@ -19,6 +19,8 @@ export declare const beginAnarchy: (
   turns: number,
   game: Pick<Game, 'extension'>
 ) => void;
+/** Whatever Anarchy there is among `player`'s people is over. */
+export declare const endAnarchy: (player: Player, game: Game) => void;
 /** How many turns of Anarchy there'd be if `player` took up each of `keys`. */
 export declare const anarchyToAdopt: (
   player: Player,
