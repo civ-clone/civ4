@@ -4,7 +4,7 @@ Civilization IV's rules for civ-clone: Beyond the Sword, version 3.19. So far it
 the advances, the difficulty levels, the years, the world with its resources and improvements, units and their
 promotions, buildings and cities, their culture and borders, its civilizations and leaders, the civics they govern by,
 their religions, their great people and golden ages, how a game begins and who's met in it, the barbarians, how people
-tire of war, and no game can be played with it yet.
+tire of war, score and the ways a game ends, and no game can be played with it yet.
 
 `tables` has the numbers of the game's own rules files, made by `tools/make-tables.py` from a player's own copy:
 
@@ -67,3 +67,6 @@ first, then Warlords', then the original game's, as the game does.
 - A mine that's worked never turns up a resource nobody knew of.
 - Barbarians and beasts come, but until computer players do they stay where they came and their cities make nothing.
   Where a barbarians' city goes is chosen by what's around it, as a start is, and its name is from a list of our own.
+- A game can be won by conquest, domination, culture or the best score when time's up. The spaceship and the United
+  Nations are to come. Land counts to a score as soon as it's held, where the original waits twenty turns, and of two
+  with the same score at the end one wins.
