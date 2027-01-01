@@ -4,16 +4,18 @@ import {
   isCurrentTile,
 } from '@civ-clone/core-unit/Rules/Action';
 import { Air, Land } from '../../Types';
-import { Pillage, RailroadTo, RoadTo } from '../../Actions';
+import { Pillage, RailroadTo, RoadTo, Unload } from '../../Actions';
 import actionRules, {
   ActionRow,
 } from '@civ-clone/base-unit-action-rules/lib/actionRules';
 import { alsoIf, unitOrders } from '@civ-clone/base-unit-orders';
 import { canDefend, canHurt } from '../../lib/battle';
-import { isAnimal, isWild } from '../../lib/animals';
-import { featureEntry } from '../../../world/terrainTable';
+import { isAnimal } from '../../lib/barbarians';
+import { isWild } from '../../lib/animals';
 import {
+  goesAnywhere,
   hidesNationality,
+  landPartnerOn,
   partnerOn,
   peacefulHolder,
 } from '../../lib/territory';
@@ -29,7 +31,9 @@ import Unit from '@civ-clone/core-unit/Unit';
 import UnitAction from '@civ-clone/core-unit/Action';
 import { advanceOf } from '../../../science/advanceTable';
 import { holderOf } from '@civ-clone/core-territory/TileOwner';
+import { canEnter } from '@civ-clone/core-unit/Rules/CanEnter';
 import { mayAttackAgain } from './aftermath';
+import { mayClear } from '../../lib/work';
 import { ordersView } from '@civ-clone/base-unit-orders/ordersView';
 import { routeOrders } from '../../lib/routeOrders';
 import { takesCities } from '../../lib/capture';
@@ -85,6 +89,9 @@ export const getRules = (game: Game): Action[] => {
       defends: (unit: Unit): boolean => canDefend(unit),
       unnoticed: (unit: Unit, to: Tile): boolean =>
         hidesNationality(unit) || units.getByTile(to).every(hidesNationality),
+      // Ours being let by there doesn't let the others in after them.
+      isHarmless: (unit: Unit): boolean =>
+        goesAnywhere(unit) || hidesNationality(unit),
       // Nobody is stopped by an enemy beside them.
       zoneOfControl: new Criterion((): boolean => true),
     },
@@ -98,7 +105,7 @@ export const getRules = (game: Game): Action[] => {
       inItsElement,
       // Not on the land of somebody we're at peace with, unless it's them we attack: that's to go there too.
       new Criterion((unit: Unit, to: Tile): boolean => {
-        const partner = partnerOn(unit, to, game);
+        const partner = landPartnerOn(unit, to, game);
 
         return (
           partner === null ||
@@ -107,6 +114,11 @@ export const getRules = (game: Game): Action[] => {
       }),
       new Criterion(
         (unit: Unit, to: Tile): boolean => !isAnimal(unit) || isWild(to, game)
+      ),
+      // Nor where it couldn't go in after them. An animal goes onto what it has emptied.
+      new Criterion(
+        (unit: Unit, to: Tile, from: Tile = unit.tile()): boolean =>
+          isAnimal(unit) || canEnter(unit, to, from, game.rules)
       ),
       // Somebody it can still hurt, or nobody who can defend themselves. A city like that is taken instead.
       new Criterion((unit: Unit, to: Tile): boolean =>
@@ -148,20 +160,13 @@ export const getRules = (game: Game): Action[] => {
           hasMovesLeft,
           isCurrentTile,
           canBuild,
-          new Criterion((unit: Unit, to: Tile): boolean =>
-            game.terrainFeatures
-              .getByTerrain(to.terrain())
-              .some((growing) => featureEntry(growing)?.key === featureType)
-          ),
           new Criterion((unit: Unit): boolean =>
             game.playerResearch
               .getByPlayer(unit.player())
               .completed(advanceOf(prereqTech))
           ),
-          // Not what's somebody else's, but for an enemy's.
-          new Criterion(
-            (unit: Unit, to: Tile): boolean =>
-              peacefulHolder(unit, to, game) === null
+          new Criterion((unit: Unit, to: Tile): boolean =>
+            mayClear(unit, to, featureType, game)
           ),
         ],
         effect,
@@ -203,10 +208,14 @@ export const getRules = (game: Game): Action[] => {
       rows.foundCity,
       ...jobRows,
       rows.embark,
-      rows.disembark,
-      rows.sneakDisembark,
-      rows.abortDisembark,
-      rows.unload,
+      alsoIf(rows.disembark, hasMovesLeft),
+      alsoIf(rows.sneakDisembark, hasMovesLeft),
+      alsoIf(rows.abortDisembark, hasMovesLeft),
+      {
+        ...rows.unload,
+        effect: (unit: Unit, to: Tile, from: Tile = unit.tile()): UnitAction =>
+          new Unload(from, to, unit, game.rules),
+      },
       rows.goto,
       ...(
         [
@@ -222,8 +231,10 @@ export const getRules = (game: Game): Action[] => {
               (unit: Unit, to: Tile, from: Tile) =>
                 to !== from && !to.isNeighbourOf(from)
             ),
-            new Criterion((unit: Unit): boolean =>
-              routeOrders(unit, game.playerResearch).includes(RouteAction)
+            new Criterion(
+              (unit: Unit): boolean =>
+                builds(unit, 'Road') &&
+                routeOrders(unit, game.playerResearch).includes(RouteAction)
             ),
             routePlanner.route(),
           ],

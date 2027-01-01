@@ -1,3 +1,4 @@
+import { peacefulHolder } from './territory';
 import { BuildEntry } from '../../tables/builds';
 import { Game } from '@civ-clone/core-game';
 import Tile from '@civ-clone/core-world/Tile';
@@ -7,7 +8,7 @@ import { growingOn } from '../../improvements/lib/canHave';
 import isBarbarian from '@civ-clone/base-civilization-barbarian/isBarbarian';
 import isHuman from '@civ-clone/base-difficulty/lib/isHuman';
 import { levelNumbers } from '../../difficulty/level';
-import { terrainEntry } from '../../world/terrainTable';
+import { featureEntry, terrainEntry } from '../../world/terrainTable';
 import { unitEntry } from '../unitTable';
 
 /** All there is to do to have `build` done on `tile`: clearing what it takes the place of too. */
@@ -26,6 +27,18 @@ export const jobWork = (
       100
   );
 };
+
+/** Whether `unit` may clear `feature` from `tile`: it's there, and isn't somebody's that we're at peace with. */
+export const mayClear = (
+  unit: Unit,
+  tile: Tile,
+  feature: string,
+  game: Pick<Game, 'interactions' | 'terrainFeatures'>
+): boolean =>
+  game.terrainFeatures
+    .getByTerrain(tile.terrain())
+    .some((growing) => featureEntry(growing)?.key === feature) &&
+  peacefulHolder(unit, tile, game) === null;
 
 const quickening = advanceTable.filter(
   ({ entry }) => entry.workerSpeedModifier !== undefined

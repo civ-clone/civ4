@@ -1,3 +1,4 @@
+import mayEnterLand from '@civ-clone/base-diplomacy/lib/mayEnterLand';
 import {
   TreatyLevel,
   hasTreatyLevel,
@@ -15,7 +16,7 @@ export const hidesNationality = (unit: Unit): boolean =>
   unitEntry(unit)?.hiddenNationality === true;
 
 /** Whether `unit` goes where it likes: spies, and ships that are let by. */
-const goesAnywhere = (unit: Unit): boolean => {
+export const goesAnywhere = (unit: Unit): boolean => {
   const entry = unitEntry(unit);
 
   return entry?.rivalTerritory === true || entry?.invisible === true;
@@ -49,6 +50,20 @@ export const partnerOn = (
   game: Pick<Game, 'interactions'>
 ): Player | null =>
   goesAnywhere(unit) ? null : peacefulHolder(unit, tile, game);
+
+/** The same again, but nobody where they've let `unit` in. */
+export const landPartnerOn = (
+  unit: Unit,
+  tile: Tile,
+  game: Pick<Game, 'interactions' | 'rules'>
+): Player | null => {
+  const partner = partnerOn(unit, tile, game);
+
+  return partner !== null &&
+    mayEnterLand({ ruleRegistry: game.rules }, unit, tile, partner)
+    ? null
+    : partner;
+};
 
 /** Whether `tile` is the land of somebody `player` is at war with. */
 export const isEnemyLand = (

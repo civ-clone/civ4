@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.workRateOf = exports.jobWork = void 0;
+exports.workRateOf = exports.mayClear = exports.jobWork = void 0;
+const territory_1 = require("./territory");
 const advanceTable_1 = require("../../science/advanceTable");
 const canHave_1 = require("../../improvements/lib/canHave");
 const isBarbarian_1 = require("@civ-clone/base-civilization-barbarian/isBarbarian");
@@ -18,6 +19,12 @@ const jobWork = (build, tile, game) => {
         100);
 };
 exports.jobWork = jobWork;
+/** Whether `unit` may clear `feature` from `tile`: it's there, and isn't somebody's that we're at peace with. */
+const mayClear = (unit, tile, feature, game) => game.terrainFeatures
+    .getByTerrain(tile.terrain())
+    .some((growing) => { var _a; return ((_a = (0, terrainTable_1.featureEntry)(growing)) === null || _a === void 0 ? void 0 : _a.key) === feature; }) &&
+    (0, territory_1.peacefulHolder)(unit, tile, game) === null;
+exports.mayClear = mayClear;
 const quickening = advanceTable_1.advanceTable.filter(({ entry }) => entry.workerSpeedModifier !== undefined);
 /** How much of a job `unit` does in a turn. */
 const workRateOf = (unit, game) => {

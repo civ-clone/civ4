@@ -1,12 +1,13 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.Pillage = exports.ScrubFallout = exports.RemoveJungle = exports.RemoveForest = exports.BuildWorkshop = exports.BuildWinery = exports.BuildWindmill = exports.BuildWhalingBoats = exports.BuildWell = exports.BuildWatermill = exports.BuildQuarry = exports.BuildPlantation = exports.BuildPasture = exports.BuildOffshorePlatform = exports.BuildLumbermill = exports.BuildFort = exports.BuildForestPreserve = exports.BuildFishingBoats = exports.BuildFarm = exports.BuildCottage = exports.BuildCamp = exports.Unload = exports.SneakMove = exports.SneakCaptureCity = exports.SneakAttack = exports.Sleep = exports.RoadTo = exports.RailroadTo = exports.NoOrders = exports.Move = exports.GoTo = exports.FoundCity = exports.Fortify = exports.Explore = exports.Embark = exports.Disembark = exports.Disband = exports.CaptureCity = exports.BuildRoad = exports.BuildRailroad = exports.BuildMine = exports.Automate = exports.Attack = exports.Activate = exports.AbortMove = void 0;
+exports.Unload = exports.Pillage = exports.ScrubFallout = exports.RemoveJungle = exports.RemoveForest = exports.BuildWorkshop = exports.BuildWinery = exports.BuildWindmill = exports.BuildWhalingBoats = exports.BuildWell = exports.BuildWatermill = exports.BuildQuarry = exports.BuildPlantation = exports.BuildPasture = exports.BuildOffshorePlatform = exports.BuildLumbermill = exports.BuildFort = exports.BuildForestPreserve = exports.BuildFishingBoats = exports.BuildFarm = exports.BuildCottage = exports.BuildCamp = exports.SneakMove = exports.SneakCaptureCity = exports.SneakAttack = exports.Sleep = exports.RoadTo = exports.RailroadTo = exports.NoOrders = exports.Move = exports.GoTo = exports.FoundCity = exports.Fortify = exports.Explore = exports.Embark = exports.Disembark = exports.Disband = exports.CaptureCity = exports.BuildRoad = exports.BuildRailroad = exports.BuildMine = exports.Automate = exports.Attack = exports.Activate = exports.AbortMove = void 0;
 const moves_1 = require("./lib/moves");
 const Improvements = require("../improvements/TileImprovements");
 const Busy_1 = require("./Busy");
 const WorkerJob_1 = require("./WorkerJob");
 const FeatureCleared_1 = require("../improvements/Rules/FeatureCleared");
 const Actions_1 = require("@civ-clone/library-unit/Actions");
+const Moved_1 = require("@civ-clone/core-unit/Rules/Moved");
 const improvementTable_1 = require("../improvements/improvementTable");
 var Actions_2 = require("@civ-clone/library-unit/Actions");
 Object.defineProperty(exports, "AbortMove", { enumerable: true, get: function () { return Actions_2.AbortMove; } });
@@ -32,7 +33,6 @@ Object.defineProperty(exports, "Sleep", { enumerable: true, get: function () { r
 Object.defineProperty(exports, "SneakAttack", { enumerable: true, get: function () { return Actions_2.SneakAttack; } });
 Object.defineProperty(exports, "SneakCaptureCity", { enumerable: true, get: function () { return Actions_2.SneakCaptureCity; } });
 Object.defineProperty(exports, "SneakMove", { enumerable: true, get: function () { return Actions_2.SneakMove; } });
-Object.defineProperty(exports, "Unload", { enumerable: true, get: function () { return Actions_2.Unload; } });
 class BuildCamp extends WorkerJob_1.WorkerJob {
 }
 exports.BuildCamp = BuildCamp;
@@ -141,4 +141,14 @@ class Pillage extends Actions_1.Pillage {
     }
 }
 exports.Pillage = Pillage;
+/** Wakes whoever is aboard, to go ashore with what moves they have left, where in the other games they're rested. */
+class Unload extends Actions_1.Unload {
+    perform() {
+        const ship = this.unit();
+        ship.setWaiting();
+        ship.cargo().forEach((unit) => unit.activate());
+        this.ruleRegistry().process(Moved_1.default, ship, this);
+    }
+}
+exports.Unload = Unload;
 //# sourceMappingURL=Actions.js.map

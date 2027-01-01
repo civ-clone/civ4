@@ -24,7 +24,13 @@ import {
 } from './Busy';
 import { WorkerJob, WorkerJobType, workerJob } from './WorkerJob';
 import FeatureCleared from '../improvements/Rules/FeatureCleared';
-import { Pillage as SharedPillage } from '@civ-clone/library-unit/Actions';
+import {
+  Pillage as SharedPillage,
+  Unload as SharedUnload,
+} from '@civ-clone/library-unit/Actions';
+import { ITransport } from '@civ-clone/core-unit-transport/Transport';
+import Moved from '@civ-clone/core-unit/Rules/Moved';
+import Unit from '@civ-clone/core-unit/Unit';
 import Busy from '@civ-clone/core-unit/Rules/Busy';
 import TileImprovement from '@civ-clone/core-tile-improvement/TileImprovement';
 import { knownImprovement } from '../improvements/improvementTable';
@@ -53,7 +59,6 @@ export {
   SneakAttack,
   SneakCaptureCity,
   SneakMove,
-  Unload,
 } from '@civ-clone/library-unit/Actions';
 
 export class BuildCamp extends WorkerJob {}
@@ -135,5 +140,16 @@ export class Pillage extends SharedPillage {
 
     super.perform(...args);
     leaveWith(unit, left);
+  }
+}
+
+/** Wakes whoever is aboard, to go ashore with what moves they have left, where in the other games they're rested. */
+export class Unload extends SharedUnload {
+  perform(): void {
+    const ship = this.unit() as Unit & ITransport;
+
+    ship.setWaiting();
+    ship.cargo().forEach((unit: Unit): void => unit.activate());
+    this.ruleRegistry().process(Moved, ship, this);
   }
 }

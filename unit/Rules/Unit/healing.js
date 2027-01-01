@@ -5,6 +5,7 @@ const enemies_1 = require("../../../diplomacy/lib/enemies");
 const defines_1 = require("../../../tables/defines");
 const healingRules_1 = require("@civ-clone/base-unit-healing/lib/healingRules");
 const fort_1 = require("../../../improvements/lib/fort");
+const moves_1 = require("../../lib/moves");
 const modifiers_1 = require("../../lib/modifiers");
 const TileOwner_1 = require("@civ-clone/core-territory/TileOwner");
 /** How much `unit` heals in a turn it rests where it is: by whose land it is, its promotions, and the best medic by. */
@@ -45,7 +46,7 @@ const getRules = (game) => (0, healingRules_1.default)({
     hitPointsPerStep: 1,
     restSteps: (unit) => (0, exports.healRate)(unit, game),
     inCityMultiplier: 1,
-    countsAsMove: (unit, action) => action.from() !== action.to() && !(0, modifiers_1.isPromoted)(unit, 'alwaysHeal', game),
+    countsAsMove: (unit, action) => (0, moves_1.isExertion)(action) && !(0, modifiers_1.isPromoted)(unit, 'alwaysHeal', game),
 });
 exports.getRules = getRules;
 exports.default = exports.getRules;

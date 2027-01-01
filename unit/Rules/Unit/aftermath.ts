@@ -26,6 +26,8 @@ import { SneakAttack } from '@civ-clone/library-unit/Actions';
 import Unit from '@civ-clone/core-unit/Unit';
 import { canEnter } from '@civ-clone/core-unit/Rules/CanEnter';
 import { canDefend } from '../../lib/battle';
+import { isAnimal } from '../../lib/barbarians';
+import { landPartnerOn } from '../../lib/territory';
 import { leaveWith } from '../../lib/moves';
 import { isPromoted } from '../../lib/modifiers';
 
@@ -99,7 +101,10 @@ export const getRules = (
           !isUndefended(to, unit, game) ||
           to.isLand() !== unit instanceof Land ||
           (city !== null && !takesCities(unit)) ||
-          !canEnter(unit, to, from, game.rules)
+          // It goes onto what it has emptied, which an animal wouldn't onto what it hasn't.
+          (!isAnimal(unit) && !canEnter(unit, to, from, game.rules)) ||
+          // Nor by beating somebody it can't tell the owner of, on the land of somebody at peace with us.
+          landPartnerOn(unit, to, game) !== null
         ) {
           leaveWith(
             unit,

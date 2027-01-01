@@ -1,3 +1,4 @@
+import Action from '@civ-clone/core-unit/Action';
 import Unit from '@civ-clone/core-unit/Unit';
 /** Fewer moves than this are none, only what sums of fractions leave over. The least a unit can have left is a thirtieth. */
 export declare const SPENT = 0.01;
@@ -8,3 +9,5 @@ export declare const LEAST = 0.1;
  *  and a step never costs more than there is, so it comes to the same.
  */
 export declare const leaveWith: (unit: Unit, moves: number) => void;
+/** Whether `action` is one that a unit isn't resting, or still, in the turn of: to go anywhere, or to pillage. */
+export declare const isExertion: (action: Action) => boolean;

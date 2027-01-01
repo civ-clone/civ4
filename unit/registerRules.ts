@@ -15,13 +15,13 @@ import healing from './Rules/Unit/healing';
 import { knowWork } from '@civ-clone/base-unit-orders/ownWork';
 import lifecycleRules from '@civ-clone/base-unit-lifecycle/lib/lifecycleRules';
 import mayBePillaged from '@civ-clone/base-unit-action-pillage/lib/mayBePillaged';
-import mayEnterLand from '@civ-clone/base-diplomacy/lib/mayEnterLand';
 import moved from './Rules/Unit/moved';
 import movementCost from './Rules/Unit/movementCost';
-import { partnerOn } from './lib/territory';
+import { landPartnerOn } from './lib/territory';
 import { pillageTarget } from '@civ-clone/base-unit-action-pillage/lib/pillageTarget';
 import { improvementTable } from '../improvements/improvementTable';
 import { restow } from '@civ-clone/base-unit-orders/sleepAboard';
+import jobs from './Rules/Player/jobs';
 import sharedWork from './Rules/Unit/sharedWork';
 import stillness from './Rules/Unit/stillness';
 import strength from './Rules/Unit/strength';
@@ -51,14 +51,7 @@ export const register = (game: Game): void => {
       removedOnActivate: [Fortified],
       // What each ship carries is the table's to say (`canStow`).
       stowable: [],
-      partnerOf: (unit: Unit, tile: Tile) => {
-        const partner = partnerOn(unit, tile, game);
-
-        return partner !== null &&
-          mayEnterLand({ ruleRegistry: game.rules }, unit, tile, partner)
-          ? null
-          : partner;
-      },
+      partnerOf: (unit: Unit, tile: Tile) => landPartnerOn(unit, tile, game),
       // The last of its moves takes a unit anywhere, whatever it costs.
       shortStep: {
         succeeds: (unit: Unit, remaining: number): boolean => remaining > 0,
@@ -86,6 +79,7 @@ export const register = (game: Game): void => {
     ...lifecycle.impassable,
     ...lifecycle.lostAtSea,
     ...healing(game),
+    ...jobs(game),
     ...moved(game),
     ...movementCost(game),
     ...sharedWork(game),

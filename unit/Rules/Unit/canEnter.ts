@@ -8,7 +8,8 @@ import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
 import { advanceOf } from '../../../science/advanceTable';
 import { holderOf } from '@civ-clone/core-territory/TileOwner';
-import { isAnimal, isForAnimals } from '../../lib/animals';
+import { isAnimal } from '../../lib/barbarians';
+import { isForAnimals } from '../../lib/animals';
 import { isPeak } from '../../../world/lib/onTile';
 import { unitEntry } from '../../unitTable';
 

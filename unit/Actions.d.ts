@@ -1,5 +1,8 @@
 import { WorkerJob } from './WorkerJob';
-import { Pillage as SharedPillage } from '@civ-clone/library-unit/Actions';
+import {
+  Pillage as SharedPillage,
+  Unload as SharedUnload,
+} from '@civ-clone/library-unit/Actions';
 export {
   AbortMove,
   Activate,
@@ -24,7 +27,6 @@ export {
   SneakAttack,
   SneakCaptureCity,
   SneakMove,
-  Unload,
 } from '@civ-clone/library-unit/Actions';
 export declare class BuildCamp extends WorkerJob {}
 export declare class BuildCottage extends WorkerJob {}
@@ -49,4 +51,8 @@ export declare class ScrubFallout extends WorkerJob {}
 /** Pillages at once, for one move, where the other games take the rest of the turn. */
 export declare class Pillage extends SharedPillage {
   perform(...args: unknown[]): void;
+}
+/** Wakes whoever is aboard, to go ashore with what moves they have left, where in the other games they're rested. */
+export declare class Unload extends SharedUnload {
+  perform(): void;
 }

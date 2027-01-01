@@ -6,10 +6,6 @@ import { knownImprovement } from '../../improvements/improvementTable';
 import { resourceOn } from '../../resources/lib/resourceOn';
 import { unitEntry } from '../unitTable';
 
-/** Whether `unit` is an animal, which keeps to where nobody lives. */
-export const isAnimal = (unit: Unit): boolean =>
-  unitEntry(unit)?.animal === true;
-
 /** Whether `tile` is nobody's, which is all an animal comes near, even to attack. */
 export const isWild = (tile: Tile, { cities }: Pick<Game, 'cities'>): boolean =>
   holderOf(tile) === null && cities.getByTile(tile) === null;

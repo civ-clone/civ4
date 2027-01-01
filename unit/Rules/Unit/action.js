@@ -7,14 +7,16 @@ const Actions_1 = require("../../Actions");
 const actionRules_1 = require("@civ-clone/base-unit-action-rules/lib/actionRules");
 const base_unit_orders_1 = require("@civ-clone/base-unit-orders");
 const battle_1 = require("../../lib/battle");
+const barbarians_1 = require("../../lib/barbarians");
 const animals_1 = require("../../lib/animals");
-const terrainTable_1 = require("../../../world/terrainTable");
 const territory_1 = require("../../lib/territory");
 const improvementTable_1 = require("../../../improvements/improvementTable");
 const Criterion_1 = require("@civ-clone/core-rule/Criterion");
 const advanceTable_1 = require("../../../science/advanceTable");
 const TileOwner_1 = require("@civ-clone/core-territory/TileOwner");
+const CanEnter_1 = require("@civ-clone/core-unit/Rules/CanEnter");
 const aftermath_1 = require("./aftermath");
+const work_1 = require("../../lib/work");
 const ordersView_1 = require("@civ-clone/base-unit-orders/ordersView");
 const routeOrders_1 = require("../../lib/routeOrders");
 const capture_1 = require("../../lib/capture");
@@ -50,6 +52,8 @@ const getRules = (game) => {
         ],
         defends: (unit) => (0, battle_1.canDefend)(unit),
         unnoticed: (unit, to) => (0, territory_1.hidesNationality)(unit) || units.getByTile(to).every(territory_1.hidesNationality),
+        // Ours being let by there doesn't let the others in after them.
+        isHarmless: (unit) => (0, territory_1.goesAnywhere)(unit) || (0, territory_1.hidesNationality)(unit),
         // Nobody is stopped by an enemy beside them.
         zoneOfControl: new Criterion_1.default(() => true),
     }, view);
@@ -60,11 +64,13 @@ const getRules = (game) => {
         inItsElement,
         // Not on the land of somebody we're at peace with, unless it's them we attack: that's to go there too.
         new Criterion_1.default((unit, to) => {
-            const partner = (0, territory_1.partnerOn)(unit, to, game);
+            const partner = (0, territory_1.landPartnerOn)(unit, to, game);
             return (partner === null ||
                 units.getByTile(to).some((other) => other.player() === partner));
         }),
-        new Criterion_1.default((unit, to) => !(0, animals_1.isAnimal)(unit) || (0, animals_1.isWild)(to, game)),
+        new Criterion_1.default((unit, to) => !(0, barbarians_1.isAnimal)(unit) || (0, animals_1.isWild)(to, game)),
+        // Nor where it couldn't go in after them. An animal goes onto what it has emptied.
+        new Criterion_1.default((unit, to, from = unit.tile()) => (0, barbarians_1.isAnimal)(unit) || (0, CanEnter_1.canEnter)(unit, to, from, game.rules)),
         // Somebody it can still hurt, or nobody who can defend themselves. A city like that is taken instead.
         new Criterion_1.default((unit, to) => defended(unit, to)
             ? units
@@ -79,7 +85,7 @@ const getRules = (game) => {
                 ((_b = (_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.combatLimit) !== null && _b !== void 0 ? _b : 100) >= 100;
         }),
     ], captureCriteria = [
-        new Criterion_1.default((unit) => (0, capture_1.takesCities)(unit) && !(0, animals_1.isAnimal)(unit)),
+        new Criterion_1.default((unit) => (0, capture_1.takesCities)(unit) && !(0, barbarians_1.isAnimal)(unit)),
     ];
     const jobRows = workerJobs_1.workerJobs.map(({ job: Job, build, improvement }) => {
         const canBuild = new Criterion_1.default((unit) => builds(unit, build.key)), effect = (unit, to, from = unit.tile()) => new Job(from, to, unit, game.rules, game.turn, game.pendingEffects);
@@ -93,14 +99,10 @@ const getRules = (game) => {
                 Action_1.hasMovesLeft,
                 Action_1.isCurrentTile,
                 canBuild,
-                new Criterion_1.default((unit, to) => game.terrainFeatures
-                    .getByTerrain(to.terrain())
-                    .some((growing) => { var _a; return ((_a = (0, terrainTable_1.featureEntry)(growing)) === null || _a === void 0 ? void 0 : _a.key) === featureType; })),
                 new Criterion_1.default((unit) => game.playerResearch
                     .getByPlayer(unit.player())
                     .completed((0, advanceTable_1.advanceOf)(prereqTech))),
-                // Not what's somebody else's, but for an enemy's.
-                new Criterion_1.default((unit, to) => (0, territory_1.peacefulHolder)(unit, to, game) === null),
+                new Criterion_1.default((unit, to) => (0, work_1.mayClear)(unit, to, featureType, game)),
             ],
             effect,
         };
@@ -129,10 +131,13 @@ const getRules = (game) => {
         rows.foundCity,
         ...jobRows,
         rows.embark,
-        rows.disembark,
-        rows.sneakDisembark,
-        rows.abortDisembark,
-        rows.unload,
+        (0, base_unit_orders_1.alsoIf)(rows.disembark, Action_1.hasMovesLeft),
+        (0, base_unit_orders_1.alsoIf)(rows.sneakDisembark, Action_1.hasMovesLeft),
+        (0, base_unit_orders_1.alsoIf)(rows.abortDisembark, Action_1.hasMovesLeft),
+        {
+            ...rows.unload,
+            effect: (unit, to, from = unit.tile()) => new Actions_1.Unload(from, to, unit, game.rules),
+        },
         rows.goto,
         ...[
             [Actions_1.RoadTo, 'road-to'],
@@ -142,7 +147,8 @@ const getRules = (game) => {
             criteria: [
                 Action_1.hasMovesLeft,
                 new Criterion_1.default((unit, to, from) => to !== from && !to.isNeighbourOf(from)),
-                new Criterion_1.default((unit) => (0, routeOrders_1.routeOrders)(unit, game.playerResearch).includes(RouteAction)),
+                new Criterion_1.default((unit) => builds(unit, 'Road') &&
+                    (0, routeOrders_1.routeOrders)(unit, game.playerResearch).includes(RouteAction)),
                 routePlanner.route(),
             ],
             effect: routePlanner.routeEffect(RouteAction),

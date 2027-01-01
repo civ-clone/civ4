@@ -8,6 +8,13 @@ export declare const jobWork: (
   tile: Tile,
   game: Pick<Game, 'terrainFeatures'>
 ) => number;
+/** Whether `unit` may clear `feature` from `tile`: it's there, and isn't somebody's that we're at peace with. */
+export declare const mayClear: (
+  unit: Unit,
+  tile: Tile,
+  feature: string,
+  game: Pick<Game, 'interactions' | 'terrainFeatures'>
+) => boolean;
 /** How much of a job `unit` does in a turn. */
 export declare const workRateOf: (
   unit: Unit,

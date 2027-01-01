@@ -1,13 +1,9 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.isForAnimals = exports.isWild = exports.isAnimal = void 0;
+exports.isForAnimals = exports.isWild = void 0;
 const TileOwner_1 = require("@civ-clone/core-territory/TileOwner");
 const improvementTable_1 = require("../../improvements/improvementTable");
 const resourceOn_1 = require("../../resources/lib/resourceOn");
-const unitTable_1 = require("../unitTable");
-/** Whether `unit` is an animal, which keeps to where nobody lives. */
-const isAnimal = (unit) => { var _a; return ((_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.animal) === true; };
-exports.isAnimal = isAnimal;
 /** Whether `tile` is nobody's, which is all an animal comes near, even to attack. */
 const isWild = (tile, { cities }) => (0, TileOwner_1.holderOf)(tile) === null && cities.getByTile(tile) === null;
 exports.isWild = isWild;
