@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "declaration": true,
+    "lib": ["es2020", "es2021.weakref"],
+    "module": "commonjs",
+    "sourceMap": true,
+    "strict": true,
+    "target": "ES2018",
+    "types": ["node"]
+  },
+  "exclude": ["node_modules", "**/*.d.ts", "tests", "tools"]
+}

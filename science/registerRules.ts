@@ -1,0 +1,28 @@
+import { Game, defaultGame } from '@civ-clone/core-game';
+import action from './Rules/Player/action';
+import added from './Rules/Player/added';
+import complete from './Rules/Research/complete';
+import cost from './Rules/Research/cost';
+import { deriveRequirementsRules } from '@civ-clone/base-science-research/lib/requirements';
+import requiresAdvances from './Requirements';
+import started from './Rules/Research/started';
+import turnStart from './Rules/Player/turn-start';
+
+export const register = (game: Game): void => {
+  // Which advances a player can research, from the entries in `Requirements`.
+  game.requirements.add(deriveRequirementsRules, ...requiresAdvances);
+
+  game.rules.register(
+    ...action(game.playerResearch),
+    ...added(game.advances, game.playerResearch, game.rules),
+    ...complete(game.engine),
+    ...cost(game),
+    ...started(game.engine),
+    ...turnStart(game.playerResearch, game.rules)
+  );
+};
+
+// The plugin loader imports each package for this side effect.
+register(defaultGame);
+
+export default register;
