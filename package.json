@@ -103,7 +103,7 @@
     "@civ-clone/base-goody-hut-gold": "^0.1.5",
     "@civ-clone/base-goody-hut-nomads": "^0.1.0",
     "@civ-clone/base-great-general": "^0.1.0",
-    "@civ-clone/base-player": "^0.1.7",
+    "@civ-clone/base-player": "^0.1.8",
     "@civ-clone/base-player-action-adjust-trade-rates": "^0.1.1",
     "@civ-clone/base-player-action-end-turn": "^0.1.0",
     "@civ-clone/base-random-world": "^0.1.0",

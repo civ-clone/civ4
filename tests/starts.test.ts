@@ -442,12 +442,13 @@ describe('a village', (): void => {
       warrior = place(Warrior, player, 4, 3);
 
     found(player, 1, 1);
-    found(player, 5, 3);
+    // The first place any would come out to.
+    found(player, 4, 2);
     (game as any).rng = Object.assign(() => 0.99, game.rng);
     perform(warrior, 'BarbariansStrong');
 
     // None of them in the city.
-    expect(game.units.getByTile(at(5, 3))).lengthOf(0);
+    expect(game.units.getByTile(at(4, 2))).lengthOf(0);
 
     const raiders = game.units.getByPlayer(barbarians);
 
