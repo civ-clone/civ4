@@ -8,13 +8,26 @@ import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
 import { advanceOf } from '../../../science/advanceTable';
 import { holderOf } from '@civ-clone/core-territory/TileOwner';
+import { isAnimal, isForAnimals } from '../../lib/animals';
 import { isPeak } from '../../../world/lib/onTile';
 import { unitEntry } from '../../unitTable';
 
 /** Where nobody can go, and where some can't until their player knows how. */
 export const getRules = (
-  game: Pick<Game, 'playerResearch' | 'terrainFeatures'>
+  game: Pick<
+    Game,
+    | 'cities'
+    | 'playerResearch'
+    | 'terrainFeatures'
+    | 'tileImprovements'
+    | 'units'
+  >
 ): CanEnter[] => [
+  new CanEnter(
+    'civ4-unit:unit/can-enter/animal',
+    new Criterion(isAnimal),
+    new Effect((unit: Unit, to: Tile): boolean => isForAnimals(to, game))
+  ),
   new CanEnter(
     'civ4-unit:unit/can-enter/impassable',
     new Criterion(

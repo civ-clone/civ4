@@ -1,3 +1,4 @@
+import { leaveWith } from './lib/moves';
 import * as Improvements from '../improvements/TileImprovements';
 import {
   BuildingCamp,
@@ -130,11 +131,9 @@ export class ScrubFallout extends WorkerJob {}
 export class Pillage extends SharedPillage {
   perform(...args: unknown[]): void {
     const unit = this.unit(),
-      left = Math.max(0, unit.moves().value() - 1);
+      left = unit.moves().value() - 1;
 
     super.perform(...args);
-
-    unit.moves().set(left);
-    unit.setActive(left > 0);
+    leaveWith(unit, left);
   }
 }

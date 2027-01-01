@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.Pillage = exports.ScrubFallout = exports.RemoveJungle = exports.RemoveForest = exports.BuildWorkshop = exports.BuildWinery = exports.BuildWindmill = exports.BuildWhalingBoats = exports.BuildWell = exports.BuildWatermill = exports.BuildQuarry = exports.BuildPlantation = exports.BuildPasture = exports.BuildOffshorePlatform = exports.BuildLumbermill = exports.BuildFort = exports.BuildForestPreserve = exports.BuildFishingBoats = exports.BuildFarm = exports.BuildCottage = exports.BuildCamp = exports.Unload = exports.SneakMove = exports.SneakCaptureCity = exports.SneakAttack = exports.Sleep = exports.RoadTo = exports.RailroadTo = exports.NoOrders = exports.Move = exports.GoTo = exports.FoundCity = exports.Fortify = exports.Explore = exports.Embark = exports.Disembark = exports.Disband = exports.CaptureCity = exports.BuildRoad = exports.BuildRailroad = exports.BuildMine = exports.Automate = exports.Attack = exports.Activate = exports.AbortMove = void 0;
+const moves_1 = require("./lib/moves");
 const Improvements = require("../improvements/TileImprovements");
 const Busy_1 = require("./Busy");
 const WorkerJob_1 = require("./WorkerJob");
@@ -134,10 +135,9 @@ exports.ScrubFallout = ScrubFallout;
 /** Pillages at once, for one move, where the other games take the rest of the turn. */
 class Pillage extends Actions_1.Pillage {
     perform(...args) {
-        const unit = this.unit(), left = Math.max(0, unit.moves().value() - 1);
+        const unit = this.unit(), left = unit.moves().value() - 1;
         super.perform(...args);
-        unit.moves().set(left);
-        unit.setActive(left > 0);
+        (0, moves_1.leaveWith)(unit, left);
     }
 }
 exports.Pillage = Pillage;

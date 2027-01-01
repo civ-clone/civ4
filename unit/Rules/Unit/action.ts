@@ -10,8 +10,13 @@ import actionRules, {
 } from '@civ-clone/base-unit-action-rules/lib/actionRules';
 import { alsoIf, unitOrders } from '@civ-clone/base-unit-orders';
 import { canDefend, canHurt } from '../../lib/battle';
+import { isAnimal, isWild } from '../../lib/animals';
 import { featureEntry } from '../../../world/terrainTable';
-import { hidesNationality, partnerOn } from '../../lib/territory';
+import {
+  hidesNationality,
+  partnerOn,
+  peacefulHolder,
+} from '../../lib/territory';
 import {
   knownImprovement,
   knownRoute,
@@ -46,10 +51,17 @@ export const getRules = (game: Game): Action[] => {
     defended = (unit: Unit, to: Tile): boolean =>
       units.getByTile(to).some((other) => canDefend(other));
 
+  // Those on foot on land, and ships at sea.
+  const inItsElement = new Criterion(
+    (unit: Unit, to: Tile): boolean => to.isLand() === unit instanceof Land
+  );
+
   const { rows, routePlanner } = unitOrders(
     game,
     {
       partnerOf: (unit, tile) => partnerOn(unit, tile, game),
+      // Ships let by others' waters aren't let to plunder them.
+      pillagedPartnerOf: (unit, tile) => peacefulHolder(unit, tile, game),
       pillageable,
       pillageCriteria: [
         hasMovesLeft,
@@ -57,6 +69,7 @@ export const getRules = (game: Game): Action[] => {
         new Criterion(
           (unit: Unit): boolean => unitEntry(unit)?.pillage === true
         ),
+        inItsElement,
         // Its player's own roads are safe from it, if not what else they've made.
         new Criterion((unit: Unit, to: Tile): boolean =>
           game.tileImprovements
@@ -82,8 +95,18 @@ export const getRules = (game: Game): Action[] => {
       new Criterion((unit: Unit): boolean => mayAttackAgain(unit, game)),
       // Aircraft only strike, and ships only fight ships.
       new Criterion((unit: Unit): boolean => !(unit instanceof Air)),
+      inItsElement,
+      // Not on the land of somebody we're at peace with, unless it's them we attack: that's to go there too.
+      new Criterion((unit: Unit, to: Tile): boolean => {
+        const partner = partnerOn(unit, to, game);
+
+        return (
+          partner === null ||
+          units.getByTile(to).some((other) => other.player() === partner)
+        );
+      }),
       new Criterion(
-        (unit: Unit, to: Tile): boolean => to.isLand() === unit instanceof Land
+        (unit: Unit, to: Tile): boolean => !isAnimal(unit) || isWild(to, game)
       ),
       // Somebody it can still hurt, or nobody who can defend themselves. A city like that is taken instead.
       new Criterion((unit: Unit, to: Tile): boolean =>
@@ -101,7 +124,9 @@ export const getRules = (game: Game): Action[] => {
           (unitEntry(unit)?.combatLimit ?? 100) >= 100
       ),
     ],
-    captureCriteria = [new Criterion((unit: Unit) => takesCities(unit))];
+    captureCriteria = [
+      new Criterion((unit: Unit) => takesCities(unit) && !isAnimal(unit)),
+    ];
 
   const jobRows = workerJobs.map(
     ({ job: Job, build, improvement }): ActionRow => {
@@ -136,7 +161,7 @@ export const getRules = (game: Game): Action[] => {
           // Not what's somebody else's, but for an enemy's.
           new Criterion(
             (unit: Unit, to: Tile): boolean =>
-              partnerOn(unit, to, game) === null
+              peacefulHolder(unit, to, game) === null
           ),
         ],
         effect,

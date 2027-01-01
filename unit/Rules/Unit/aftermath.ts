@@ -22,11 +22,11 @@ import { Land } from '../../Types';
 import Low from '@civ-clone/core-rule/Priorities/Low';
 import Moved from '@civ-clone/core-unit/Rules/Moved';
 import Player from '@civ-clone/core-player/Player';
-import { SPENT } from './moved';
 import { SneakAttack } from '@civ-clone/library-unit/Actions';
 import Unit from '@civ-clone/core-unit/Unit';
 import { canEnter } from '@civ-clone/core-unit/Rules/CanEnter';
 import { canDefend } from '../../lib/battle';
+import { leaveWith } from '../../lib/moves';
 import { isPromoted } from '../../lib/modifiers';
 
 const attacks = countedEachTurn('civ4-unit:attacks');
@@ -63,7 +63,8 @@ export const getRules = (
       new Effect((unit: Unit): void => attacks.forget(unit, game))
     ),
 
-    // There's no battle with those who can't fight: whoever comes has them (`aftermath`, below).
+    // There's no battle with those who can't fight: whoever comes has them (`aftermath`, below). It's an attack all the
+    //  same.
     new Unopposed(
       'civ4-unit:unit/unopposed',
       new Criterion((unit: Unit, defender: Unit, action: Action): boolean =>
@@ -71,6 +72,7 @@ export const getRules = (
       ),
       new Effect((unit: Unit, defender: Unit, action: Action): boolean => {
         began.set(action, unit.moves().value());
+        attacks.add(unit, game);
         game.rules.process(Moved, unit, action);
 
         return true;
@@ -99,12 +101,11 @@ export const getRules = (
           (city !== null && !takesCities(unit)) ||
           !canEnter(unit, to, from, game.rules)
         ) {
-          const left =
+          leaveWith(
+            unit,
             unit.moves().value() -
-            Math.max(0, stepCost(unit, from, to, game) - 1);
-
-          unit.moves().set(left < SPENT ? 0 : left);
-          unit.setActive(left >= SPENT);
+              Math.max(0, stepCost(unit, from, to, game) - 1)
+          );
 
           return;
         }

@@ -303,7 +303,7 @@ describe('battles', (): void => {
       } else if (!spearman.destroyed()) {
         away++;
         expect(xp(rider)).to.equal(1);
-        expect(rider.tile()).to.equal(at(2, 2));
+        expect(rider.tile() === at(2, 2)).to.equal(true);
         expect(rider.moves().value()).to.equal(1);
       }
 

@@ -7,12 +7,15 @@ import {
   Camp,
   Cottage,
   Farm,
+  FishingBoats,
+  Lumbermill,
   Mine,
   Road,
   Railroad,
   Town,
   Village,
 } from '../improvements/TileImprovements';
+import FeatureCleared from '../improvements/Rules/FeatureCleared';
 import { Forest, Hill, River, SeaIce } from '../world/TerrainFeatures';
 import { Fish } from '../resources/Resources';
 import Advance from '@civ-clone/core-science/Advance';
@@ -37,6 +40,7 @@ import { unitTable } from '../unit/unitTable';
 const {
   Archer,
   Axeman,
+  Bear,
   Caravel,
   Carrier,
   Catapult,
@@ -50,6 +54,7 @@ const {
   CruiseMissile,
   Privateer,
   Settlers,
+  Submarine,
   Swordman,
   Tank,
   Warrior,
@@ -219,7 +224,7 @@ describe('moves', (): void => {
     order(rider, 'Move', 3, 2);
     expect(rider.moves().value()).to.equal(1);
     order(rider, 'Move', 4, 2);
-    expect(rider.tile()).to.equal(at(4, 2));
+    expect(rider.tile() === at(4, 2)).to.equal(true);
     expect(rider.moves().value()).to.equal(0);
   });
 
@@ -260,8 +265,32 @@ describe('moves', (): void => {
     expect(peace.active()).to.equal(true);
     order(warrior, 'SneakMove', 3, 2);
     expect(peace.active()).to.equal(false);
-    expect(warrior.tile()).to.equal(at(3, 2));
+    expect(warrior.tile() === at(3, 2)).to.equal(true);
     expect(orders(workers, 3, 2)).to.include('Move');
+  });
+});
+
+describe('what’s left of a turn', (): void => {
+  it('should be enough for an order, or none', async (): Promise<void> => {
+    const { at, game, make, order, orders, place, player } = await play(),
+      warrior = place(Warrior, player, 2, 2);
+
+    make(Farm, [2, 3]);
+    // What a few steps by road and then by rail can leave.
+    warrior.moves().set(1 + 1 / 30);
+    order(warrior, 'Move', 2, 3);
+    expect(warrior.moves().value()).to.equal(0.1);
+    expect(warrior.active()).to.equal(true);
+    expect(orders(warrior, 2, 4)).to.include('Move');
+    order(warrior, 'Move', 2, 4);
+    expect([warrior.moves().value(), warrior.active()]).to.eql([0, false]);
+
+    const rider = place(HorseArcher, player, 2, 3);
+
+    rider.moves().set(1 + 2e-16);
+    order(rider, 'Pillage', 2, 3);
+    expect([rider.moves().value(), rider.active()]).to.eql([0, false]);
+    expect(game.tileImprovements.getByTile(at(2, 3))).lengthOf(0);
   });
 });
 
@@ -306,10 +335,10 @@ describe('ships', (): void => {
     game.cities.register(city);
     owners.claim(at(8, 3), city);
     order(galley, 'Move', 8, 3);
-    expect(rider.tile()).to.equal(at(8, 3));
+    expect(rider.tile() === at(8, 3)).to.equal(true);
     expect(rider.moves().value()).to.equal(2);
     order(rider, 'Disembark', 7, 3);
-    expect(rider.tile()).to.equal(at(7, 3));
+    expect(rider.tile() === at(7, 3)).to.equal(true);
     expect(rider.moves().value()).to.equal(0);
     expect(game.transports.hasUnit(rider)).to.equal(false);
   });
@@ -355,7 +384,7 @@ describe('attacks', (): void => {
       ) => heard.push(captured, destroyed)
     );
     order(tank, 'Attack', 3, 2);
-    expect(tank.tile()).to.equal(at(3, 2));
+    expect(tank.tile() === at(3, 2)).to.equal(true);
     expect(tank.moves().value()).to.equal(1);
     expect(heard).to.eql([['Settlers', 'Workers'], []]);
 
@@ -372,18 +401,27 @@ describe('attacks', (): void => {
     ).to.eql([0, 0]);
   });
 
-  it('should be no battle with those who can’t fight, nor the turn’s one attack', async (): Promise<void> => {
+  it('should be no battle with those who can’t fight, but the turn’s one attack all the same', async (): Promise<void> => {
     const { at, barbarians, game, order, orders, place, player, rival } =
         await play(),
-      tank = place(Tank, player, 2, 2);
+      rider = place(HorseArcher, player, 2, 2);
 
     place(Workers, rival, 3, 2);
-    order(tank, 'Attack', 3, 2);
-    expect(tank.tile()).to.equal(at(3, 2));
-    expect(tank.moves().value()).to.equal(1);
-    expect(tank.damage()).to.equal(0);
+    order(rider, 'Attack', 3, 2);
+    expect(rider.tile() === at(3, 2)).to.equal(true);
+    expect(rider.moves().value()).to.equal(1);
+    expect(rider.damage()).to.equal(0);
     place(Warrior, rival, 4, 2);
-    expect(orders(tank, 4, 2)).to.include('Attack');
+    expect(orders(rider, 4, 2)).not.to.include('Attack');
+
+    // A gunship takes nobody prisoner.
+    const gunship = place(Gunship, player, 2, 4);
+
+    place(Workers, rival, 3, 4);
+    order(gunship, 'Attack', 3, 4);
+    expect(
+      game.units.getByTile(at(3, 4)).every((unit) => unit === gunship)
+    ).to.equal(true);
 
     // Barbarians only kill them.
     const axeman = place(Axeman, barbarians, 2, 6);
@@ -406,15 +444,15 @@ describe('attacks', (): void => {
     place(Workers, rival, 3, 2);
     order(gunship, 'Attack', 3, 2);
     // It never takes one.
-    expect(gunship.tile()).to.equal(at(2, 2));
-    expect(city.player()).to.equal(rival);
+    expect(gunship.tile() === at(2, 2)).to.equal(true);
+    expect(city.player() === rival).to.equal(true);
     expect(orders(gunship, 3, 2)).to.not.include.any.members([
       'Attack',
       'CaptureCity',
     ]);
 
     order(tank, 'CaptureCity', 3, 2);
-    expect(city.player()).to.equal(player);
+    expect(city.player() === player).to.equal(true);
     expect(
       game.units
         .getByTile(at(3, 2))
@@ -429,8 +467,8 @@ describe('attacks', (): void => {
 
     place(Warrior, rival, 2, 4);
     order(other, 'Attack', 2, 4);
-    expect(next.player()).to.equal(player);
-    expect(other.tile()).to.equal(at(2, 4));
+    expect(next.player() === player).to.equal(true);
+    expect(other.tile() === at(2, 4)).to.equal(true);
   });
 
   it('should be only by those who can, on whom they can hurt', async (): Promise<void> => {
@@ -477,7 +515,7 @@ describe('attacks', (): void => {
     place(Warrior, rival, 3, 2);
     place(Warrior, rival, 3, 2);
     order(tank, 'Attack', 3, 2);
-    expect(tank.tile()).to.equal(at(2, 2));
+    expect(tank.tile() === at(2, 2)).to.equal(true);
     expect(tank.moves().value()).to.equal(0);
     expect(tank.active()).to.equal(false);
   });
@@ -499,9 +537,102 @@ describe('attacks', (): void => {
     order(tank, 'SneakAttack', 3, 2);
     expect(peace.active()).to.equal(false);
   });
+
+  it('should put a winner ashore from its ship', async (): Promise<void> => {
+    const { at, game, order, place, player, rival } = await play(),
+      galley = place(Galley, player, 8, 2) as unknown as NavalTransport,
+      tank = place(Tank, player, 8, 2);
+
+    galley.stow(tank, tank.tile());
+    place(Warrior, rival, 7, 2);
+    order(tank, 'Attack', 7, 2);
+    expect(tank.tile() === at(7, 2)).to.equal(true);
+    expect(game.transports.hasUnit(tank)).to.equal(false);
+    // Going ashore is all it does that turn.
+    expect(tank.moves().value()).to.equal(0);
+  });
+
+  it('should be used up by pulling back', async (): Promise<void> => {
+    const { orders, order, place, player, rival } = await play(),
+      catapult = place(Catapult, player, 2, 2);
+
+    // It stops at the most it can do.
+    place(Warrior, rival, 3, 2);
+    order(catapult, 'Attack', 3, 2);
+    expect(catapult.destroyed()).to.equal(false);
+    catapult.moves().set(1);
+    expect(orders(catapult, 3, 2)).not.to.include('Attack');
+    expect(orders(catapult, 1, 2)).to.include('Move');
+  });
+
+  it('should not go through the land of somebody at peace with us', async (): Promise<void> => {
+    const { barbarians, claim, found, game, orders, place, player, rival } =
+        await play(),
+      tank = place(Tank, player, 2, 2);
+
+    claim(found(rival, 5, 2), [3, 2], [2, 3]);
+    place(Warrior, barbarians, 3, 2);
+    expect(orders(tank, 3, 2)).to.include('Attack');
+    game.interactions.register(new Peace(player, rival));
+    expect(orders(tank, 3, 2)).not.to.include.any.members([
+      'Attack',
+      'SneakAttack',
+    ]);
+    place(Warrior, rival, 2, 3);
+    expect(orders(tank, 2, 3)).to.include('SneakAttack');
+  });
+});
+
+describe('animals', (): void => {
+  it('should keep to where nobody lives', async (): Promise<void> => {
+    const { at, barbarians, claim, found, game, make, orders, place, rival } =
+        await play(),
+      bear = place(Bear, barbarians, 2, 2);
+
+    expect(orders(bear, 3, 2)).to.include('Move');
+    place(Warrior, rival, 3, 2);
+    expect(orders(bear, 3, 2)).to.include('Attack');
+    claim(found(rival, 5, 2), [3, 2], [3, 1]);
+    expect(orders(bear, 3, 2)).to.eql([]);
+    expect(orders(bear, 3, 1)).to.eql([]);
+
+    // Nor onto what's been made, or what's of use to somebody.
+    make(Farm, [1, 2]);
+    make(Road, [1, 3]);
+    game.terrainFeatures.register(new Fish(at(2, 3).terrain()));
+    expect(orders(bear, 1, 2)).to.eql([]);
+    expect(orders(bear, 2, 3)).to.eql([]);
+    expect(orders(bear, 1, 3)).to.include('Move');
+
+    const beside = place(Bear, barbarians, 5, 3);
+
+    expect(orders(beside, 5, 2)).to.eql([]);
+    place(Warrior, rival, 5, 2);
+    expect(orders(beside, 5, 2)).to.eql([]);
+  });
 });
 
 describe('pillaging', (): void => {
+  it('should be by those who can get at it, and not by who’s let by', async (): Promise<void> => {
+    const { at, claim, found, game, make, orders, place, player, rival } =
+        await play(),
+      submarine = place(Submarine, player, 8, 2),
+      privateer = place(Privateer, player, 8, 2),
+      galley = place(Galley, player, 8, 2) as unknown as NavalTransport,
+      axeman = place(Axeman, player, 8, 2);
+
+    galley.stow(axeman, axeman.tile());
+    make(FishingBoats, [8, 2]);
+    claim(found(rival, 6, 2), [8, 2]);
+    expect(orders(axeman, 8, 2)).not.to.include('Pillage');
+    expect(orders(submarine, 8, 2)).to.include('Pillage');
+    expect(orders(privateer, 8, 2)).to.include('Pillage');
+    game.interactions.register(new Peace(player, rival));
+    expect(orders(submarine, 8, 2)).not.to.include('Pillage');
+    expect(orders(privateer, 8, 2)).to.include('Pillage');
+    expect(at(8, 2).isWater()).to.equal(true);
+  });
+
   it('should take what’s been made before the road, at once, for a move each', async (): Promise<void> => {
     const {
         at,
@@ -652,6 +783,18 @@ describe('workers', (): void => {
     expect(orders(place(Warrior, player, 2, 4), 2, 4)).not.to.include(
       'BuildRoad'
     );
+  });
+});
+
+describe('a lumbermill', (): void => {
+  it('should go with the woods it’s in', async (): Promise<void> => {
+    const { at, game, make } = await play();
+
+    game.terrainFeatures.register(new Forest(at(2, 2).terrain()));
+    make(Lumbermill, [2, 2]);
+    make(Road, [2, 2]);
+    game.rules.process(FeatureCleared, at(2, 2), 'Forest', null);
+    expect(made(game, at(2, 2))).to.eql(['Road']);
   });
 });
 

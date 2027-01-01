@@ -36,4 +36,6 @@ jobs:
       - run: |
           git status --short --untracked-files=all -- '*.js' '*.d.ts' '*.js.map'
           test -z "$(git status --porcelain --untracked-files=all -- '*.js' '*.d.ts' '*.js.map')"
+      # The tests run without their types being checked.
+      - run: node_modules/.bin/tsc --noEmit -p tsconfig.test.json
       - run: npm test

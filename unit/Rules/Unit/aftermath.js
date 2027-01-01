@@ -14,10 +14,10 @@ const High_1 = require("@civ-clone/core-rule/Priorities/High");
 const Types_1 = require("../../Types");
 const Low_1 = require("@civ-clone/core-rule/Priorities/Low");
 const Moved_1 = require("@civ-clone/core-unit/Rules/Moved");
-const moved_1 = require("./moved");
 const Actions_2 = require("@civ-clone/library-unit/Actions");
 const CanEnter_1 = require("@civ-clone/core-unit/Rules/CanEnter");
 const battle_1 = require("../../lib/battle");
+const moves_1 = require("../../lib/moves");
 const modifiers_1 = require("../../lib/modifiers");
 const attacks = (0, countedEachTurn_1.countedEachTurn)('civ4-unit:attacks');
 /** Whether `unit` may attack again this turn: once is all but a few have. What moves it has left, it may still make. */
@@ -34,9 +34,11 @@ const getRules = (game) => {
         })),
         new Attack_1.Retreated('civ4-unit:unit/retreated/attacked', new Effect_1.default((unit, from, to, action) => attacks.add(action.unit(), game))),
         new Destroyed_1.default('civ4-unit:unit/destroyed/forget-attacks', new Effect_1.default((unit) => attacks.forget(unit, game))),
-        // There's no battle with those who can't fight: whoever comes has them (`aftermath`, below).
+        // There's no battle with those who can't fight: whoever comes has them (`aftermath`, below). It's an attack all the
+        //  same.
         new Attack_1.Unopposed('civ4-unit:unit/unopposed', new Criterion_1.default((unit, defender, action) => game.units.getByTile(action.to()).every((other) => !(0, battle_1.canDefend)(other))), new Effect_1.default((unit, defender, action) => {
             began.set(action, unit.moves().value());
+            attacks.add(unit, game);
             game.rules.process(Moved_1.default, unit, action);
             return true;
         })),
@@ -50,10 +52,8 @@ const getRules = (game) => {
                 to.isLand() !== unit instanceof Types_1.Land ||
                 (city !== null && !(0, capture_1.takesCities)(unit)) ||
                 !(0, CanEnter_1.canEnter)(unit, to, from, game.rules)) {
-                const left = unit.moves().value() -
-                    Math.max(0, (0, stepCost_1.stepCost)(unit, from, to, game) - 1);
-                unit.moves().set(left < moved_1.SPENT ? 0 : left);
-                unit.setActive(left >= moved_1.SPENT);
+                (0, moves_1.leaveWith)(unit, unit.moves().value() -
+                    Math.max(0, (0, stepCost_1.stepCost)(unit, from, to, game) - 1));
                 return;
             }
             unit.moves().set(moves);

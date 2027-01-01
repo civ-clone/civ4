@@ -14,19 +14,15 @@ import { unitEntry } from '../unitTable';
 export const hidesNationality = (unit: Unit): boolean =>
   unitEntry(unit)?.hiddenNationality === true;
 
-/** Whether `unit` goes where it likes: spies, and ships that are let by or that nobody knows. */
+/** Whether `unit` goes where it likes: spies, and ships that are let by. */
 const goesAnywhere = (unit: Unit): boolean => {
   const entry = unitEntry(unit);
 
-  return (
-    hidesNationality(unit) ||
-    entry?.rivalTerritory === true ||
-    entry?.invisible === true
-  );
+  return entry?.rivalTerritory === true || entry?.invisible === true;
 };
 
-/** Whose land `tile` is, if `unit`'s player is at peace with them: to go there, unless it's let in, is to declare war. */
-export const partnerOn = (
+/** Whose land `tile` is, if `unit`'s player is at peace with them and they'd know it was there. To damage it is to declare war. */
+export const peacefulHolder = (
   unit: Unit,
   tile: Tile,
   { interactions }: Pick<Game, 'interactions'>
@@ -35,7 +31,7 @@ export const partnerOn = (
 
   return holder === null ||
     holder === unit.player() ||
-    goesAnywhere(unit) ||
+    hidesNationality(unit) ||
     !hasTreatyLevel(
       { interactionRegistry: interactions },
       unit.player(),
@@ -45,6 +41,14 @@ export const partnerOn = (
     ? null
     : holder;
 };
+
+/** The same, but nobody for those who go where they like: to go there, unless it's let in, is to declare war. */
+export const partnerOn = (
+  unit: Unit,
+  tile: Tile,
+  game: Pick<Game, 'interactions'>
+): Player | null =>
+  goesAnywhere(unit) ? null : peacefulHolder(unit, tile, game);
 
 /** Whether `tile` is the land of somebody `player` is at war with. */
 export const isEnemyLand = (

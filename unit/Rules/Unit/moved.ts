@@ -10,18 +10,29 @@ import {
   isLandUnitAtSea,
   restow,
 } from '@civ-clone/base-unit-orders/sleepAboard';
+import Criterion from '@civ-clone/core-rule/Criterion';
+import Effect from '@civ-clone/core-rule/Effect';
 import { Game } from '@civ-clone/core-game';
+import High from '@civ-clone/core-rule/Priorities/High';
+import { LEAST, SPENT } from '../../lib/moves';
 import Moved from '@civ-clone/core-unit/Rules/Moved';
 import Stowed from '@civ-clone/base-unit-action-embark/Busy/Stowed';
 import Unit from '@civ-clone/core-unit/Unit';
 import movedRules from '@civ-clone/base-unit-lifecycle/lib/movedRules';
 
-/** Fewer moves than this are none: the least a step costs is a tenth of one, by rail. */
-export const SPENT = 0.05;
-
 /** What follows from a move, as in any of the games. */
-export const getRules = (game: Game): Moved[] =>
-  movedRules(
+export const getRules = (game: Game): Moved[] => [
+  new Moved(
+    'civ4-unit:unit/moved/enough-for-a-step',
+    new High(),
+    new Criterion((unit: Unit): boolean => {
+      const left = unit.moves().value();
+
+      return left >= SPENT && left < LEAST;
+    }),
+    new Effect((unit: Unit): void => unit.moves().set(LEAST))
+  ),
+  ...movedRules(
     'civ4-unit',
     {
       cityRegistry: game.cities,
@@ -50,6 +61,7 @@ export const getRules = (game: Game): Moved[] =>
         }
       },
     }
-  );
+  ),
+];
 
 export default getRules;
