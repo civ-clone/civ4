@@ -51,9 +51,12 @@ const getRules = (game) => {
                     (0, TileOwner_1.holderOf)(to) !== unit.player()))),
         ],
         defends: (unit) => (0, battle_1.canDefend)(unit),
-        unnoticed: (unit, to) => (0, territory_1.hidesNationality)(unit) || units.getByTile(to).every(territory_1.hidesNationality),
-        // Ours being let by there doesn't let the others in after them.
-        isHarmless: (unit) => (0, territory_1.goesAnywhere)(unit) || (0, territory_1.hidesNationality)(unit),
+        // Nobody can tell whose a privateer is, but they can whose waters it's in.
+        unnoticed: (unit, to) => (0, territory_1.hidesNationality)(unit) ||
+            (units.getByTile(to).every(territory_1.hidesNationality) &&
+                (0, territory_1.landPartnerOn)(unit, to, game) === null),
+        // None of ours being there lets the others in after them, whether it's let by or was there when peace was made.
+        isHarmless: () => true,
         // Nobody is stopped by an enemy beside them.
         zoneOfControl: new Criterion_1.default(() => true),
     }, view);

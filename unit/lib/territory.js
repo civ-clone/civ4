@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.isEnemyLand = exports.landPartnerOn = exports.partnerOn = exports.peacefulHolder = exports.goesAnywhere = exports.hidesNationality = void 0;
+exports.isEnemyLand = exports.landPartnerOn = exports.partnerOn = exports.peacefulHolder = exports.hidesNationality = void 0;
 const mayEnterLand_1 = require("@civ-clone/base-diplomacy/lib/mayEnterLand");
 const treatyLevel_1 = require("@civ-clone/base-diplomacy/lib/treatyLevel");
 const enemies_1 = require("../../diplomacy/lib/enemies");
@@ -14,7 +14,6 @@ const goesAnywhere = (unit) => {
     const entry = (0, unitTable_1.unitEntry)(unit);
     return (entry === null || entry === void 0 ? void 0 : entry.rivalTerritory) === true || (entry === null || entry === void 0 ? void 0 : entry.invisible) === true;
 };
-exports.goesAnywhere = goesAnywhere;
 /** Whose land `tile` is, if `unit`'s player is at peace with them and they'd know it was there. To damage it is to declare war. */
 const peacefulHolder = (unit, tile, { interactions }) => {
     const holder = (0, TileOwner_1.holderOf)(tile);
@@ -27,7 +26,7 @@ const peacefulHolder = (unit, tile, { interactions }) => {
 };
 exports.peacefulHolder = peacefulHolder;
 /** The same, but nobody for those who go where they like: to go there, unless it's let in, is to declare war. */
-const partnerOn = (unit, tile, game) => (0, exports.goesAnywhere)(unit) ? null : (0, exports.peacefulHolder)(unit, tile, game);
+const partnerOn = (unit, tile, game) => goesAnywhere(unit) ? null : (0, exports.peacefulHolder)(unit, tile, game);
 exports.partnerOn = partnerOn;
 /** The same again, but nobody where they've let `unit` in. */
 const landPartnerOn = (unit, tile, game) => {

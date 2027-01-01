@@ -23,4 +23,6 @@ the original game's, as the game does.
 - Cleared woods give a city nothing until there are cities, pillaging gives no gold, and ships at sea can't stop it.
 - Units aboard a ship that sails don't heal, those on somebody's land as peace is made aren't sent home, and Gunships
   can't get at the Workers in an enemy's city.
+- What's been done of a job is its workers', and goes with the last of them, where in the original it's the tile's. An
+  order to go somewhere by rail stops a little short of a whole turn's moves.
 - Resources are laid for as many players as the game has by default on a world that size, as nobody has joined yet.

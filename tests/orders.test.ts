@@ -624,9 +624,16 @@ describe('peace', (): void => {
       destroyer = place(Destroyer, player, 8, 2);
 
     claim(found(rival, 5, 5), [3, 2], [8, 3]);
+    // There since before it was made.
+    place(Warrior, player, 3, 2);
     game.interactions.register(new Peace(player, rival, game.rules));
     place(Spy, player, 3, 2);
     place(Submarine, player, 8, 3);
+
+    const caravel = place(Caravel, player, 8, 3) as unknown as NavalTransport,
+      explorer = place(Explorer, player, 8, 3);
+
+    caravel.stow(explorer, explorer.tile());
     place(Privateer, player, 8, 3);
     (
       [
@@ -639,8 +646,8 @@ describe('peace', (): void => {
     });
   });
 
-  it('should keep a ship that beats a privateer out of waters it isn’t let into', async (): Promise<void> => {
-    const { at, claim, found, game, order, place, player, rival } =
+  it('should be broken by fighting a privateer in their waters, but not out of them', async (): Promise<void> => {
+    const { at, claim, found, game, order, orders, place, player, rival } =
         await play(),
       peace = new Peace(player, rival, game.rules),
       destroyer = place(Destroyer, player, 8, 2);
@@ -648,10 +655,20 @@ describe('peace', (): void => {
     claim(found(rival, 5, 5), [8, 3]);
     game.interactions.register(peace);
     place(Privateer, rival, 8, 3);
-    order(destroyer, 'Attack', 8, 3);
-    expect(game.units.getByTile(at(8, 3))).lengthOf(0);
-    expect(destroyer.tile() === at(8, 2)).to.equal(true);
-    expect(peace.active()).to.equal(true);
+    expect(orders(destroyer, 8, 3)).not.to.include('Attack');
+    order(destroyer, 'SneakAttack', 8, 3);
+    expect(destroyer.tile() === at(8, 3)).to.equal(true);
+    expect(peace.active()).to.equal(false);
+
+    // In nobody's, it's no business of theirs.
+    const other = new Peace(player, rival, game.rules),
+      second = place(Destroyer, player, 8, 5);
+
+    game.interactions.register(other);
+    place(Privateer, rival, 8, 6);
+    order(second, 'Attack', 8, 6);
+    expect(second.tile() === at(8, 6)).to.equal(true);
+    expect(other.active()).to.equal(true);
   });
 
   it('should let us at others where we’re let in', async (): Promise<void> => {
@@ -867,13 +884,13 @@ describe('workers', (): void => {
     learn(player, 'Agriculture', 'TheWheel', 'Pottery', 'BronzeWorking');
     claim(found(player, 3, 3), [2, 2], [3, 2], [4, 2], [2, 4]);
     // A road is two turns' work, and a Cottage four: the one it begins on is the first.
-    expect(turns(2, 2, 'BuildRoad')).to.equal(1);
-    expect(turns(3, 2, 'BuildCottage')).to.equal(3);
-    expect(turns(4, 2, 'BuildCottage', 2)).to.equal(1);
+    expect(turns(2, 2, 'BuildRoad')).to.equal(2);
+    expect(turns(3, 2, 'BuildCottage')).to.equal(4);
+    expect(turns(4, 2, 'BuildCottage', 2)).to.equal(2);
 
     // And three more where it has to be cleared first.
     game.terrainFeatures.register(new Forest(at(2, 4).terrain()));
-    expect(turns(2, 4, 'BuildCottage')).to.equal(6);
+    expect(turns(2, 4, 'BuildCottage')).to.equal(7);
     expect(game.terrainFeatures.getByTerrain(at(2, 4).terrain())).to.eql([]);
   });
 
@@ -901,6 +918,7 @@ describe('workers', (): void => {
     learn(player, 'BronzeWorking');
     expect(orders(workers, 2, 2)).not.to.include('RemoveJungle');
     order(workers, 'RemoveForest', 2, 2);
+    nextTurn();
     nextTurn();
     expect(game.terrainFeatures.getByTerrain(at(2, 2).terrain())).lengthOf(1);
     nextTurn();
@@ -975,6 +993,34 @@ describe('a job', (): void => {
     expect(made(game, at(2, 3))).to.eql(['Railroad']);
     expect(game.terrainFeatures.getByTerrain(at(5, 2).terrain())).lengthOf(1);
     expect(game.pendingEffects.entries()).lengthOf(0);
+  });
+});
+
+describe('two jobs done on a turn', (): void => {
+  it('should each be done only if it still could be', async (): Promise<void> => {
+    const { at, claim, found, game, learn, nextTurn, order, place, player } =
+      await play();
+
+    learn(player, 'BronzeWorking', 'ReplaceableParts');
+    claim(found(player, 5, 5), [2, 2]);
+    game.terrainFeatures.register(new Forest(at(2, 2).terrain()));
+
+    const millers = [0, 1].map(() => place(Workers, player, 2, 2)),
+      feller = place(Workers, player, 2, 2);
+
+    order(feller, 'RemoveForest', 2, 2);
+    millers.forEach((unit) => order(unit, 'BuildLumbermill', 2, 2));
+    for (let turn = 0; turn < 8; turn++) {
+      nextTurn();
+    }
+
+    expect(
+      made(game, at(2, 2)).length +
+        game.terrainFeatures.getByTerrain(at(2, 2).terrain()).length
+    ).not.to.equal(1);
+    expect([...millers, feller].every((unit) => unit.busy() === null)).to.equal(
+      true
+    );
   });
 });
 

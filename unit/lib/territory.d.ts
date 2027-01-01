@@ -4,8 +4,6 @@ import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
 /** Whether nobody can tell whose `unit` is, so that nothing it does, or that's done to it, is war. */
 export declare const hidesNationality: (unit: Unit) => boolean;
-/** Whether `unit` goes where it likes: spies, and ships that are let by. */
-export declare const goesAnywhere: (unit: Unit) => boolean;
 /** Whose land `tile` is, if `unit`'s player is at peace with them and they'd know it was there. To damage it is to declare war. */
 export declare const peacefulHolder: (
   unit: Unit,

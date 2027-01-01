@@ -13,7 +13,6 @@ import { canDefend, canHurt } from '../../lib/battle';
 import { isAnimal } from '../../lib/barbarians';
 import { isWild } from '../../lib/animals';
 import {
-  goesAnywhere,
   hidesNationality,
   landPartnerOn,
   partnerOn,
@@ -87,11 +86,13 @@ export const getRules = (game: Game): Action[] => {
         ),
       ],
       defends: (unit: Unit): boolean => canDefend(unit),
+      // Nobody can tell whose a privateer is, but they can whose waters it's in.
       unnoticed: (unit: Unit, to: Tile): boolean =>
-        hidesNationality(unit) || units.getByTile(to).every(hidesNationality),
-      // Ours being let by there doesn't let the others in after them.
-      isHarmless: (unit: Unit): boolean =>
-        goesAnywhere(unit) || hidesNationality(unit),
+        hidesNationality(unit) ||
+        (units.getByTile(to).every(hidesNationality) &&
+          landPartnerOn(unit, to, game) === null),
+      // None of ours being there lets the others in after them, whether it's let by or was there when peace was made.
+      isHarmless: (): boolean => true,
       // Nobody is stopped by an enemy beside them.
       zoneOfControl: new Criterion((): boolean => true),
     },

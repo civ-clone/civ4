@@ -16,7 +16,7 @@ export const hidesNationality = (unit: Unit): boolean =>
   unitEntry(unit)?.hiddenNationality === true;
 
 /** Whether `unit` goes where it likes: spies, and ships that are let by. */
-export const goesAnywhere = (unit: Unit): boolean => {
+const goesAnywhere = (unit: Unit): boolean => {
   const entry = unitEntry(unit);
 
   return entry?.rivalTerritory === true || entry?.invisible === true;

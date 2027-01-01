@@ -18,7 +18,6 @@ const Actions_2 = require("@civ-clone/library-unit/Actions");
 const CanEnter_1 = require("@civ-clone/core-unit/Rules/CanEnter");
 const battle_1 = require("../../lib/battle");
 const barbarians_1 = require("../../lib/barbarians");
-const territory_1 = require("../../lib/territory");
 const moves_1 = require("../../lib/moves");
 const modifiers_1 = require("../../lib/modifiers");
 const attacks = (0, countedEachTurn_1.countedEachTurn)('civ4-unit:attacks');
@@ -54,9 +53,7 @@ const getRules = (game) => {
                 to.isLand() !== unit instanceof Types_1.Land ||
                 (city !== null && !(0, capture_1.takesCities)(unit)) ||
                 // It goes onto what it has emptied, which an animal wouldn't onto what it hasn't.
-                (!(0, barbarians_1.isAnimal)(unit) && !(0, CanEnter_1.canEnter)(unit, to, from, game.rules)) ||
-                // Nor by beating somebody it can't tell the owner of, on the land of somebody at peace with us.
-                (0, territory_1.landPartnerOn)(unit, to, game) !== null) {
+                (!(0, barbarians_1.isAnimal)(unit) && !(0, CanEnter_1.canEnter)(unit, to, from, game.rules))) {
                 (0, moves_1.leaveWith)(unit, unit.moves().value() -
                     Math.max(0, (0, stepCost_1.stepCost)(unit, from, to, game) - 1));
                 return;
