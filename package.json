@@ -260,6 +260,7 @@
     "@civ-clone/base-unit-type-worker": "^0.1.0",
     "@civ-clone/base-unit-upgrade": "^0.2.2",
     "@civ-clone/base-unit-warrior": "^0.1.0",
+    "@civ-clone/base-war-weariness": "^0.1.0",
     "@civ-clone/base-wonder": "^0.1.5",
     "@civ-clone/base-wonder-colossus": "^0.1.0",
     "@civ-clone/base-wonder-eiffeltower": "^0.1.0",

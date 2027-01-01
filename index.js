@@ -24,5 +24,6 @@ require("./trade-rate");
 require("./treasury");
 require("./unit");
 require("./villages");
+require("./war-weariness");
 require("./world");
 //# sourceMappingURL=index.js.map

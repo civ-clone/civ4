@@ -15,6 +15,7 @@ const improvementTable_1 = require("../../improvements/improvementTable");
 const level_1 = require("../../difficulty/level");
 const resources_1 = require("../../network/lib/resources");
 const unitTable_1 = require("../../unit/unitTable");
+const anger_4 = require("../../war-weariness/lib/anger");
 const buildings_1 = require("../../buildings/lib/buildings");
 const causes_1 = require("../../city/lib/causes");
 /** How many there are in `city` whom its people feel the safer for. */
@@ -37,6 +38,7 @@ const angerOf = (city, game) => {
             : [[defines_1.defines.NO_MILITARY_PERCENT_ANGER, 'no-garrison']]),
         [(0, anger_3.cultureAnger)(city, game), 'foreign-culture'],
         [(0, anger_2.religiousAnger)(city, game), 'religious-war'],
+        [(0, anger_4.warAnger)(city, game), 'war-weariness'],
         ...(0, anger_1.civicAnger)(city, game),
     ];
 };
