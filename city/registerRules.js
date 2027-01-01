@@ -25,6 +25,8 @@ const advanceTable_1 = require("../science/advanceTable");
 const specialist_limit_1 = require("./Rules/City/specialist-limit");
 const unitTable_1 = require("../unit/unitTable");
 const buildings_1 = require("../buildings/lib/buildings");
+const CityWorks_1 = require("./CityWorks");
+const turn_start_1 = require("./Rules/Player/turn-start");
 const register = (game) => {
     const hasRailroads = (city) => {
         const needs = improvementTable_2.routeTable.find(({ improvement }) => improvement === TileImprovements_1.Railroad).build.prereqTech;
@@ -68,8 +70,10 @@ const register = (game) => {
         produce: (0, production_1.produce)(game),
         inDisorder: (city, yields) => (0, inDisorder_1.inDisorder)(city, yields, game),
     });
+    // So that a saved game knows it.
+    game.classes.register(CityWorks_1.default);
     (0, registerAvailableSpecialists_1.registerAvailableSpecialists)(game.availableSpecialists);
-    game.rules.register(...Object.values(shared).flat(), ...(0, can_be_worked_1.default)(game), ...(0, can_found_city_1.default)(game), ...(0, cost_1.default)(game), ...(0, growth_cost_1.default)(game), ...(0, city_tile_yield_1.default)(game), ...(0, yield_1.default)(game), ...(0, yield_modifier_1.default)(game), ...(0, feature_cleared_1.default)(game), ...(0, found_1.default)(game), ...(0, production_1.default)(game), ...(0, specialist_limit_1.default)(game));
+    game.rules.register(...Object.values(shared).flat(), ...(0, can_be_worked_1.default)(game), ...(0, can_found_city_1.default)(game), ...(0, cost_1.default)(game), ...(0, growth_cost_1.default)(game), ...(0, city_tile_yield_1.default)(game), ...(0, yield_1.default)(game), ...(0, yield_modifier_1.default)(game), ...(0, feature_cleared_1.default)(game), ...(0, found_1.default)(game), ...(0, production_1.default)(game), ...(0, specialist_limit_1.default)(game), ...(0, turn_start_1.default)(game));
 };
 exports.register = register;
 (0, exports.register)(core_game_1.defaultGame);

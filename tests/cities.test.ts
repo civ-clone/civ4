@@ -27,6 +27,12 @@ import {
   Research as ResearchRate,
   Culture as CultureRate,
 } from '../trade-rate/TradeRates';
+import { Game, defaultGame } from '@civ-clone/core-game';
+import { DISPOSITIONS } from '@civ-clone/core-save-game/registries';
+import { hydrate } from '@civ-clone/core-save-game/hydrate';
+import { registerClasses } from '@civ-clone/core-save-game/registerClasses';
+import { save } from '@civ-clone/core-save-game/save';
+import { Stonehenge } from '../buildings/Wonders';
 import { Citizen, Scientist } from '../city/Specialists';
 import { Farm, Railroad, Road } from '../improvements/TileImprovements';
 import { Forest, Jungle, River } from '../world/TerrainFeatures';
@@ -45,7 +51,7 @@ import SpecialistLimit from '@civ-clone/base-city-lifecycle/Rules/SpecialistLimi
 import { buildCosts } from '@civ-clone/core-city-build/Rules/BuildCost';
 import { cityWorks } from '../city/CityWorks';
 import { expect } from 'chai';
-import { play as playCities } from './lib/play';
+import { play as playCities, withRules } from './lib/play';
 import { productionFrom } from '../city/Rules/Tile/feature-cleared';
 import { tileOwners } from '@civ-clone/core-territory/TileOwner';
 
@@ -152,6 +158,55 @@ describe('a city', (): void => {
   });
 });
 
+describe('a saved game', (): void => {
+  it('should keep what its cities have begun, and have over', async (): Promise<void> => {
+    const { begin, found, game, give, player, turn } = await play(),
+      city = found(player, 2, 2),
+      known = (each: Game): Game => {
+        (Object.keys(DISPOSITIONS) as (keyof typeof DISPOSITIONS)[])
+          .filter((name) => DISPOSITIONS[name] === 'classes')
+          .forEach((name) => {
+            const registry = (each as any)[name],
+              all = (defaultGame as any)[name]?.entries() ?? [];
+
+            registry?.register?.(
+              ...all.filter((entry: unknown) => !registry.includes(entry))
+            );
+          });
+        // It does this for itself in the game that's played.
+        each.classes.register(Gold);
+        registerClasses(each);
+
+        return each;
+      },
+      loaded = withRules(new Game());
+
+    begin(city, Barracks);
+    give(city, 9);
+    turn(city);
+    begin(city, Warrior);
+    give(city, 7);
+
+    [game, loaded].forEach((each) =>
+      each.engine.registerPlugins({ '@civ-clone/civ4': '0.1.0' } as any)
+    );
+
+    const saved = JSON.parse(JSON.stringify(save(known(game))));
+
+    loaded.availableCityBuildItems.register(Warrior as any);
+    loaded.civilizations.register(
+      ...game.players.map(
+        (each: Player) => each.civilization().constructor as any
+      )
+    );
+    hydrate(saved, known(loaded));
+
+    const [works] = loaded.extension(cityWorks).entries();
+
+    expect([works.spare(), works.begun(Barracks as any)]).to.eql([7, 10]);
+  });
+});
+
 describe('the sea', (): void => {
   const coast = () =>
     play(1, (x) =>
@@ -219,6 +274,36 @@ describe('what buildings add to tiles', (): void => {
     build(city, GreatLibrary);
     // Two Scientists, at three each.
     expect(makes(city, Research)).to.equal(before + 6);
+  });
+});
+
+describe('a tile lost', (): void => {
+  it('should be left at the start of the next turn', async (): Promise<void> => {
+    const { at, found, game, player, rival } = await play(),
+      city = found(player, 2, 2),
+      theirs = found(rival, 6, 2),
+      worked = () =>
+        game.workedTiles
+          .getByCity(city)
+          .map((each) => each.tile())
+          .filter((tile) => tile !== city.tile()),
+      [lost] = worked();
+
+    game.extension(tileOwners).claim(lost, theirs);
+    game.rules.process(TurnStart, player);
+    expect([worked().length, worked().includes(lost)]).to.eql([1, false]);
+    expect(at(2, 2) === city.tile()).to.equal(true);
+  });
+
+  it('should make nothing of a Peak, by a Levee or not', async (): Promise<void> => {
+    const { at, build, found, game, mayWork, player } = await play(1, (x) =>
+        x === 3 ? new Mountains() : new Grassland()
+      ),
+      city = found(player, 2, 2);
+
+    game.terrainFeatures.register(new River(at(3, 2).terrain(), ['e']));
+    build(city, Levee);
+    expect(mayWork(city, at(3, 2))).to.equal(false);
   });
 });
 
@@ -353,6 +438,51 @@ describe('what’s being built', (): void => {
     city.capture(rival);
     second.destroy();
     expect(game.extension(cityWorks).entries()).lengthOf(0);
+  });
+});
+
+describe('what’s lost', (): void => {
+  it('should be what a city makes with nothing to build', async (): Promise<void> => {
+    const { found, give, player, spare, turn } = await play(),
+      city = found(player, 2, 2);
+
+    give(city, 3);
+    [1, 2, 3].forEach(() => turn(city));
+    expect(spare(city)).to.equal(3);
+  });
+
+  it('should be what went into a wonder that somebody else has built, whatever’s next', async (): Promise<void> => {
+    const {
+        begin,
+        build,
+        found,
+        game,
+        give,
+        learn,
+        player,
+        progress,
+        rival,
+        turn,
+      } = await play(),
+      city = found(player, 2, 2),
+      theirs = found(rival, 6, 2);
+
+    learn(player, 'Mysticism');
+    begin(city, Stonehenge);
+    give(city, 49);
+    turn(city);
+    expect(progress(city)).to.equal(50);
+
+    const cityBuild = game.cityBuilds.getByCity(city);
+
+    cityBuild.setAuto(true);
+    cityBuild.enqueue(Barracks as any);
+    build(theirs, Stonehenge);
+    cityBuild.revalidate();
+    expect(
+      (cityBuild.building()?.item() as unknown as { name: string }).name
+    ).to.equal('Barracks');
+    expect(progress(city)).to.equal(0);
   });
 });
 

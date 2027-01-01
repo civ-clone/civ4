@@ -35,18 +35,18 @@ export const produce =
       return;
     }
 
+    const item = itemOf(game.cityBuilds.getByCity(city));
+
+    // What nobody's told what to do with is lost, but for what was over before.
+    if (item === null) {
+      return;
+    }
+
     const cityBuild = game.cityBuilds.getByCity(city),
-      item = itemOf(cityBuild),
       works = game.extension(cityWorks),
       made = production.value(),
       percent = percentOf(productionModifiers(city, item, game)),
       spare = works.getByCity(city)?.takeSpare() ?? 0;
-
-    if (item === null) {
-      works.forCity(city).addSpare(Math.floor((made * 100) / percent));
-
-      return;
-    }
 
     madeThisTurn.set(cityBuild, made - Math.floor((spare * percent) / 100));
     cityBuild.add(production);
@@ -65,7 +65,7 @@ export const getRules = (
   | ProductionChanged
 )[] => {
   const works = () => game.extension(cityWorks),
-    // What the city moves on to by itself, or is given while nobody asks what its progress comes to.
+    // What a city moves on to by itself, for which nothing asks `ProductionChanged`.
     resume = (cityBuild: CityBuild): void => {
       const item = itemOf(cityBuild),
         begun =
@@ -73,7 +73,7 @@ export const getRules = (
             ? 0
             : works().getByCity(cityBuild.city())?.begun(item) ?? 0;
 
-      if (begun > cityBuild.progress().value()) {
+      if (item !== null && begun !== cityBuild.progress().value()) {
         cityBuild.progress().set(begun);
       }
     },

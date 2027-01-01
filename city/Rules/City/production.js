@@ -21,11 +21,12 @@ const produce = (game) => (production, city, yields) => {
     if ((0, inDisorder_1.inDisorder)(city, yields, game)) {
         return;
     }
-    const cityBuild = game.cityBuilds.getByCity(city), item = itemOf(cityBuild), works = game.extension(CityWorks_1.cityWorks), made = production.value(), percent = (0, modifiers_1.percentOf)((0, modifiers_1.productionModifiers)(city, item, game)), spare = (_b = (_a = works.getByCity(city)) === null || _a === void 0 ? void 0 : _a.takeSpare()) !== null && _b !== void 0 ? _b : 0;
+    const item = itemOf(game.cityBuilds.getByCity(city));
+    // What nobody's told what to do with is lost, but for what was over before.
     if (item === null) {
-        works.forCity(city).addSpare(Math.floor((made * 100) / percent));
         return;
     }
+    const cityBuild = game.cityBuilds.getByCity(city), works = game.extension(CityWorks_1.cityWorks), made = production.value(), percent = (0, modifiers_1.percentOf)((0, modifiers_1.productionModifiers)(city, item, game)), spare = (_b = (_a = works.getByCity(city)) === null || _a === void 0 ? void 0 : _a.takeSpare()) !== null && _b !== void 0 ? _b : 0;
     madeThisTurn.set(cityBuild, made - Math.floor((spare * percent) / 100));
     cityBuild.add(production);
     works.forCity(city).setBegun(item, cityBuild.progress().value());
@@ -34,13 +35,13 @@ const produce = (game) => (production, city, yields) => {
 exports.produce = produce;
 const getRules = (game) => {
     const works = () => game.extension(CityWorks_1.cityWorks), 
-    // What the city moves on to by itself, or is given while nobody asks what its progress comes to.
+    // What a city moves on to by itself, for which nothing asks `ProductionChanged`.
     resume = (cityBuild) => {
         var _a, _b;
         const item = itemOf(cityBuild), begun = item === null
             ? 0
             : (_b = (_a = works().getByCity(cityBuild.city())) === null || _a === void 0 ? void 0 : _a.begun(item)) !== null && _b !== void 0 ? _b : 0;
-        if (begun > cityBuild.progress().value()) {
+        if (item !== null && begun !== cityBuild.progress().value()) {
             cityBuild.progress().set(begun);
         }
     }, drop = (city) => {

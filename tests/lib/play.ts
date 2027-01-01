@@ -41,6 +41,22 @@ class Arabian extends Civilization {}
 const rows = 7,
   columns = 9;
 
+/** Gives `game` the rules, and what there is to build, of everything here. */
+export const withRules = (game: Game): Game => {
+  registerBuildings(game);
+  registerCity(game);
+  registerImprovements(game);
+  registerPromotions(game);
+  registerTradeRates(game);
+  registerTreasury(game);
+  registerUnits(game);
+  registerWorld(game);
+
+  game.availableCityBuildItems.register(...(buildItems as any[]));
+
+  return game;
+};
+
 /** A game on grassland, with the sea down its last column, or on `terrain`'s world of 7 rows of 9. */
 export const play = async (
   seed = 1,
@@ -64,16 +80,7 @@ export const play = async (
   const game = new Game({ rng: createRng(seed) });
 
   game.pathFinders.register(BasePathFinder);
-  registerBuildings(game);
-  registerCity(game);
-  registerImprovements(game);
-  registerPromotions(game);
-  registerTradeRates(game);
-  registerTreasury(game);
-  registerUnits(game);
-  registerWorld(game);
-
-  game.availableCityBuildItems.register(...(buildItems as any[]));
+  withRules(game);
 
   // Laid without the game's rules, which would grow and hide things in it, and has them from then on.
   const { rules } = new Game(),

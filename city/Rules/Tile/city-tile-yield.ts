@@ -8,7 +8,7 @@ import { Low } from '@civ-clone/core-rule/Priorities';
 import Tile from '@civ-clone/core-world/Tile';
 import Yield from '@civ-clone/core-yield/Yield';
 import { featureEntry } from '../../../world/terrainTable';
-import { isOnRiver } from '../../../world/lib/onTile';
+import { isOnRiver, isPeak } from '../../../world/lib/onTile';
 import { reduceYield } from '@civ-clone/core-yield/lib/reduceYields';
 import { yieldTypes, yieldsOf } from '../../lib/yieldTypes';
 import { yields as yieldTable } from '../../../tables/yields';
@@ -43,7 +43,7 @@ export const getRules = (
     'civ4-city:city/tile-yield/river',
     new Criterion(
       (city: City, tile: Tile): boolean =>
-        tile.isLand() && isOnRiver(tile, game.terrainFeatures)
+        tile.isLand() && !isPeak(tile) && isOnRiver(tile, game.terrainFeatures)
     ),
     new Effect((city: City, tile: Tile, yields: Yield[]): void =>
       workingIn(city, game).forEach(({ building, entry }) =>

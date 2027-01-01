@@ -25,6 +25,9 @@ import specialistLimit from './Rules/City/specialist-limit';
 import { unitEntry } from '../unit/unitTable';
 import { workingIn } from '../buildings/lib/buildings';
 
+import CityWorks from './CityWorks';
+import turnStart from './Rules/Player/turn-start';
+
 export const register = (game: Game): void => {
   const hasRailroads = (city: City): boolean => {
       const needs = routeTable.find(
@@ -83,6 +86,8 @@ export const register = (game: Game): void => {
       inDisorder: (city, yields) => inDisorder(city, yields, game),
     });
 
+  // So that a saved game knows it.
+  game.classes.register(CityWorks);
   registerAvailableSpecialists(game.availableSpecialists);
 
   game.rules.register(
@@ -97,7 +102,8 @@ export const register = (game: Game): void => {
     ...featureCleared(game),
     ...found(game),
     ...production(game),
-    ...specialistLimit(game)
+    ...specialistLimit(game),
+    ...turnStart(game)
   );
 };
 
