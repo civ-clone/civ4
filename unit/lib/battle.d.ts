@@ -1,5 +1,4 @@
 import { CombatGame } from './modifiers';
-import { Game } from '@civ-clone/core-game';
 import Unit from '@civ-clone/core-unit/Unit';
 /** One side of a battle. */
 export interface Side {
@@ -48,11 +47,11 @@ export declare const fight: (
 ) => Outcome;
 /** What's left of `unit`, as a share of what it has whole. */
 export declare const soundness: (unit: Unit) => number;
-/** Whether `unit` can defend itself where it is: not with no strength, nor a land unit aboard a ship. */
-export declare const canDefend: (
-  unit: Unit,
-  { cities }: Pick<Game, 'cities'>
-) => boolean;
+/**
+ * Whether `unit` can defend itself where it is: not with no strength, nor a land unit aboard a ship, nor a ship in port,
+ *  which is for those ashore to hold.
+ */
+export declare const canDefend: (unit: Unit) => boolean;
 /** Whether `attacker` can do any more to `defender`: some only hurt others so far. */
 export declare const canHurt: (attacker: Unit, defender: Unit) => boolean;
 /** What `unit` attacks at, whole: nothing takes from it, as what helps or hinders it is its defender's. */

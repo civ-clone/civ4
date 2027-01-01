@@ -39,6 +39,11 @@ export const getRules = (
             .freeWinsVsBarbs ?? 0),
       most = defines.COMBAT_DIE_SIDES * EASY_ODDS;
 
+    // There's no luck to be had with no strength at all.
+    if (odds <= 0 || odds >= defines.COMBAT_DIE_SIDES) {
+      return odds;
+    }
+
     return sheltered(attacker, defender)
       ? Math.min(odds, most)
       : sheltered(defender, attacker)

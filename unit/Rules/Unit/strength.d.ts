@@ -1,3 +1,4 @@
+import { Game } from '@civ-clone/core-game';
 import { CombatGame } from '../../lib/modifiers';
 import DefenderRank from '@civ-clone/core-unit/Rules/DefenderRank';
 import Strength from '@civ-clone/core-unit/Rules/Strength';
@@ -7,6 +8,6 @@ import Strength from '@civ-clone/core-unit/Rules/Strength';
  *  least aboard to lose.
  */
 export declare const getRules: (
-  game: CombatGame
+  game: CombatGame & Pick<Game, 'interactions'>
 ) => (DefenderRank | Strength)[];
 export default getRules;

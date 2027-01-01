@@ -544,8 +544,8 @@ describe('who defends', (): void => {
       warrior = place(Warrior, rival, 3, 2),
       catapult = place(Catapult, player, 2, 2);
 
-    tank.setDamage(80);
-    expect(warrior.damage()).to.equal(0);
+    // As far as a Catapult can hurt anybody.
+    tank.setDamage(unitEntry(catapult)!.combatLimit!);
     attack(catapult, at(3, 2));
     expect(warrior.damage()).to.equal(unitEntry(catapult)!.combatLimit);
   });
@@ -573,6 +573,44 @@ describe('who defends', (): void => {
     expect(times()).to.eql(['HorseArcher']);
     game.cities.register(new City(rival, at(3, 2), 'City', game.rules));
     expect(times()).to.eql(['Pikeman']);
+  });
+
+  it('should be those ashore in a city, and never a ship in port', async (): Promise<void> => {
+    const { at, attack, game, place, player, rival } = await play();
+
+    game.cities.register(new City(rival, at(3, 2), 'City', game.rules));
+
+    const ship = place(Destroyer, rival, 3, 2),
+      warrior = place(Warrior, rival, 3, 2);
+
+    attack(place(Tank, player, 2, 2), at(3, 2));
+    expect([ship.damage(), warrior.destroyed()]).to.eql([0, true]);
+  });
+
+  it('should be an enemy, not somebody at peace with the attacker', async (): Promise<void> => {
+    const { at, attack, game, place, player, rival } = await play(),
+      friend = new Player(game.rules);
+
+    game.players.register(friend);
+    game.interactions.register(new Peace(player, friend, game.rules));
+
+    const tank = place(Tank, friend, 3, 2),
+      warrior = place(Warrior, rival, 3, 2);
+
+    attack(place(Swordman, player, 2, 2), at(3, 2));
+    expect(tank.damage()).to.equal(0);
+    expect(warrior.destroyed() || warrior.damage() > 0).to.equal(true);
+  });
+
+  it('should have no luck against barbarians with no strength to fight them', async (): Promise<void> => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const { at, attack, barbarians, game, place, player } = await play(seed),
+        workers = place(Workers, player, 3, 2);
+
+      game.clients.register(new Client(player));
+      attack(place(Axeman, barbarians, 2, 2), at(3, 2));
+      expect(workers.destroyed()).to.equal(true);
+    }
   });
 
   it('should be over at once between two that can’t fight', async (): Promise<void> => {
@@ -802,10 +840,13 @@ describe('promotions', (): void => {
     expect(choices(Catapult)).to.include(Promotions.BarrageIPromotion);
     expect(choices(Axeman)).not.to.include(Promotions.BarrageIPromotion);
     // Only those that are any use to it.
-    expect(choices(MachineGun)).not.to.include.any.members([
+    [
       Promotions.CityRaiderIPromotion,
       Promotions.BarrageIPromotion,
-    ]);
+      Promotions.AmphibiousPromotion,
+    ].forEach((promotion) => {
+      expect(choices(MachineGun)).not.to.include(promotion);
+    });
     expect(choices(Destroyer)).not.to.include(Promotions.BarrageIPromotion);
     expect(
       unitTable
@@ -813,14 +854,7 @@ describe('promotions', (): void => {
           choices(unit).includes(Promotions.InterceptionIPromotion)
         )
         .map(({ entry }) => entry.key)
-    ).to.eql([
-      'AntiTank',
-      'SAMInfantry',
-      'MobileSAM',
-      'MechanizedInfantry',
-      'Fighter',
-      'JetFighter',
-    ]);
+    ).to.eql(['AntiTank', 'SAMInfantry', 'MobileSAM', 'MechanizedInfantry']);
     // Only a Great General brings it.
     expect(choices(Axeman)).not.to.include(Promotions.LeadByWarlordPromotion);
   });

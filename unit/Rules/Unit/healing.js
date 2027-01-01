@@ -10,10 +10,9 @@ const TileOwner_1 = require("@civ-clone/core-territory/TileOwner");
 /** How much `unit` heals in a turn it rests where it is: by whose land it is, its promotions, and the best medic by. */
 const healRate = (unit, game) => {
     const tile = unit.tile(), holder = (0, TileOwner_1.holderOf)(tile), own = holder === unit.player(), city = game.cities.getByTile(tile), 
-    // A Fort is as good as one.
-    inOwnCity = city === null
-        ? (0, fort_1.isCityTo)(tile, unit.player(), game)
-        : city.player() === unit.player(), hostile = holder !== null && (0, enemies_1.areEnemies)(unit.player(), holder, game), friends = (at) => game.units
+    // A Fort is as good as a city. In an enemy's there's no rest.
+    inCity = (0, fort_1.isCityTo)(tile, unit.player(), game) &&
+        (city === null || !(0, enemies_1.areEnemies)(unit.player(), city.player(), game)), hostile = holder !== null && (0, enemies_1.areEnemies)(unit.player(), holder, game), friends = (at) => game.units
         .getByTile(at)
         .filter((friend) => friend.player() === unit.player()), care = [
         ...friends(tile).map((medic) => (0, modifiers_1.promoted)(medic, 'sameTileHealChange', game)),
@@ -23,8 +22,9 @@ const healRate = (unit, game) => {
             .flatMap(friends)
             .map((medic) => (0, modifiers_1.promoted)(medic, 'adjacentTileHealChange', game)),
     ];
-    return ((inOwnCity
-        ? defines_1.defines.CITY_HEAL_RATE
+    return ((inCity
+        ? defines_1.defines.CITY_HEAL_RATE +
+            (own ? 0 : (0, modifiers_1.promoted)(unit, 'neutralHealChange', game))
         : own
             ? defines_1.defines.FRIENDLY_HEAL_RATE
             : hostile

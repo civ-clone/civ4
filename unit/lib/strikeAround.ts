@@ -67,7 +67,7 @@ export const strikeAround = (
         (unit) =>
           unit !== defender &&
           areEnemies(attacker.player(), unit.player(), game) &&
-          canDefend(unit, game)
+          canDefend(unit)
       ),
     most = entry?.collateralDamageMaxUnits ?? 0,
     hurt = (unit: Unit, damage: number): void => {

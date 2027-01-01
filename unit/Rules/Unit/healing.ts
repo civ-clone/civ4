@@ -26,11 +26,10 @@ export const healRate = (unit: Unit, game: HealingGame): number => {
     holder = holderOf(tile),
     own = holder === unit.player(),
     city = game.cities.getByTile(tile),
-    // A Fort is as good as one.
-    inOwnCity =
-      city === null
-        ? isCityTo(tile, unit.player(), game)
-        : city.player() === unit.player(),
+    // A Fort is as good as a city. In an enemy's there's no rest.
+    inCity =
+      isCityTo(tile, unit.player(), game) &&
+      (city === null || !areEnemies(unit.player(), city.player(), game)),
     hostile = holder !== null && areEnemies(unit.player(), holder, game),
     friends = (at: typeof tile): Unit[] =>
       game.units
@@ -48,8 +47,9 @@ export const healRate = (unit: Unit, game: HealingGame): number => {
     ];
 
   return (
-    (inOwnCity
-      ? defines.CITY_HEAL_RATE
+    (inCity
+      ? defines.CITY_HEAL_RATE +
+        (own ? 0 : promoted(unit, 'neutralHealChange', game))
       : own
       ? defines.FRIENDLY_HEAL_RATE
       : hostile

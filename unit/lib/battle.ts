@@ -6,8 +6,8 @@ import {
   ownAndPromoted,
   promoted,
 } from './modifiers';
-import { Game } from '@civ-clone/core-game';
 import Land from '@civ-clone/base-unit-type-land/Land';
+import Naval from '@civ-clone/base-unit-type-naval/Naval';
 import Unit from '@civ-clone/core-unit/Unit';
 import { defines } from '../../tables/defines';
 import { unitEntry } from '../unitTable';
@@ -132,15 +132,15 @@ export const fight = (
 export const soundness = (unit: Unit): number =>
   unit.hitPoints()[0] / MAX_HIT_POINTS;
 
-/** Whether `unit` can defend itself where it is: not with no strength, nor a land unit aboard a ship. */
-export const canDefend = (
-  unit: Unit,
-  { cities }: Pick<Game, 'cities'>
-): boolean =>
+/**
+ * Whether `unit` can defend itself where it is: not with no strength, nor a land unit aboard a ship, nor a ship in port,
+ *  which is for those ashore to hold.
+ */
+export const canDefend = (unit: Unit): boolean =>
   (unitEntry(unit)?.combat ?? 0) > 0 &&
-  (!(unit instanceof Land) ||
-    unit.tile().isLand() ||
-    cities.getByTile(unit.tile()) !== null);
+  (unit instanceof Land
+    ? unit.tile().isLand()
+    : !(unit instanceof Naval) || unit.tile().isWater());
 
 /** Whether `attacker` can do any more to `defender`: some only hurt others so far. */
 export const canHurt = (attacker: Unit, defender: Unit): boolean =>

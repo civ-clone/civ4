@@ -27,6 +27,10 @@ const getRules = (game) => {
                     ((_a = (0, level_1.levelOf)(unit.player(), game.difficulty, game.clients)
                         .freeWinsVsBarbs) !== null && _a !== void 0 ? _a : 0);
         }, most = defines_1.defines.COMBAT_DIE_SIDES * EASY_ODDS;
+        // There's no luck to be had with no strength at all.
+        if (odds <= 0 || odds >= defines_1.defines.COMBAT_DIE_SIDES) {
+            return odds;
+        }
         return sheltered(attacker, defender)
             ? Math.min(odds, most)
             : sheltered(defender, attacker)

@@ -1,3 +1,5 @@
+import { defines } from '../../tables/defines';
+import { promoted } from '../../unit/lib/modifiers';
 import {
   PromotionAllowed,
   PromotionRequirements,
@@ -52,13 +54,46 @@ const suits = (unit: Unit, known: KnownPromotion): boolean => {
   );
 };
 
+/** Whether `unit` isn't yet as good as any can be at what `known` is for. */
+const hasRoom = (
+  unit: Unit,
+  { entry: promotion }: KnownPromotion,
+  game: Pick<Game, 'unitImprovements'>
+): boolean => {
+  const entry = unitEntry(unit);
+
+  return (
+    [
+      [
+        'withdrawalChange',
+        entry?.withdrawalProb,
+        defines.MAX_WITHDRAWAL_PROBABILITY,
+      ],
+      [
+        'interceptChange',
+        entry?.interceptionProbability,
+        defines.MAX_INTERCEPTION_PROBABILITY,
+      ],
+      [
+        'evasionChange',
+        entry?.evasionProbability,
+        defines.MAX_EVASION_PROBABILITY,
+      ],
+    ] as const
+  ).every(
+    ([change, own = 0, most]) =>
+      !promotion[change] ||
+      own + promoted(unit, change, game) + promotion[change]! <= most
+  );
+};
+
 /**
  * Which promotions a unit may choose: those of its kind (Melee, Mounted…) that follow from what it has, once its player
  *  knows the advance for it. The one a Great General brings isn't chosen, and those that follow from it need it.
  */
-export const getRules = ({
-  playerResearch,
-}: Pick<Game, 'playerResearch'>): (PromotionAllowed | PromotionClass)[] => [
+export const getRules = (
+  game: Pick<Game, 'playerResearch' | 'unitImprovements'>
+): (PromotionAllowed | PromotionClass)[] => [
   new PromotionClass(
     'civ4-promotions:unit/promotion-class',
     new Effect(
@@ -80,10 +115,13 @@ export const getRules = ({
         if (
           known === undefined ||
           known.entry.leader ||
-          (unit !== null && !suits(unit, known)) ||
+          (unit !== null &&
+            !(suits(unit, known) && hasRoom(unit, known, game))) ||
           (known.advance !== null &&
             unit !== null &&
-            !playerResearch.getByPlayer(unit.player()).completed(known.advance))
+            !game.playerResearch
+              .getByPlayer(unit.player())
+              .completed(known.advance))
         ) {
           return undefined;
         }

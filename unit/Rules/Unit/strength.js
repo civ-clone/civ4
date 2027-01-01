@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getRules = void 0;
+const enemies_1 = require("../../../diplomacy/lib/enemies");
 const modifiers_1 = require("../../lib/modifiers");
 const battle_1 = require("../../lib/battle");
 const DefenderRank_1 = require("@civ-clone/core-unit/Rules/DefenderRank");
@@ -37,7 +38,9 @@ const getRules = (game) => [
         isTarget = !(0, fort_1.isCityTo)(defender.tile(), defender.player(), game) &&
             ((_g = (_d = (_c = (0, unitTable_1.unitEntry)(attacker)) === null || _c === void 0 ? void 0 : _c.unitCombatTargets) === null || _d === void 0 ? void 0 : _d[(_f = (_e = (0, unitTable_1.unitEntry)(defender)) === null || _e === void 0 ? void 0 : _e.combatType) !== null && _f !== void 0 ? _f : '']) !== null && _g !== void 0 ? _g : 0) > 0;
         return ([
-            (0, battle_1.canDefend)(defender, game),
+            // Never somebody at peace with it, if there's an enemy there.
+            (0, enemies_1.areEnemies)(attacker.player(), defender.player(), game),
+            (0, battle_1.canDefend)(defender),
             isTarget,
             // Someone who has more to lose to it.
             (0, battle_1.canHurt)(attacker, defender),

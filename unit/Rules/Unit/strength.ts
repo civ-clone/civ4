@@ -1,3 +1,5 @@
+import { areEnemies } from '../../../diplomacy/lib/enemies';
+import { Game } from '@civ-clone/core-game';
 import { Attack, Defence } from '@civ-clone/core-unit/Yields';
 import {
   CombatGame,
@@ -25,7 +27,9 @@ import { unitEntry } from '../../unitTable';
  *  either of them. And which of those on a tile defends it: the one best able to against this attacker, and with the
  *  least aboard to lose.
  */
-export const getRules = (game: CombatGame): (DefenderRank | Strength)[] => [
+export const getRules = (
+  game: CombatGame & Pick<Game, 'interactions'>
+): (DefenderRank | Strength)[] => [
   new Strength(
     'civ4-unit:unit/strength',
     new Effect(
@@ -83,7 +87,9 @@ export const getRules = (game: CombatGame): (DefenderRank | Strength)[] => [
 
         return (
           [
-            canDefend(defender, game),
+            // Never somebody at peace with it, if there's an enemy there.
+            areEnemies(attacker.player(), defender.player(), game),
+            canDefend(defender),
             isTarget,
             // Someone who has more to lose to it.
             canHurt(attacker, defender),

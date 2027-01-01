@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.sideOf = exports.withdrawal = exports.firstStrikes = exports.attackOf = exports.canHurt = exports.canDefend = exports.soundness = exports.fight = exports.termsOf = void 0;
 const modifiers_1 = require("./modifiers");
 const Land_1 = require("@civ-clone/base-unit-type-land/Land");
+const Naval_1 = require("@civ-clone/base-unit-type-naval/Naval");
 const defines_1 = require("../../tables/defines");
 const unitTable_1 = require("../unitTable");
 const { COMBAT_DAMAGE, COMBAT_DIE_SIDES, MAX_HIT_POINTS } = defines_1.defines;
@@ -65,13 +66,16 @@ exports.fight = fight;
 /** What's left of `unit`, as a share of what it has whole. */
 const soundness = (unit) => unit.hitPoints()[0] / MAX_HIT_POINTS;
 exports.soundness = soundness;
-/** Whether `unit` can defend itself where it is: not with no strength, nor a land unit aboard a ship. */
-const canDefend = (unit, { cities }) => {
+/**
+ * Whether `unit` can defend itself where it is: not with no strength, nor a land unit aboard a ship, nor a ship in port,
+ *  which is for those ashore to hold.
+ */
+const canDefend = (unit) => {
     var _a, _b;
     return ((_b = (_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.combat) !== null && _b !== void 0 ? _b : 0) > 0 &&
-        (!(unit instanceof Land_1.default) ||
-            unit.tile().isLand() ||
-            cities.getByTile(unit.tile()) !== null);
+        (unit instanceof Land_1.default
+            ? unit.tile().isLand()
+            : !(unit instanceof Naval_1.default) || unit.tile().isWater());
 };
 exports.canDefend = canDefend;
 /** Whether `attacker` can do any more to `defender`: some only hurt others so far. */
