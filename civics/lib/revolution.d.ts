@@ -1,6 +1,24 @@
 import { CivicEntry } from '../../tables/civics';
 import { Game } from '@civ-clone/core-game';
 import Player from '@civ-clone/core-player/Player';
+/** How many turns of Anarchy a change that takes `base` and more for every so many cities comes to, for `player`. */
+export declare const anarchyForCities: (
+  player: Player,
+  base: number,
+  game: Game
+) => number;
+/** For how many turns `player` holds to a change, where it's `turns` for most. */
+export declare const turnsHeldTo: (
+  player: Player,
+  turns: number,
+  game: Game
+) => number;
+/** As many more `turns` of Anarchy among `player`'s people. */
+export declare const beginAnarchy: (
+  player: Player,
+  turns: number,
+  game: Pick<Game, 'extension'>
+) => void;
 /** How many turns of Anarchy there'd be if `player` took up each of `keys`. */
 export declare const anarchyToAdopt: (
   player: Player,

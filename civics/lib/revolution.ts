@@ -1,6 +1,6 @@
 import { anarchyFor, civicCalled, civicsOf, mayChoose } from './civics';
 import { CivicEntry, civics } from '../../tables/civics';
-import PlayerCivics, { playerCivics } from '../PlayerCivics';
+import { playerCivics } from '../PlayerCivics';
 import { Game } from '@civ-clone/core-game';
 import Player from '@civ-clone/core-player/Player';
 import Tile from '@civ-clone/core-world/Tile';
@@ -39,10 +39,10 @@ const anarchyModifier = (player: Player, game: Game): number =>
     100
   );
 
-/** How many turns of Anarchy it takes `player` to change `changed` of their civics. */
-const anarchyOf = (
+/** How many turns of Anarchy a change that takes `base` and more for every so many cities comes to, for `player`. */
+export const anarchyForCities = (
   player: Player,
-  changed: CivicEntry[],
+  base: number,
   game: Game
 ): number => {
   const longest = Math.min(
@@ -53,13 +53,12 @@ const anarchyOf = (
       .filter((turns) => turns >= 0)
   );
 
-  if (longest === 0 || changed.length === 0) {
+  if (longest === 0) {
     return 0;
   }
 
   const turns = Math.floor(
-    ((changed.reduce((total, civic) => total + civic.anarchyLength, 0) +
-      defines.BASE_CIVIC_ANARCHY_LENGTH +
+    ((base +
       Math.floor(
         (game.cities.getByPlayer(player).length *
           worldSizeOf(game.landMasses).numCitiesAnarchyPercent) /
@@ -83,19 +82,50 @@ const anarchyOf = (
       );
 };
 
+/** For how many turns `player` holds to a change, where it's `turns` for most. */
+export const turnsHeldTo = (
+  player: Player,
+  turns: number,
+  game: Game
+): number =>
+  Math.max(1, Math.floor((anarchyModifier(player, game) * turns) / 100));
+
+/** As many more `turns` of Anarchy among `player`'s people. */
+export const beginAnarchy = (
+  player: Player,
+  turns: number,
+  game: Pick<Game, 'extension'>
+): void => {
+  if (turns > 0) {
+    game
+      .extension(playerCivics)
+      .forPlayer(
+        player,
+        civicsOf(player, game).map(({ key }) => key)
+      )
+      .addAnarchy(turns);
+  }
+};
+
 /** How many turns of Anarchy there'd be if `player` took up each of `keys`. */
 export const anarchyToAdopt = (
   player: Player,
   keys: string[],
   game: Game
 ): number => {
-  const now = civicsOf(player, game);
+  const now = civicsOf(player, game),
+    changed = withChanges(player, keys, game).filter(
+      (civic) => !now.includes(civic)
+    );
 
-  return anarchyOf(
-    player,
-    withChanges(player, keys, game).filter((civic) => !now.includes(civic)),
-    game
-  );
+  return changed.length === 0
+    ? 0
+    : anarchyForCities(
+        player,
+        changed.reduce((total, civic) => total + civic.anarchyLength, 0) +
+          defines.BASE_CIVIC_ANARCHY_LENGTH,
+        game
+      );
 };
 
 /** What `player` could take up now that they don't have: nothing during Anarchy, nor for a while after they last did. */
@@ -147,22 +177,13 @@ export const adoptCivics = (
 
   const anarchy = anarchyToAdopt(player, keys, game),
     settling =
-      Math.max(
-        1,
-        Math.floor(
-          (anarchyModifier(player, game) * defines.MIN_REVOLUTION_TURNS) / 100
-        )
-      ) + anarchy,
-    next = withChanges(player, keys, game).map(({ key }) => key),
-    registry = game.extension(playerCivics),
-    existing = registry.getByPlayer(player),
-    own = existing ?? new PlayerCivics(player, next);
+      turnsHeldTo(player, defines.MIN_REVOLUTION_TURNS, game) + anarchy,
+    next = withChanges(player, keys, game).map(({ key }) => key);
 
-  if (existing === null) {
-    registry.register(own);
-  }
-
-  own.change(next, anarchy, settling);
+  game
+    .extension(playerCivics)
+    .forPlayer(player, next)
+    .change(next, anarchy, settling);
   resettle(player, game);
   game.engine.emit('player:civics-changed', player, keys, anarchy);
 

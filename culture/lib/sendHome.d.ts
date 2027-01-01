@@ -16,6 +16,6 @@ export type SendHomeGame = Pick<
 export declare const sendOff: (units: Unit[], game: SendHomeGame) => Unit[];
 /** The same of whoever is in a city that's somebody else's now, who can't stay: those there's nowhere for are lost. */
 export declare const turnOut: (units: Unit[], game: SendHomeGame) => void;
-/** Whoever finds themselves on the land of somebody they're at peace with, who hasn't let them in, goes from it. */
+/** Whoever finds themselves on the land of somebody they're at peace with, who hasn't let them in, goes from it. So do an enemy's guests from their city. */
 export declare const sendHome: (game: SendHomeGame) => void;
 export default sendHome;

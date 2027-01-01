@@ -4,6 +4,7 @@ exports.getRules = exports.classesNeeded = exports.isValidSite = void 0;
 const Build_1 = require("@civ-clone/core-city-build/Rules/Build");
 const buildingTable_1 = require("../../buildingTable");
 const buildings_1 = require("../../lib/buildings");
+const religions_1 = require("../../../religion/lib/religions");
 const onTile_1 = require("../../../world/lib/onTile");
 const Criterion_1 = require("@civ-clone/core-rule/Criterion");
 const Effect_1 = require("@civ-clone/core-rule/Effect");
@@ -75,6 +76,11 @@ const getRules = (game) => [
                             !other.city().destroyed() &&
                             ((_a = other.building()) === null || _a === void 0 ? void 0 : _a.item()) === building;
                     })),
+                ]
+                : []),
+            ...(entry.prereqReligion !== undefined
+                ? [
+                    rule('religion', (city) => (0, religions_1.hasReligion)(city, entry.prereqReligion, game)),
                 ]
                 : []),
             ...(entry.governmentCenter

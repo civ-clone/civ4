@@ -10,6 +10,7 @@ const Lost_1 = require("@civ-clone/core-city/Rules/Lost");
 const Buildings_1 = require("./Buildings");
 const Yields_1 = require("../world/Yields");
 const Requirements_1 = require("./Requirements");
+const buildingTable_1 = require("./buildingTable");
 const build_1 = require("./Rules/City/build");
 const build_cost_1 = require("./Rules/City/build-cost");
 const captured_1 = require("./Rules/City/captured");
@@ -25,6 +26,8 @@ const register = (game) => {
         cityImprovementRegistry: game.cityImprovements,
         engine: game.engine,
     };
+    // What no city is asked to build can still stand in one, in a saved game.
+    game.classes.register(...buildingTable_1.buildingTable.map(({ building }) => building));
     game.rules.register(...(0, build_1.default)(game), ...(0, build_cost_1.default)(game));
     game.requirements.add((0, deriveBuildRules_1.deriveBuildRules)((0, deriveBuildRules_1.cityHas)(game, () => false), { barbariansToo: true }), ...Requirements_1.buildRequirements);
     game.rules.register(...(0, captured_1.default)(game), ...(0, capitalChanged_1.capitalDestroyedRules)(registries, capital), ...(0, capitalChanged_1.capitalLostRules)(registries, capital), 

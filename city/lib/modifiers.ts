@@ -1,6 +1,7 @@
 import { byTrait, fromTraits } from '../../civilizations/lib/traits';
 import { hasPower } from './power';
 import { resourcesOf } from '../../network/lib/resources';
+import { hasStateReligion } from '../../religion/lib/religions';
 import { fromCivics } from '../../civics/lib/civics';
 import Buildable from '@civ-clone/core-city-build/Buildable';
 import City from '@civ-clone/core-city/City';
@@ -56,6 +57,14 @@ export const productionModifiers = (
         (unit?.militaryProduction ? militaryProductionModifier ?? 0 : 0),
       game
     ),
+    ...(building !== null && hasStateReligion(city, game)
+      ? fromCivics(
+          city.player(),
+          ({ stateReligionBuildingProductionModifier }) =>
+            stateReligionBuildingProductionModifier,
+          game
+        )
+      : []),
     // What it's made of comes ready to hand.
     ...Object.entries(building?.entry.bonusProductionModifiers ?? {}).filter(
       ([key]) => resources.has(key)

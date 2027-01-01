@@ -4,7 +4,9 @@ exports.sendHome = exports.turnOut = exports.sendOff = void 0;
 const UnitImprovements_1 = require("@civ-clone/library-unit/UnitImprovements");
 const Types_1 = require("../../unit/Types");
 const apart_1 = require("../../world/lib/apart");
+const enemies_1 = require("../../diplomacy/lib/enemies");
 const isByWater_1 = require("../../world/lib/isByWater");
+const guests_1 = require("../../unit/lib/guests");
 const territory_1 = require("../../unit/lib/territory");
 const withdraw_1 = require("@civ-clone/base-territory/withdraw");
 /** Puts `units` off the land they're on, and returns those there was somewhere for. */
@@ -32,14 +34,18 @@ const turnOut = (units, game) => {
         .forEach((unit) => unit.destroy());
 };
 exports.turnOut = turnOut;
-/** Whoever finds themselves on the land of somebody they're at peace with, who hasn't let them in, goes from it. */
+/** Whoever finds themselves on the land of somebody they're at peace with, who hasn't let them in, goes from it. So do an enemy's guests from their city. */
 const sendHome = (game) => {
     const leaving = new Map();
     game.units
         .filter((unit) => !unit.destroyed() && !game.transports.hasUnit(unit))
         .forEach((unit) => {
         var _a, _b;
-        const holder = (0, territory_1.landPartnerOn)(unit, unit.tile(), game);
+        const city = game.cities.getByTile(unit.tile()), holder = city !== null &&
+            (0, guests_1.isGuest)(unit, game) &&
+            (0, enemies_1.areEnemies)(unit.player(), city.player(), game)
+            ? city.player()
+            : (0, territory_1.landPartnerOn)(unit, unit.tile(), game);
         if (holder === null) {
             return;
         }

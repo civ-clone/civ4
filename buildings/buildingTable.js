@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.usualOf = exports.buildingCalled = exports.knownBuilding = exports.buildingTable = void 0;
+const specialBuildings_1 = require("../tables/specialBuildings");
 const classes = require("./Buildings");
 const buildingClasses_1 = require("../tables/buildingClasses");
 const buildings_1 = require("../tables/buildings");
@@ -14,9 +15,33 @@ const named = {
     var _a;
     return classes[(_a = named[key]) !== null && _a !== void 0 ? _a : key.replace(/^The(?=[A-Z])/, '')];
 };
+/** A Temple is a Temple whoever's it is: what goes for all of its sort goes for `entry` too. */
+const withItsSort = (entry) => {
+    var _a;
+    const sort = specialBuildings_1.specialBuildings.find(({ key }) => key === entry.specialBuildingType);
+    return sort === undefined
+        ? entry
+        : {
+            ...entry,
+            ...(sort.techPrereq === undefined
+                ? {}
+                : { techTypes: [...((_a = entry.techTypes) !== null && _a !== void 0 ? _a : []), sort.techPrereq] }),
+            ...(sort.obsoleteTech === undefined
+                ? {}
+                : { obsoleteTech: sort.obsoleteTech }),
+            ...(sort.productionTraits === undefined
+                ? {}
+                : {
+                    productionTraits: {
+                        ...entry.productionTraits,
+                        ...sort.productionTraits,
+                    },
+                }),
+        };
+};
 /** Every building and wonder, in the order the game lists them. */
-exports.buildingTable = buildings_1.buildings.map((entry) => {
-    const kind = buildingClasses_1.buildingClasses.find(({ key }) => key === entry.buildingClass);
+exports.buildingTable = buildings_1.buildings.map((row) => {
+    const entry = withItsSort(row), kind = buildingClasses_1.buildingClasses.find(({ key }) => key === entry.buildingClass);
     return {
         building: classOf(entry.key),
         entry,

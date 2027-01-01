@@ -6,6 +6,7 @@ const enemies_1 = require("../../diplomacy/lib/enemies");
 const battle_1 = require("./battle");
 const territory_1 = require("./territory");
 const barbarians_1 = require("./barbarians");
+const guests_1 = require("./guests");
 const seen_1 = require("@civ-clone/base-unit-seen/lib/seen");
 const unitTable_1 = require("../unitTable");
 /** Whether `unit` and `other` fight where they meet: nobody is at peace with a ship they can't tell the owner of. */
@@ -37,7 +38,7 @@ const aboard = (ship, { transports }) => transports
     .map((manifest) => manifest.unit());
 exports.aboard = aboard;
 /** Whether nobody on `tile` stops `unit` from walking in: there are only its enemies, and none can defend itself. */
-const isUndefended = (tile, unit, game) => othersOn(tile, unit, game).every((other) => (0, exports.fights)(unit, other, game) && !(0, battle_1.canDefend)(other));
+const isUndefended = (tile, unit, game) => othersOn(tile, unit, game).every((other) => (0, guests_1.isGuest)(other, game) || ((0, exports.fights)(unit, other, game) && !(0, battle_1.canDefend)(other)));
 exports.isUndefended = isUndefended;
 /** Whether `unit` ever takes a city: gunships don't, nor do beasts. */
 const takesCities = (unit) => {

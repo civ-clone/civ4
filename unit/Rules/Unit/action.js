@@ -14,6 +14,7 @@ const territory_1 = require("../../lib/territory");
 const improvementTable_1 = require("../../../improvements/improvementTable");
 const Types_2 = require("@civ-clone/library-unit/Types");
 const Criterion_1 = require("@civ-clone/core-rule/Criterion");
+const guests_1 = require("../../lib/guests");
 const advanceTable_1 = require("../../../science/advanceTable");
 const TileOwner_1 = require("@civ-clone/core-territory/TileOwner");
 const CanEnter_1 = require("@civ-clone/core-unit/Rules/CanEnter");
@@ -28,7 +29,11 @@ const workerJobs_1 = require("../../workerJobs");
 const pillageable = (improvement) => (0, improvementTable_1.knownImprovement)(improvement) !== null || (0, improvementTable_1.knownRoute)(improvement) !== null;
 exports.pillageable = pillageable;
 const getRules = (game) => {
-    const view = (0, ordersView_1.ordersView)(game), { units, asking } = view, builds = (unit, key) => {
+    const view = (0, ordersView_1.ordersView)(game), { asking } = view, 
+    // Guests in somebody's city are in nobody's way.
+    units = {
+        getByTile: (tile) => view.units.getByTile(tile).filter((unit) => !(0, guests_1.isGuest)(unit, game)),
+    }, builds = (unit, key) => {
         var _a;
         const entry = (0, unitTable_1.unitEntry)(unit);
         return ((_a = entry === null || entry === void 0 ? void 0 : entry.builds) === null || _a === void 0 ? void 0 : _a[key]) === 1;
@@ -64,7 +69,7 @@ const getRules = (game) => {
         isHarmless: () => true,
         // Nobody is stopped by an enemy beside them.
         zoneOfControl: new Criterion_1.default(() => true),
-    }, view);
+    }, { ...view, units });
     const attackCriteria = [
         new Criterion_1.default((unit) => (0, aftermath_1.mayAttackAgain)(unit, game)),
         // Aircraft only strike, and ships only fight ships.
@@ -94,6 +99,11 @@ const getRules = (game) => {
         }),
     ], captureCriteria = [
         new Criterion_1.default((unit) => (0, capture_1.takesCities)(unit) && !(0, barbarians_1.isAnimal)(unit)),
+    ];
+    const visitCriteria = [
+        Action_1.isNeighbouringTile,
+        Action_1.hasMovesLeft,
+        new Criterion_1.default((unit, to, from = unit.tile()) => (0, guests_1.mayVisit)(unit, to, game) && (0, CanEnter_1.canEnter)(unit, to, from, game.rules)),
     ];
     const jobRows = workerJobs_1.workerJobs.map(({ job: Job, build, improvement }) => {
         const canBuild = new Criterion_1.default((unit) => builds(unit, build.key)), effect = (unit, to, from = unit.tile()) => new Job(from, to, unit, game.rules, game.turn, game.pendingEffects);
@@ -129,6 +139,23 @@ const getRules = (game) => {
         rows.landAircraft,
         // Aircraft are put aboard a ship as they land, rather than left over it.
         (0, base_unit_orders_1.alsoIf)(rows.move, new Criterion_1.default((unit, to) => !(unit instanceof Types_1.Air) || (0, fort_1.isCityTo)(to, unit.player(), game))),
+        // Into the city of somebody who has let them in.
+        {
+            ...rows.move,
+            name: 'visit',
+            criteria: [
+                ...visitCriteria,
+                new Criterion_1.default((unit, to, from = unit.tile()) => from.isLand()),
+            ],
+        },
+        {
+            ...rows.disembark,
+            name: 'visit-ashore',
+            criteria: [
+                ...visitCriteria,
+                new Criterion_1.default((unit, to, from = unit.tile()) => !from.isLand() && game.transports.hasUnit(unit)),
+            ],
+        },
         // Onto the land of somebody we're at peace with: war, or turn back.
         rows.sneakMove,
         rows.abortMove,

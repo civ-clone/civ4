@@ -61,6 +61,13 @@ const getRules = (game) => {
                 tempers.unregister(temper);
             }
             (0, redraw_1.redraw)(game);
+            // Somebody's guest can't stay beside those who razed it: nobody could get at either for the other.
+            const there = game.units
+                .getByTile(city.tile())
+                .filter((unit) => !unit.destroyed()), guests = there.filter((unit) => unit.player() !== city.player());
+            if (guests.length < there.length) {
+                (0, sendHome_1.turnOut)(guests, game);
+            }
         })),
         // Before all else that goes by whose it has been.
         new Captured_1.default('civ4-culture:city/captured/hand-over', new Priority_1.default(500), new Effect_1.default((city, player, loser) => {

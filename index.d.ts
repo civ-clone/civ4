@@ -11,6 +11,7 @@ import './improvements';
 import './processes';
 import './promotions';
 import './resources';
+import './religion';
 import './science';
 import './trade';
 import './trade-rate';

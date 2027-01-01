@@ -1,5 +1,7 @@
 import { civicAnger } from '../../civics/lib/anger';
-import { fromCivics } from '../../civics/lib/civics';
+import { religiousAnger } from '../../religion/lib/anger';
+import { religionsIn, stateReligionOf } from '../../religion/lib/religions';
+import { civicTotal, fromCivics } from '../../civics/lib/civics';
 import { worldSizeOf } from '../../world/lib/worldSize';
 import City from '@civ-clone/core-city/City';
 import { Culture } from '../../trade-rate/TradeRates';
@@ -50,6 +52,7 @@ export const angerOf = (city: City, game: Game): Cause[] => {
       ? []
       : ([[defines.NO_MILITARY_PERCENT_ANGER, 'no-garrison']] as Cause[])),
     [cultureAnger(city, game), 'foreign-culture'],
+    [religiousAnger(city, game), 'religious-war'],
     ...civicAnger(city, game),
   ];
 };
@@ -66,6 +69,7 @@ export const moodOf = (city: City, game: Game): Cause[] => {
     culture = game.playerTradeRates.getByPlayer(player).get(Culture).value(),
     here = game.landMasses.getByTile(city.tile()),
     anger = angerOf(city, game),
+    state = stateReligionOf(player, game),
     angryUpTo = (count: number): number =>
       Math.floor(
         (added(anger.slice(0, count)) * size) / defines.PERCENT_ANGER_DIVISOR
@@ -103,6 +107,19 @@ export const moodOf = (city: City, game: Game): Cause[] => {
           game
         ).map(([source, amount]): Cause => [amount, source])
       ),
+      ...religionsIn(city, game).map(
+        (known): Cause => [
+          known === state
+            ? defines.INITIAL_STATE_RELIGION_HAPPINESS
+            : defines.INITIAL_NON_STATE_RELIGION_HAPPINESS +
+              civicTotal(
+                player,
+                ({ nonStateReligionHappiness }) => nonStateReligionHappiness,
+                game
+              ),
+          known.entry.key,
+        ]
+      ),
       ...learnt(player, 'happiness', game),
       ...bonuses
         .filter(({ key }) => resources.has(key))
@@ -110,6 +127,9 @@ export const moodOf = (city: City, game: Game): Cause[] => {
       ...working.flatMap(({ building, entry }): Cause[] => [
         [
           (entry.happiness ?? 0) +
+            (state !== null && entry.religionType === state.entry.key
+              ? entry.stateReligionHappiness ?? 0
+              : 0) +
             byTrait(player, entry.happinessTraits).reduce(
               (total, [, amount]) => total + amount,
               0

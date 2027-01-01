@@ -50,6 +50,11 @@ export class PlayerCivics extends DataObject {
     this._civics = [...civics];
   }
 
+  /** More of it, for something else that's changed. */
+  addAnarchy(turns: number): void {
+    this._anarchy += turns;
+  }
+
   /** A turn nearer to being free to change again. */
   settle(): void {
     this._settling = Math.max(0, this._settling - 1);
@@ -78,6 +83,21 @@ export class PlayerCivicsRegistry extends EntityRegistry<PlayerCivics> {
 
   getByPlayer(player: Player): PlayerCivics | null {
     return this._byPlayer.get(player)[0] ?? null;
+  }
+
+  /** The same, beginning with `civics` the first time it's wanted. */
+  forPlayer(player: Player, civics: string[]): PlayerCivics {
+    const existing = this.getByPlayer(player);
+
+    if (existing !== null) {
+      return existing;
+    }
+
+    const own = new PlayerCivics(player, civics);
+
+    this.register(own);
+
+    return own;
   }
 }
 

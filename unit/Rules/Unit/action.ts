@@ -2,6 +2,7 @@ import {
   Action,
   hasMovesLeft,
   isCurrentTile,
+  isNeighbouringTile,
 } from '@civ-clone/core-unit/Rules/Action';
 import { Air, Land } from '../../Types';
 import { BoardShip, Pillage, RailroadTo, RoadTo, Unload } from '../../Actions';
@@ -30,6 +31,8 @@ import { Game } from '@civ-clone/core-game';
 import Tile from '@civ-clone/core-world/Tile';
 import TileImprovement from '@civ-clone/core-tile-improvement/TileImprovement';
 import Unit from '@civ-clone/core-unit/Unit';
+import UnitRegistry from '@civ-clone/core-unit/UnitRegistry';
+import { isGuest, mayVisit } from '../../lib/guests';
 import UnitAction from '@civ-clone/core-unit/Action';
 import { advanceOf } from '../../../science/advanceTable';
 import { holderOf } from '@civ-clone/core-territory/TileOwner';
@@ -48,7 +51,12 @@ export const pillageable = (improvement: TileImprovement): boolean =>
 
 export const getRules = (game: Game): Action[] => {
   const view = ordersView(game),
-    { units, asking } = view,
+    { asking } = view,
+    // Guests in somebody's city are in nobody's way.
+    units = {
+      getByTile: (tile: Tile): Unit[] =>
+        view.units.getByTile(tile).filter((unit) => !isGuest(unit, game)),
+    } as UnitRegistry,
     builds = (unit: Unit, key: string): boolean => {
       const entry = unitEntry(unit);
 
@@ -102,7 +110,7 @@ export const getRules = (game: Game): Action[] => {
       // Nobody is stopped by an enemy beside them.
       zoneOfControl: new Criterion((): boolean => true),
     },
-    view
+    { ...view, units }
   );
 
   const attackCriteria = [
@@ -146,6 +154,15 @@ export const getRules = (game: Game): Action[] => {
     captureCriteria = [
       new Criterion((unit: Unit) => takesCities(unit) && !isAnimal(unit)),
     ];
+
+  const visitCriteria = [
+    isNeighbouringTile,
+    hasMovesLeft,
+    new Criterion(
+      (unit: Unit, to: Tile, from: Tile = unit.tile()): boolean =>
+        mayVisit(unit, to, game) && canEnter(unit, to, from, game.rules)
+    ),
+  ];
 
   const jobRows = workerJobs.map(
     ({ job: Job, build, improvement }): ActionRow => {
@@ -207,6 +224,29 @@ export const getRules = (game: Game): Action[] => {
             !(unit instanceof Air) || isCityTo(to, unit.player(), game)
         )
       ),
+      // Into the city of somebody who has let them in.
+      {
+        ...rows.move,
+        name: 'visit',
+        criteria: [
+          ...visitCriteria,
+          new Criterion(
+            (unit: Unit, to: Tile, from: Tile = unit.tile()): boolean =>
+              from.isLand()
+          ),
+        ],
+      },
+      {
+        ...rows.disembark,
+        name: 'visit-ashore',
+        criteria: [
+          ...visitCriteria,
+          new Criterion(
+            (unit: Unit, to: Tile, from: Tile = unit.tile()): boolean =>
+              !from.isLand() && game.transports.hasUnit(unit)
+          ),
+        ],
+      },
       // Onto the land of somebody we're at peace with: war, or turn back.
       rows.sneakMove,
       rows.abortMove,

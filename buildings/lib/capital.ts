@@ -6,6 +6,7 @@ import Player from '@civ-clone/core-player/Player';
 import { capitalOf } from '@civ-clone/base-city-improvement-rules/lib/capitalChanged';
 import isBarbarian from '@civ-clone/base-civilization-barbarian/isBarbarian';
 import { levelOf } from '../../culture/lib/cityCulture';
+import { religionsIn } from '../../religion/lib/religions';
 import { reduceYields } from '@civ-clone/core-yield/lib/reduceYields';
 
 type CapitalGame = Pick<
@@ -13,7 +14,7 @@ type CapitalGame = Pick<
   'cities' | 'cityGrowth' | 'cityImprovements' | 'extension' | 'rules'
 >;
 
-/** What `city` has to commend it as a capital: its people first, then what it makes and its culture. */
+/** What `city` has to commend it as a capital: its people first, then what it makes, its culture and religions. */
 const worthOf = (city: City, game: CapitalGame): number => {
   const [food, production, commerce] = reduceYields(
     city.yields(),
@@ -31,7 +32,8 @@ const worthOf = (city: City, game: CapitalGame): number => {
     food +
     production * 3 +
     commerce * 2 +
-    levelOf(city, game)
+    levelOf(city, game) +
+    religionsIn(city, game).length
   );
 };
 
