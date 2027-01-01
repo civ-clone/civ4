@@ -1,8 +1,11 @@
 import './buildings';
+import './city';
 import './difficulty';
 import './improvements';
 import './promotions';
 import './resources';
 import './science';
+import './trade-rate';
+import './treasury';
 import './unit';
 import './world';

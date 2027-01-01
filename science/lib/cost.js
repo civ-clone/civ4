@@ -1,11 +1,10 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.researchCost = exports.priceOf = void 0;
-const Contact_1 = require("@civ-clone/base-diplomacy-interaction-contact/Contact");
-const Negotiation_1 = require("@civ-clone/core-diplomacy/Negotiation");
 const civilizations_1 = require("@civ-clone/base-game-end/lib/civilizations");
 const defines_1 = require("../../tables/defines");
 const advanceTable_1 = require("../advanceTable");
+const hasMet_1 = require("../../diplomacy/lib/hasMet");
 const level_1 = require("../../difficulty/level");
 const worldSize_1 = require("../../world/lib/worldSize");
 /** What an advance the table doesn't have costs, one an add-on brings say: as much as the dearest. */
@@ -33,10 +32,7 @@ const researchCost = (advance, playerResearch, context) => {
     !advance.repeatable &&
         other !== player &&
         context.playerResearch.getByPlayer(other).completed(advance) &&
-        context.interactions
-            .getByPlayers(player, other)
-            .some((interaction) => interaction instanceof Contact_1.default ||
-            interaction instanceof Negotiation_1.default));
+        (0, hasMet_1.hasMet)(player, other, context));
     return (0, exports.priceOf)({
         cost: (_a = known === null || known === void 0 ? void 0 : known.cost) !== null && _a !== void 0 ? _a : dearest,
         rates: [

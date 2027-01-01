@@ -52,6 +52,12 @@ const build = (
       .map((building) => building.constructor.name)
       .sort(),
   // The world is two tiles of sea wide at its edge, which is sea enough.
+  // One that's of any size is taken, and not razed.
+  grow = ({ game }: Played, city: City, times = 1): void => {
+    for (let time = 0; time < times; time++) {
+      game.cityGrowth.getByCity(city).grow();
+    }
+  },
   seaside = () =>
     play(1, (x) =>
       x === 8 ? new Ocean() : x === 7 ? new Coast() : new Grassland()
@@ -318,12 +324,13 @@ describe('capitals', (): void => {
     const best = found(player, 5, 2);
 
     found(player, 0, 4);
-    game.cityGrowth.getByCity(best).grow();
     game.engine.on(
       'palace:changed',
       (of: Player, from: City | null, to: City | null) =>
         of === player && heard.push([from?.name(), to?.name()])
     );
+    grow(played, city);
+    grow(played, best, 2);
     city.capture(rival);
     expect(has(played, best)).to.eql(['Palace']);
     expect(heard).to.eql([
@@ -339,6 +346,7 @@ describe('capitals', (): void => {
       { barbarians, found, player } = played,
       city = found(player, 2, 2);
 
+    grow(played, city);
     city.capture(barbarians);
     expect(has(played, city)).to.eql([]);
   });
@@ -350,6 +358,7 @@ describe('capitals', (): void => {
       second = found(player, 5, 2),
       theirs = found(rival, 5, 5);
 
+    grow(played, city);
     city.capture(rival);
     expect(has(played, second)).to.eql(['Palace']);
     expect(has(played, city)).to.eql([]);
@@ -387,6 +396,7 @@ describe('a captured city', (): void => {
       Theatre,
       University
     );
+    grow(played, city);
     (game as any).rng = Object.assign(() => rolled, game.rng);
     city.capture(rival);
 
@@ -413,6 +423,7 @@ describe('a captured city', (): void => {
 
     found(player, 5, 5);
     found(rival, 0, 0);
+    grow(played, city, 2);
     build(played, city, Madrassa);
     city.capture(player);
     expect(has(played, city)).to.eql([]);
@@ -423,6 +434,7 @@ describe('a captured city', (): void => {
 
     const market = found(rival, 5, 0);
 
+    grow(played, market);
     build(played, market, Marketplace);
     (played.game as any).rng = Object.assign(() => 0, played.game.rng);
     market.capture(player);
@@ -436,6 +448,7 @@ describe('a captured city', (): void => {
 
     found(player, 5, 2);
     found(rival, 5, 5);
+    grow(played, city, 2);
     (game as any).rng = Object.assign(() => 0, game.rng);
     city.capture(rival);
     build(played, city, HeroicEpic, WestPoint);
