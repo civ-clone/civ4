@@ -6,7 +6,7 @@ const experience_1 = require("@civ-clone/base-unit-experience/experience");
 const TileOwner_1 = require("@civ-clone/core-territory/TileOwner");
 const unitTable_1 = require("../../unit/unitTable");
 const keyFor = (player) => (0, StrategyNote_1.generateKey)('civ4-treasury:strike', player);
-/** How many turns running `player` hasn't been able to pay for what they have. Kept in a note, so that a save has it. */
+/** How many turns in the whole game `player` hasn't been able to pay for what they have. Kept in a note, so that a save has it. */
 const turnsOnStrike = (player, { strategyNotes }) => { var _a, _b; return (_b = (_a = strategyNotes.getByKey(keyFor(player))) === null || _a === void 0 ? void 0 : _a.value()) !== null && _b !== void 0 ? _b : 0; };
 exports.turnsOnStrike = turnsOnStrike;
 const setTurnsOnStrike = (player, turns, game) => {

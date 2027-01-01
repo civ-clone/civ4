@@ -25,12 +25,11 @@ const getRules = (game) => [
             treasury.set(0);
         }
         if (!unpaid || cities.length === 0 || (0, isBarbarian_1.default)(player)) {
-            (0, strike_1.setTurnsOnStrike)(player, 0, game);
             return;
         }
         const turns = (0, strike_1.turnsOnStrike)(player, game) + 1;
         (0, strike_1.setTurnsOnStrike)(player, turns, game);
-        // One goes the second turn, and more the longer it lasts, until the rest can be paid.
+        // None goes the first time, then one, and more the more often it has happened, until the rest can be paid.
         for (let count = 0; count < Math.floor(turns / 2) &&
             (count === 0 || treasury.perTurn() < 0); count++) {
             const unit = (0, strike_1.firstToGo)(player, game);

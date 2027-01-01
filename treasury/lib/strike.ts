@@ -18,7 +18,7 @@ import { unitEntry } from '../../unit/unitTable';
 const keyFor = (player: Player): string =>
   generateKey('civ4-treasury:strike', player);
 
-/** How many turns running `player` hasn't been able to pay for what they have. Kept in a note, so that a save has it. */
+/** How many turns in the whole game `player` hasn't been able to pay for what they have. Kept in a note, so that a save has it. */
 export const turnsOnStrike = (
   player: Player,
   { strategyNotes }: Pick<Game, 'strategyNotes'>

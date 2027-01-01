@@ -34,8 +34,6 @@ export const getRules = (game: Game): TurnStart[] => [
       }
 
       if (!unpaid || cities.length === 0 || isBarbarian(player)) {
-        setTurnsOnStrike(player, 0, game);
-
         return;
       }
 
@@ -43,7 +41,7 @@ export const getRules = (game: Game): TurnStart[] => [
 
       setTurnsOnStrike(player, turns, game);
 
-      // One goes the second turn, and more the longer it lasts, until the rest can be paid.
+      // None goes the first time, then one, and more the more often it has happened, until the rest can be paid.
       for (
         let count = 0;
         count < Math.floor(turns / 2) &&

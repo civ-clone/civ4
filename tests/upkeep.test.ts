@@ -6,7 +6,11 @@ import {
 } from '../processes/Processes';
 import { Culture, Gold, Production, Research, Trade } from '../city/Yields';
 import { Grassland, Ocean } from '../world/Terrains';
-import { Peace, War } from '@civ-clone/library-diplomacy/Declarations';
+import {
+  Ceasefire,
+  Peace,
+  War,
+} from '@civ-clone/library-diplomacy/Declarations';
 import { Settlers, Warrior } from '../unit/Units';
 import { Agreement, agreements } from '@civ-clone/core-agreement/Agreement';
 import { Barracks, Courthouse, Forge, Harbour } from '../buildings/Buildings';
@@ -129,6 +133,15 @@ describe('trade routes', (): void => {
     agree(rival, player);
     game.interactions.register(new War(player, rival, game.rules));
     expect(links(city)).to.eql([]);
+    // They've stopped, without making peace.
+    game.interactions.register(new Ceasefire(player, rival, game.rules));
+    expect(links(city)).to.eql([['3-1', 1]]);
+
+    for (let turns = 0; turns < 40; turns++) {
+      game.turn.increment();
+    }
+
+    expect(links(city)).to.eql([['3-1', 1]]);
     game.interactions.register(new Peace(player, rival, game.rules));
     expect(links(city)).to.eql([['3-1', 1]]);
 
@@ -234,7 +247,7 @@ describe('what a player pays', (): void => {
 });
 
 describe('a strike', (): void => {
-  it('should lose a unit the second turn, and never the last on guard or Settlers first', async (): Promise<void> => {
+  it('should lose a unit the second time, and never the last on guard or Settlers first', async (): Promise<void> => {
     const { game, place, player, startTurn, town, treasury } = await play(),
       unpaid: unknown[] = [];
 
@@ -260,8 +273,13 @@ describe('a strike', (): void => {
     ]);
     treasury.set(500);
     startTurn();
-    expect(turnsOnStrike(player, game)).to.equal(0);
+    // It isn't forgotten: the next time is as bad as if it had never stopped.
+    expect(turnsOnStrike(player, game)).to.equal(2);
     expect(unpaid.length).to.equal(1);
+    treasury.set(-100);
+    startTurn();
+    expect(turnsOnStrike(player, game)).to.equal(3);
+    expect(unpaid.length).to.equal(2);
   });
 });
 
@@ -313,7 +331,8 @@ describe('a process', (): void => {
 
 describe('We Love the King Day', (): void => {
   it('should be had by a large, happy, healthy city now and then, and cost nothing', async (): Promise<void> => {
-    const { build, game, player, startTurn, town, treasury } = await play(),
+    const { build, game, player, rival, startTurn, town, treasury } =
+        await play(),
       city = town(player, 2, 2, 8),
       small = town(player, 5, 2, 3),
       ended: unknown[] = [];
@@ -340,5 +359,16 @@ describe('We Love the King Day', (): void => {
     startTurn();
     expect(isCelebrating(city, game)).to.equal(false);
     expect([ended.length, ended[0] === city]).to.eql([1, true]);
+
+    // Nor does it go on for whoever takes the city.
+    (game as any).rng = () => 0;
+    startTurn();
+    expect(isCelebrating(city, game)).to.equal(true);
+    city.capture(rival);
+    expect([city.player() === rival, isCelebrating(city, game)]).to.eql([
+      true,
+      false,
+    ]);
+    expect(ended.length).to.equal(1);
   });
 });

@@ -88,14 +88,19 @@ const peaceModifier = (
     return defines.FOREIGN_TRADE_MODIFIER;
   }
 
+  // Fighting that only stopped hasn't made peace yet.
   const since = Math.max(
-      0,
       ...game.interactions
         .getByPlayers(player, other)
         .filter((interaction) => interaction instanceof Peace)
-        .map((peace) => peace.when())
+        .map((peace) => peace.when()),
+      -Infinity
     ),
     full = defines.FOREIGN_TRADE_FULL_CREDIT_PEACE_TURNS;
+
+  if (since === -Infinity) {
+    return 0;
+  }
 
   return Math.floor(
     (defines.FOREIGN_TRADE_MODIFIER *
@@ -206,6 +211,7 @@ const stateOf = (player: Player, game: Game): unknown[] => [
     .entries()
     .flatMap((city) => [
       city,
+      city.destroyed(),
       city.player(),
       sizeOf(city, game),
       game.cityImprovements.getByCity(city).length,
