@@ -4,7 +4,7 @@ import {
   hasMovesLeft,
   isCurrentTile,
 } from '@civ-clone/core-unit/Rules/Action';
-import { ConstructBuilding, DiscoverAdvance } from '../../Actions';
+import { ConstructBuilding, DiscoverAdvance, LeadUnit } from '../../Actions';
 import {
   GreatArtist,
   GreatEngineer,
@@ -27,6 +27,7 @@ import { goldenAgeRules } from '@civ-clone/base-unit-action-great-person/goldenA
 import { greatPeopleTable } from '../../greatPeopleTable';
 import { hurryRules } from '@civ-clone/base-unit-action-great-person/hurry';
 import { joinRules } from '@civ-clone/base-unit-action-great-person/join';
+import { ledBy } from '../../lib/lead';
 import { knownBuilding } from '../../../buildings/buildingTable';
 import { networkOf } from '../../../network/lib/network';
 import { tradeMissionRules } from '@civ-clone/base-unit-action-great-person/trade';
@@ -104,11 +105,19 @@ export const getRules = (
 
   ...joinRules(game, {
     prefix,
-    // A General teaches, which is to come.
-    kinds: greatPeopleTable
-      .filter(({ settled }) => settled.experience === undefined)
-      .map(({ kind }) => kind),
+    kinds: greatPeopleTable.map(({ kind }) => kind),
   }),
+
+  new Action(
+    `${prefix}:unit/action/lead`,
+    isCurrentTile,
+    hasMovesLeft,
+    new Criterion((unit: Unit): boolean => ledBy(unit, game).length > 0),
+    new Effect(
+      (unit: Unit, to: Tile, from: Tile = unit.tile()): LeadUnit =>
+        new LeadUnit(from, to, unit, ledBy(unit, game), game)
+    )
+  ),
 
   new Action(
     `${prefix}:unit/action/discover`,

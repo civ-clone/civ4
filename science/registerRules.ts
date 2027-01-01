@@ -1,3 +1,5 @@
+import { costOf } from './lib/costOf';
+import { registerFreeAdvances } from '@civ-clone/base-science-free-advance/freeAdvanceRules';
 import { Game, defaultGame } from '@civ-clone/core-game';
 import action from './Rules/Player/action';
 import added from './Rules/Player/added';
@@ -16,6 +18,7 @@ export const register = (game: Game): void => {
   game.requirements.add(deriveRequirementsRules, ...requiresAdvances);
 
   game.classes.register(AdvanceProgress);
+  registerFreeAdvances(game, 'civ4-science', costOf);
   game.rules.register(
     ...action(game.playerResearch),
     ...added(game.advances, game.playerResearch, game.rules),
