@@ -42,7 +42,7 @@ const getRules = (game) => {
             .getNeighbours()
             .forEach((tile) => tiles.atLeast(tile, player, defines_1.defines.FREE_CITY_ADJACENT_CULTURE));
     }, settle = (city) => {
-        (0, redraw_1.redraw)(game);
+        (0, redraw_1.redraw)(game, { taken: city });
         (0, territory_1.tellOfTiles)(game, city);
         (0, putToWork_1.putToWork)(city, game);
         (0, sendHome_1.sendHome)(game);
@@ -52,7 +52,7 @@ const getRules = (game) => {
         new Created_1.default('civ4-culture:city/created/borders', new Priorities_1.High(), new Effect_1.default((city) => {
             game.extension(CityTemper_1.cityTempers).forCity(city);
             begin(city, city.player());
-            (0, redraw_1.redraw)(game, city);
+            (0, redraw_1.redraw)(game, { founded: city });
         })),
         new Destroyed_1.default('civ4-culture:city/destroyed/borders', new Effect_1.default((city) => {
             const others = game.extension(CultureInCity_1.cultureInCities), tempers = game.extension(CityTemper_1.cityTempers), temper = tempers.getByCity(city);
@@ -96,9 +96,11 @@ const getRules = (game) => {
             [city.tile(), ...city.tile().getNeighbours()].forEach((tile) => game.extension(CultureOnTile_1.cultureOnTiles).set(tile, loser, 0));
             begin(city, player);
             // Nor is anybody sorry to be back with those they're most like.
+            cityCulture_1.losing.set(city, loser);
             if ((0, cityCulture_1.mostCulturedIn)(city, game) === player) {
                 game.extension(CityTemper_1.cityTempers).forCity(city).setUnrest(0);
             }
+            cityCulture_1.losing.delete(city);
             settle(city);
             (0, sendHome_1.turnOut)(game.units
                 .getByTile(city.tile())

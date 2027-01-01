@@ -56,7 +56,7 @@ export const getRules = (
         );
     },
     settle = (city: City): void => {
-      redraw(game);
+      redraw(game, { taken: city });
       tellOfTiles(game, city);
       putToWork(city, game);
       sendHome(game);
@@ -70,7 +70,7 @@ export const getRules = (
       new Effect((city: City): void => {
         game.extension(cityTempers).forCity(city);
         begin(city, city.player());
-        redraw(game, city);
+        redraw(game, { founded: city });
       })
     ),
     new Destroyed(
@@ -157,9 +157,13 @@ export const getRules = (
         begin(city, player);
 
         // Nor is anybody sorry to be back with those they're most like.
+        losing.set(city, loser);
+
         if (mostCulturedIn(city, game) === player) {
           game.extension(cityTempers).forCity(city).setUnrest(0);
         }
+
+        losing.delete(city);
 
         settle(city);
         turnOut(

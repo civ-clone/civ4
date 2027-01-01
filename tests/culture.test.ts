@@ -1,3 +1,4 @@
+import { Citizen } from '../city/Specialists';
 import { CityWalls, Library, Monument } from '../buildings/Buildings';
 import { Culture, Food, Gold } from '../city/Yields';
 import { Game, defaultGame } from '@civ-clone/core-game';
@@ -432,6 +433,67 @@ describe('a city taken', (): void => {
     expect(working()).to.equal(before);
   });
 
+  it('should have a city work what comes to another of its player’s close by', async (): Promise<void> => {
+    const { at, feel, found, game, grow, player, place, rival, nextTurn } =
+        await play(),
+      city = found(player, 2, 3),
+      working = (): number => game.workedTiles.getByCity(city).length;
+
+    found(rival, 6, 3);
+    place(Warrior, player, 2, 3);
+    grow(city, 4);
+    feel(
+      rival,
+      50,
+      ...at(2, 3)
+        .getNeighbours()
+        .map((tile): [number, number] => [tile.x(), tile.y()])
+    );
+    game.extension(cultureStores).forCity(found(rival, 4, 3)).add(100);
+    nextTurn(player);
+    expect(working()).to.equal(1);
+
+    const other = found(player, 1, 5);
+
+    expect([
+      working() > 1,
+      heldBy(city)!.length,
+      holderOf(at(2, 5)) === player,
+      heldBy(other)!.includes(at(2, 5)),
+    ]).to.eql([true, 1, true, true]);
+  });
+
+  it('should leave everybody where they’ve been put as its borders grow', async (): Promise<void> => {
+    const { at, feel, found, game, gather, grow, player, place, nextTurn } =
+        await play(),
+      city = found(player, 2, 3),
+      working = (): string[] =>
+        game.workedTiles
+          .getByCity(city)
+          .map((each) => `${each.tile().x()},${each.tile().y()}`)
+          .sort();
+
+    place(Warrior, player, 2, 3);
+    grow(city, 4);
+    gather(city, 200);
+    nextTurn(player);
+
+    const [first] = game.workedTiles
+      .getByCity(city)
+      .filter((each) => each.tile() !== city.tile());
+
+    game.workedTiles.unregister(first);
+    game.specialists.register(new Citizen(city));
+
+    const before = working();
+
+    expect(holderOf(at(5, 3))).to.equal(null);
+    feel(player, 1, [5, 3]);
+    nextTurn(player);
+    expect(holderOf(at(5, 3)) === player).to.equal(true);
+    expect(working()).to.eql(before);
+  });
+
   it('should be taken from who it was, even if it was all they had', async (): Promise<void> => {
     const { build, found, game, gather, grow, player, rival } = await play(),
       city = found(rival, 4, 3);
@@ -462,6 +524,18 @@ describe('a city taken', (): void => {
     game.extension(cultureInCities).forPlayer(cities[0], player).setCulture(99);
     cities.forEach((city) => city.transfer(player));
     expect(cities.map((city) => unrestIn(city, game))).to.eql([0, 5]);
+  });
+
+  it('should still be most like whoever gives it away, even if it was all they had', async (): Promise<void> => {
+    const { found, game, gather, player, rival } = await play(),
+      city = found(rival, 2, 3);
+
+    gather(city, 1000);
+    game.extension(cultureInCities).forPlayer(city, player).setCulture(1);
+    game.extension(cityTempers).forCity(city).setUnrest(5);
+    [...game.units.getByPlayer(rival)].forEach((unit) => unit.destroy());
+    city.transfer(player);
+    expect(unrestIn(city, game)).to.equal(5);
   });
 
   it('should be rid of soldiers with nowhere to go', async (): Promise<void> => {

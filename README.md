@@ -36,6 +36,8 @@ first, then Warlords', then the original game's, as the game does.
 - Civics cost nothing, and everything's prices are those of a game at Normal speed. Who goes first when a player can't
   pay their units is our own guess at what each is for, as the original's table of that isn't here. A city set to
   choose for itself while it makes Wealth goes on with that until something else is queued.
+- A Citizen somebody has chosen to leave idle can't be told from one with nothing to do, so goes to work once their
+  city comes by land near enough to.
 - What a city's religions and a player's civics do for its culture, and for who it would sooner belong to, is to come.
   Nobody's held off land for a while after a city there is taken, a unit that's sent home and has nowhere to go stays
   where it is, and a bombardment doesn't wear down what a city's walls or culture do for it.
