@@ -1,6 +1,6 @@
 """Reads Civilization IV: Beyond the Sword's rules from a player's own copy: Beyond the Sword's file, or Warlords', or the original's."""
 import re,os,xml.etree.ElementTree as E
-SKIP=re.compile(r'Art|Button|Sound|Civilopedia|Strategy|Quote|^Help$|Mesh|Formation|Advisor|fVisib|Movie|UnitAI|AIWeight|AdvancedStart|GridX|GridY|Kmod|Hotkey|bAltDown|bShiftDown|bCtrl|iHotKey|Letter|fScale|fInterface|DefaultPlayerColor|Diplomacy|SymbolPaths|ColorType')
+SKIP=re.compile(r'Art|Button|Sound|Civilopedia|Strategy|Quote|^Help$|Mesh|Formation|Advisor|fVisib|Movie|NotUnitAI|UnitAIWeight|UnitAITypes|AIWeight|AdvancedStart|GridX|GridY|Kmod|Hotkey|bAltDown|bShiftDown|bCtrl|iHotKey|Letter|fScale|fInterface|DefaultPlayerColor|Diplomacy|SymbolPaths|ColorType')
 def load(g,rel):
     for d in ('Beyond the Sword/Assets','Warlords/Assets','Assets'):
         p=os.path.join(g,d,'XML',rel)

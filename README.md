@@ -3,8 +3,8 @@
 Civilization IV's rules for civ-clone: Beyond the Sword, version 3.19. So far it has the tables they are built from,
 the advances, the difficulty levels, the years, the world with its resources and improvements, units and their
 promotions, buildings and cities, their culture and borders, its civilizations and leaders, the civics they govern by,
-their religions, their great people and golden ages, how a game begins and who's met in it, and no game can be played
-with it yet.
+their religions, their great people and golden ages, how a game begins and who's met in it, the barbarians, how people
+tire of war, and no game can be played with it yet.
 
 `tables` has the numbers of the game's own rules files, made by `tools/make-tables.py` from a player's own copy:
 
@@ -32,11 +32,10 @@ first, then Warlords', then the original game's, as the game does.
 - War doesn't yet weigh on people, but for those who share a religion with who they fight.
 - Leaders differ in what they're good at, but not yet in how the computer plays them. Computer players do nothing yet
   with their great people.
-- What civics do for corporations, and for how soon people tire of war, is to come. Nobody's asked to take up a civic
-  or a religion by somebody else, and computer players don't yet take any up. Everything's prices are those of a game
-  at Normal speed. Who goes first when a player can't pay their units is our own guess at what each is for, as the
-  original's table of that isn't here. A city set to choose for itself while it makes Wealth goes on with that until
-  something else is queued.
+- What civics do for corporations is to come. Nobody's asked to take up a civic or a religion by somebody else, and
+  computer players don't yet take any up. Everything's prices are those of a game at Normal speed. Who goes first when
+  a player can't pay their units is our own guess at what each is for, as the original's table of that isn't here. A
+  city set to choose for itself while it makes Wealth goes on with that until something else is queued.
 - Nobody's held off land for a while after a city there is taken, a unit that's sent home and has nowhere to go stays
   where it is, and a bombardment doesn't wear down what a city's walls or culture do for it.
 - A Citizen somebody has chosen to leave idle can't be told from one with nothing to do, so goes to work once their
@@ -67,3 +66,5 @@ first, then Warlords', then the original game's, as the game does.
 - A village that somebody's borders reach stays there until a unit of theirs goes in. A unit on a hill or a mountain
   sees a tile further whatever is in the way, and woods and hills hide nothing.
 - A mine that's worked never turns up a resource nobody knew of.
+- Barbarians and beasts come, but until computer players do they stay where they came and their cities make nothing.
+  Where a barbarians' city goes is chosen by what's around it, as a start is, and its name is from a list of our own.

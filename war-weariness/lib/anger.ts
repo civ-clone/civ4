@@ -20,9 +20,7 @@ export const wearyOf = (player: Player, game: Game): number => {
   const wars = game
     .extension(warWeariness)
     .getByPlayer(player)
-    .filter(
-      (war) => war.points() > 0 && areEnemies(player, war.rival(), game)
-    );
+    .filter((war) => war.points() > 0 && areEnemies(player, war.rival(), game));
 
   if (wars.length === 0 || isBarbarian(player)) {
     return 0;

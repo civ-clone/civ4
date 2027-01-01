@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.startTileFor = exports.startingRange = void 0;
+exports.startTileFor = exports.startingRange = exports.siteWorth = void 0;
 const Yields_1 = require("../Yields");
 const Terrains_1 = require("../Terrains");
 const onTile_1 = require("./onTile");
@@ -56,6 +56,9 @@ const surveyOf = (world, { terrainFeatures }) => {
     surveys.set(world, survey);
     return survey;
 };
+/** How good a place for a city `tile` is by what's around it, before anything's been done to the land: nothing for poor ground. */
+const siteWorth = (tile, game) => { var _a; return (_a = surveyOf(tile.map(), game).sites.get(tile)) !== null && _a !== void 0 ? _a : 0; };
+exports.siteWorth = siteWorth;
 /** How far apart people should start, by how much land there is for each of `players` to have a world's share of cities on. */
 const startingRange = (world, players) => {
     const land = world.entries().filter((tile) => tile.isLand()).length, across = Math.max(Math.floor(world.width() / 2), Math.floor(world.height() / 2)), { targetNumCities } = (0, worldSize_1.nearestSize)(world.width() * world.height()), each = Math.floor(land / (targetNumCities * Math.max(1, players)));

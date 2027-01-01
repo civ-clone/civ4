@@ -1,3 +1,4 @@
+import './barbarians';
 import './buildings';
 import './city';
 import './civics';
@@ -21,4 +22,5 @@ import './trade-rate';
 import './treasury';
 import './unit';
 import './villages';
+import './war-weariness';
 import './world';
