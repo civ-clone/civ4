@@ -10,6 +10,7 @@ import actionRules, {
 } from '@civ-clone/base-unit-action-rules/lib/actionRules';
 import { alsoIf, unitOrders } from '@civ-clone/base-unit-orders';
 import { canDefend, canHurt } from '../../lib/battle';
+import { isCityTo } from '../../../improvements/lib/fort';
 import { isAnimal } from '../../lib/barbarians';
 import { isWild } from '../../lib/animals';
 import {
@@ -198,7 +199,14 @@ export const getRules = (game: Game): Action[] => {
     // In the order they're offered: a computer player takes the first, and a menu lists them so.
     [
       rows.landAircraft,
-      rows.move,
+      // Aircraft are put aboard a ship as they land, rather than left over it.
+      alsoIf(
+        rows.move,
+        new Criterion(
+          (unit: Unit, to: Tile): boolean =>
+            !(unit instanceof Air) || isCityTo(to, unit.player(), game)
+        )
+      ),
       // Onto the land of somebody we're at peace with: war, or turn back.
       rows.sneakMove,
       rows.abortMove,
@@ -219,7 +227,11 @@ export const getRules = (game: Game): Action[] => {
             game.pendingEffects
           ),
       },
-      rows.fortify,
+      // Nobody guards anything from aboard.
+      alsoIf(
+        rows.fortify,
+        new Criterion((unit: Unit): boolean => !game.transports.hasUnit(unit))
+      ),
       rows.sleep,
       rows.activate,
       rows.disband,

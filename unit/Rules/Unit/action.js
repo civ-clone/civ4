@@ -7,6 +7,7 @@ const Actions_1 = require("../../Actions");
 const actionRules_1 = require("@civ-clone/base-unit-action-rules/lib/actionRules");
 const base_unit_orders_1 = require("@civ-clone/base-unit-orders");
 const battle_1 = require("../../lib/battle");
+const fort_1 = require("../../../improvements/lib/fort");
 const barbarians_1 = require("../../lib/barbarians");
 const animals_1 = require("../../lib/animals");
 const territory_1 = require("../../lib/territory");
@@ -126,7 +127,8 @@ const getRules = (game) => {
     // In the order they're offered: a computer player takes the first, and a menu lists them so.
     [
         rows.landAircraft,
-        rows.move,
+        // Aircraft are put aboard a ship as they land, rather than left over it.
+        (0, base_unit_orders_1.alsoIf)(rows.move, new Criterion_1.default((unit, to) => !(unit instanceof Types_1.Air) || (0, fort_1.isCityTo)(to, unit.player(), game))),
         // Onto the land of somebody we're at peace with: war, or turn back.
         rows.sneakMove,
         rows.abortMove,
@@ -138,7 +140,8 @@ const getRules = (game) => {
             ...rows.pillage,
             effect: (unit, to, from = unit.tile()) => new Actions_1.Pillage(from, to, unit, game.rules, game.tileImprovements, game.turn, game.pendingEffects),
         },
-        rows.fortify,
+        // Nobody guards anything from aboard.
+        (0, base_unit_orders_1.alsoIf)(rows.fortify, new Criterion_1.default((unit) => !game.transports.hasUnit(unit))),
         rows.sleep,
         rows.activate,
         rows.disband,
