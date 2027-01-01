@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.adoptCivics = exports.resettle = exports.civicsToAdopt = exports.anarchyToAdopt = exports.beginAnarchy = exports.turnsHeldTo = exports.anarchyForCities = void 0;
+exports.adoptCivics = exports.resettle = exports.civicsToAdopt = exports.anarchyToAdopt = exports.endAnarchy = exports.beginAnarchy = exports.turnsHeldTo = exports.anarchyForCities = void 0;
+const goldenAge_1 = require("@civ-clone/base-golden-age/goldenAge");
 const civics_1 = require("./civics");
 const civics_2 = require("../../tables/civics");
 const PlayerCivics_1 = require("../PlayerCivics");
@@ -32,7 +33,8 @@ const anarchyForCities = (player, base, game) => {
     ...(0, traits_1.traitsOf)(player)
         .map(({ maxAnarchy }) => maxAnarchy !== null && maxAnarchy !== void 0 ? maxAnarchy : 0)
         .filter((turns) => turns >= 0));
-    if (longest === 0) {
+    // Nobody minds anything in a golden age.
+    if (longest === 0 || (0, goldenAge_1.inGoldenAge)(player, game)) {
         return 0;
     }
     const turns = Math.floor(((base +
@@ -60,6 +62,15 @@ const beginAnarchy = (player, turns, game) => {
     }
 };
 exports.beginAnarchy = beginAnarchy;
+/** Whatever Anarchy there is among `player`'s people is over. */
+const endAnarchy = (player, game) => {
+    var _a;
+    if ((_a = game.extension(PlayerCivics_1.playerCivics).getByPlayer(player)) === null || _a === void 0 ? void 0 : _a.endAnarchy()) {
+        (0, exports.resettle)(player, game);
+        game.engine.emit('player:anarchy-over', player);
+    }
+};
+exports.endAnarchy = endAnarchy;
 /** How many turns of Anarchy there'd be if `player` took up each of `keys`. */
 const anarchyToAdopt = (player, keys, game) => {
     const now = (0, civics_1.civicsOf)(player, game), changed = withChanges(player, keys, game).filter((civic) => !now.includes(civic));

@@ -1,7 +1,8 @@
+import { religionCalled } from '../../../religion/religionTable';
 import { Build, IBuildCriterion } from '@civ-clone/core-city-build/Rules/Build';
 import { KnownBuilding, buildingTable } from '../../buildingTable';
 import { buildingsIn, countOf, versionFor } from '../../lib/buildings';
-import { hasReligion } from '../../../religion/lib/religions';
+import { hasReligion, isHolyCity } from '../../../religion/lib/religions';
 import { isOnRiver } from '../../../world/lib/onTile';
 import City from '@civ-clone/core-city/City';
 import CityImprovement from '@civ-clone/core-city-improvement/CityImprovement';
@@ -129,6 +130,14 @@ export const getRules = (game: Game): ReturnType<typeof oneEachRules> => [
         ? [
             rule('religion', (city) =>
               hasReligion(city, entry.prereqReligion!, game)
+            ),
+          ]
+        : []),
+      // A shrine only stands where its religion began.
+      ...(entry.holyCity !== undefined
+        ? [
+            rule('holy-city', (city) =>
+              isHolyCity(city, religionCalled(entry.holyCity!), game)
             ),
           ]
         : []),

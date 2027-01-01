@@ -8,6 +8,7 @@ require("./civilizations");
 require("./culture");
 require("./difficulty");
 require("./game-year");
+require("./great-people");
 require("./happiness");
 require("./health");
 require("./improvements");

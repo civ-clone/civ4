@@ -35,6 +35,7 @@ import { register as registerCivilizations } from '../../civilizations/registerR
 import { register as registerCulture } from '../../culture/registerRules';
 import { register as registerCultureYield } from '@civ-clone/base-yield-culture/registerRules';
 import { register as registerYear } from '../../game-year/registerRules';
+import { register as registerGreatPeople } from '../../great-people/registerRules';
 import { register as registerHappiness } from '../../happiness/registerRules';
 import { register as registerProcesses } from '../../processes/registerRules';
 import { register as registerTrade } from '../../trade/registerRules';
@@ -59,6 +60,7 @@ export const withRules = (game: Game): Game => {
   registerCultureYield(game);
   registerCulture(game);
   registerYear(game);
+  registerGreatPeople(game);
   registerHappiness(game);
   registerHealth(game);
   registerImprovements(game);

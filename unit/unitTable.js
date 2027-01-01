@@ -16,7 +16,7 @@ const named = {
     TacticalNuke: 'TacticalNuclear',
     Worker: 'Workers',
 }, classOf = (key) => { var _a; return classes[(_a = named[key]) !== null && _a !== void 0 ? _a : key]; };
-/** Every unit there is a class for, in the order the game lists them. Executives and Great People have none yet. */
+/** Every unit there is a class for, in the order the game lists them. Executives have none yet. */
 exports.unitTable = units_1.units
     .filter(({ key }) => classOf(key) !== undefined)
     .map((entry) => ({ unit: classOf(entry.key), entry }));
