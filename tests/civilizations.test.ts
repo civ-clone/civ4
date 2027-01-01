@@ -1,7 +1,15 @@
 import '../index';
 import * as Civilizations from '../civilizations/Civilizations';
 import * as Leaders from '../civilizations/Leaders';
-import { Archer, Axeman, Settlers, Warrior, Workers } from '../unit/Units';
+import {
+  Archer,
+  Axeman,
+  Maceman,
+  Rifleman,
+  Settlers,
+  Warrior,
+  Workers,
+} from '../unit/Units';
 import { Deity } from '../difficulty/Difficulties';
 import {
   addCivilizations,
@@ -11,17 +19,21 @@ import {
 import { addLeaders, leaderTable } from '../civilizations/leaderTable';
 import City from '@civ-clone/core-city/City';
 import { Culture, Trade } from '../city/Yields';
+import CivilDisorder from '@civ-clone/core-city-happiness/Rules/CivilDisorder';
 import Civilization from '@civ-clone/core-civilization/Civilization';
 import Client from '@civ-clone/core-client/Client';
 import { Coast, Grassland } from '../world/Terrains';
+import Effect from '@civ-clone/core-rule/Effect';
 import { Game } from '@civ-clone/core-game';
 import { Granary, Monument } from '../buildings/Buildings';
-import { GreatLibrary } from '../buildings/Wonders';
+import { Colossus, GreatLibrary } from '../buildings/Wonders';
 import Leader from '@civ-clone/core-civilization/Leader';
 import LevelThreshold from '@civ-clone/base-unit-experience/Rules/LevelThreshold';
 import Player from '@civ-clone/core-player/Player';
 import Spawn from '@civ-clone/core-player/Rules/Spawn';
 import Unit from '@civ-clone/core-unit/Unit';
+import Upgraded from '@civ-clone/base-unit-upgrade/lib/Rules/Upgraded';
+import Yield from '@civ-clone/core-yield/Yield';
 import { expect } from 'chai';
 import { healthOf } from '../health/lib/health';
 import { leaders } from '../tables/leaders';
@@ -30,6 +42,7 @@ import { percentOf, productionModifiers } from '../city/lib/modifiers';
 import { play as playOn } from './lib/play';
 import { promotionEntriesOf } from '../promotions/promotionTable';
 import { register } from '../civilizations/registerRules';
+import { reduceYield } from '@civ-clone/core-yield/lib/reduceYields';
 import { traits } from '../tables/traits';
 
 /** A game whose first player is led by somebody with only `names`. */
@@ -87,7 +100,7 @@ describe('civilizations', (): void => {
     );
   });
 
-  it('should be there to choose from, with names for their cities', (): void => {
+  it('should be there to choose from', (): void => {
     const game = new Game();
 
     register(game);
@@ -104,9 +117,10 @@ describe('civilizations', (): void => {
           .map(({ constructor }) => constructor.name)
           .sort();
 
+    // A person has nothing more, however hard the game.
+    game.difficulty.set(Deity);
     game.rules.process(Spawn, player, at(1, 1));
     expect(known(player)).to.eql(['Fishing', 'Mining']);
-    game.difficulty.set(Deity);
     game.rules.process(Spawn, rival, at(5, 5));
     expect(known(rival)).to.eql([
       'Agriculture',
@@ -158,22 +172,24 @@ describe('leaders', (): void => {
         'Financial'
       ),
       city = found(player, 2, 2),
+      made = (yields: Yield[]): number => reduceYield(yields, Trade),
       [poor, rich] = [at(3, 3), at(7, 3)].map((tile) =>
-        tile
-          .yields(player)
-          .filter((each) => each instanceof Trade)
-          .reduce((total, each) => total + each.value(), 0)
+        made(tile.yields(player))
       );
 
     expect([poor, rich]).to.eql([0, 3]);
-    expect(makes(city, Culture)).to.be.at.least(2);
+    expect(makes(city, Culture)).to.equal(2);
+    // Once for the land, with what a city there adds to it and without.
+    expect(made(city.tileYields(at(7, 3)))).to.equal(3);
+    new (Colossus as any)(city, game.rules);
+    expect(made(city.tileYields(at(7, 3)))).to.equal(4);
+
+    game.rules.register(
+      new CivilDisorder('test:disorder', new Effect((): boolean => true))
+    );
+    expect(makes(city, Culture)).to.equal(0);
     // And nobody else does.
-    expect(
-      at(7, 3)
-        .yields(null)
-        .filter((each) => each instanceof Trade)
-        .reduce((total, each) => total + each.value(), 0)
-    ).to.equal(2);
+    expect(made(at(7, 3).yields(null))).to.equal(2);
     expect(game.cities.length).to.equal(1);
   });
 
@@ -190,6 +206,36 @@ describe('leaders', (): void => {
     ]);
     expect(knows(place(Workers, player, 2, 2))).to.eql([]);
     expect(knows(place(Axeman, rival, 3, 3))).to.eql([]);
+  });
+
+  it('should have nothing more to teach those who upgrade', async (): Promise<void> => {
+    const { game, knows, place, player } = await play(
+        'Protective',
+        'Aggressive'
+      ),
+      unit = place(Rifleman, player, 2, 2);
+
+    game.unitImprovements.unregister(...game.unitImprovements.getByUnit(unit));
+    expect(knows(unit)).to.eql([]);
+    game.rules.process(Upgraded, unit, Maceman);
+    expect(knows(unit)).to.eql([]);
+  });
+
+  it('should be as good at it as the original’s', (): void => {
+    const traitsFor = (leader: unknown): string[] =>
+      leaderTable
+        .find((known) => known.leader === leader)!
+        .traits.slice()
+        .sort();
+
+    expect(traitsFor(Leaders.MahatmaGandhi)).to.eql([
+      'Philosophical',
+      'Spiritual',
+    ]);
+    expect(traitsFor(Leaders.WinstonChurchill)).to.eql([
+      'Charismatic',
+      'Protective',
+    ]);
   });
 
   it('should have units that learn sooner under a Charismatic one', async (): Promise<void> => {

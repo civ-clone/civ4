@@ -9,12 +9,12 @@ const CanUpgradeHere_1 = require("@civ-clone/base-unit-action-upgrade/Rules/CanU
 const Criterion_1 = require("@civ-clone/core-rule/Criterion");
 const Effect_1 = require("@civ-clone/core-rule/Effect");
 const Naval_1 = require("@civ-clone/base-unit-type-naval/Naval");
+const unitTable_2 = require("../../unitTable");
 const UpgradeCost_1 = require("@civ-clone/base-unit-action-upgrade/Rules/UpgradeCost");
 const UpgradeTarget_1 = require("@civ-clone/base-unit-upgrade/lib/Rules/UpgradeTarget");
 const Upgraded_1 = require("@civ-clone/base-unit-upgrade/lib/Rules/Upgraded");
 const apart_1 = require("../../../world/lib/apart");
 const computersPay_1 = require("../../../difficulty/computersPay");
-const created_1 = require("../../../promotions/Rules/created");
 const defines_1 = require("../../../tables/defines");
 const TileOwner_1 = require("@civ-clone/core-territory/TileOwner");
 const isBarbarian_1 = require("@civ-clone/base-civilization-barbarian/isBarbarian");
@@ -89,10 +89,12 @@ const getRules = (game) => {
         })),
         new CanUpgradeHere_1.default('civ4-unit:unit/can-upgrade-here', new Effect_1.default((unit, tile) => (0, TileOwner_1.holderOf)(tile) === unit.player())),
         new Upgraded_1.default('civ4-unit:unit/upgraded/free-promotions', new Effect_1.default((unit) => {
+            var _a, _b;
             const has = (0, promotions_1.promotionsOf)(unit, {
                 unitImprovementRegistry: game.unitImprovements,
             }).map(({ constructor }) => constructor);
-            (0, created_1.freePromotionsOf)(unit)
+            // Its new kind's own, and not what its leader teaches whoever's trained.
+            Object.keys((_b = (_a = (0, unitTable_2.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.freePromotions) !== null && _b !== void 0 ? _b : {})
                 .map(promotionTable_1.promotionOf)
                 .filter((promotion) => !has.includes(promotion))
                 .forEach((promotion) => (0, promotions_1.grantPromotion)(unit, promotion, 'event', {

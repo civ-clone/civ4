@@ -23,13 +23,13 @@ import Naval from '@civ-clone/base-unit-type-naval/Naval';
 import Tile from '@civ-clone/core-world/Tile';
 import { Action } from '@civ-clone/core-unit/Rules/Action';
 import Unit from '@civ-clone/core-unit/Unit';
+import { unitEntry } from '../../unitTable';
 import { UpgradeCause } from '@civ-clone/base-unit-upgrade/lib/UpgradeCause';
 import UpgradeCost from '@civ-clone/base-unit-action-upgrade/Rules/UpgradeCost';
 import UpgradeTarget from '@civ-clone/base-unit-upgrade/lib/Rules/UpgradeTarget';
 import Upgraded from '@civ-clone/base-unit-upgrade/lib/Rules/Upgraded';
 import { apart } from '../../../world/lib/apart';
 import { computersPay } from '../../../difficulty/computersPay';
-import { freePromotionsOf } from '../../../promotions/Rules/created';
 import { defines } from '../../../tables/defines';
 import { holderOf } from '@civ-clone/core-territory/TileOwner';
 import { isBarbarian } from '@civ-clone/base-civilization-barbarian/isBarbarian';
@@ -179,7 +179,8 @@ export const getRules = (
           unitImprovementRegistry: game.unitImprovements,
         }).map(({ constructor }) => constructor);
 
-        freePromotionsOf(unit)
+        // Its new kind's own, and not what its leader teaches whoever's trained.
+        Object.keys(unitEntry(unit)?.freePromotions ?? {})
           .map(promotionOf)
           .filter((promotion) => !has.includes(promotion))
           .forEach((promotion) =>
