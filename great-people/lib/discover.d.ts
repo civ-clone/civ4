@@ -1,10 +1,9 @@
+import { CostContext } from '../../science/lib/cost';
 import Advance from '@civ-clone/core-science/Advance';
 import { Game } from '@civ-clone/core-game';
 import Unit from '@civ-clone/core-unit/Unit';
-type DiscoverGame = Pick<
-  Game,
-  'cities' | 'cityGrowth' | 'extension' | 'playerResearch' | 'rules'
->;
+type DiscoverGame = CostContext &
+  Pick<Game, 'cities' | 'cityGrowth' | 'extension'>;
 /** The advance that's most in `unit`'s line, of those its player could turn to next: nothing, if none is at all. */
 export declare const advanceFor: (
   unit: Unit,
@@ -16,9 +15,10 @@ export declare const discovered: (
   advance: typeof Advance,
   game: DiscoverGame
 ) => number;
-/** `unit` finds out what it can, and is used up by it. */
+/** `unit` finds out what it can of `advance`, and is used up by it: nothing, if that's no longer what it would. */
 export declare const discover: (
   unit: Unit,
+  advance: typeof Advance,
   game: DiscoverGame & Pick<Game, 'engine'>
 ) => boolean;
 export {};

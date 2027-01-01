@@ -39,7 +39,8 @@ const getRules = (game) => [
         game.extension(CityTemper_1.cityTempers).forCity(city).setUnrest(0);
         for (let turn = 0; turn < turns; turn++) {
             store.add(rate);
-            (0, borders_1.spreadCulture)(city, rate, game);
+            // The land has only what it has of every turn, and none of what the city makes.
+            (0, borders_1.spreadCulture)(city, 0, game);
         }
         (0, redraw_1.redraw)(game);
         (0, sendHome_1.sendHome)(game);

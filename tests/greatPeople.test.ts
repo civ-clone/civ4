@@ -49,6 +49,7 @@ import { Warrior } from '../unit/Units';
 import { addLeaders } from '../civilizations/leaderTable';
 import { anarchyFor } from '../civics/lib/civics';
 import { cityTempers } from '../culture/CityTemper';
+import { cultureOnTiles } from '../culture/CultureOnTile';
 import { cultureOf } from '../culture/lib/cityCulture';
 import { expect } from 'chai';
 import { foundReligion } from '../religion/lib/found';
@@ -57,8 +58,12 @@ import {
   greatPeopleTable,
   pointsTable,
 } from '../great-people/greatPeopleTable';
+import { greatPeopleBorn } from '@civ-clone/core-great-person/GreatPeopleBorn';
 import { hydrate } from '@civ-clone/core-save-game/hydrate';
-import { joinedTo } from '@civ-clone/core-great-person/greatPeople';
+import {
+  joinedTo,
+  thresholdOf,
+} from '@civ-clone/core-great-person/greatPeople';
 import { leftOf } from '../science/lib/progress';
 import { play as playOn, withRules } from './lib/play';
 import { registerClasses } from '@civ-clone/core-save-game/registerClasses';
@@ -192,6 +197,20 @@ describe('great people', (): void => {
     expect(born()).lengthOf(2);
   });
 
+  it('should each be dearer than the last by more, every ten of them', async (): Promise<void> => {
+    const { game, player } = await play(),
+      born = game.extension(greatPeopleBorn).forPlayer(player),
+      price = (count: number): number => {
+        while (born.count() < count) {
+          born.add('GreatSpy');
+        }
+
+        return thresholdOf(player, GreatSpy, game);
+      };
+
+    expect([0, 9, 10, 20].map(price)).to.eql([100, 1000, 1200, 3300]);
+  });
+
   it('should be counted on by nobody to fight', async (): Promise<void> => {
     const { place, player } = await play(),
       artist = place(GreatArtist as any, player, 3, 3);
@@ -244,10 +263,11 @@ describe('what great people do', (): void => {
 
     expect(advance.name).to.equal('Physics');
     orders(unit).DiscoverAdvance.perform();
-    // 1500, and three for each of five people.
-    expect(before - leftOf(player, advance, game)).to.equal(1515);
+    // 1500, and three for each of five people, of 4000: a sixth is off both, for a way to it that they know.
+    expect(before).to.equal(3334);
+    expect(before - leftOf(player, advance, game)).to.equal(1262);
     research.research(advance);
-    expect(research.progress().value()).to.equal(1515);
+    expect(research.progress().value()).to.equal(1262);
   });
 
   it('should hurry a building, but nobody’s training', async (): Promise<void> => {
@@ -289,6 +309,41 @@ describe('what great people do', (): void => {
     );
   });
 
+  it('should trade in the city itself as well', async (): Promise<void> => {
+    const { game, orders, place, player, rival, town } = await play();
+
+    town(player, 1, 1);
+    town(rival, 5, 3);
+    game.interactions.register(new Peace(player, rival, game.rules));
+    expect(
+      orders(place(GreatMerchant as any, player, 5, 3)).TradeMission !==
+        undefined
+    ).to.equal(true);
+  });
+
+  it('should not be spent on what’s done by next turn without them, nor find out something else', async (): Promise<void> => {
+    const { game, learn, orders, place, player, research, town } = await play(),
+      city = town(player, 1, 1, 3),
+      build = game.cityBuilds.getByCity(city),
+      engineer = place(GreatEngineer as any, player, 1, 1),
+      scientist = place(GreatScientist as any, player, 3, 3);
+
+    learn(player, 'Masonry');
+    build.build(Pyramids as any);
+    build.add(new Production(build.cost().value() - 1));
+    expect(orders(engineer).HurryBuild === undefined).to.equal(true);
+
+    const { DiscoverAdvance } = orders(scientist),
+      known = research.complete().length;
+
+    research.addAdvance(DiscoverAdvance.advance());
+    DiscoverAdvance.perform();
+    expect([scientist.destroyed(), research.complete().length]).to.eql([
+      false,
+      known + 1,
+    ]);
+  });
+
   it('should make a great work, which is felt for miles', async (): Promise<void> => {
     const { at, game, orders, place, player, town } = await play(),
       city = town(player, 1, 1),
@@ -300,6 +355,12 @@ describe('what great people do', (): void => {
     expect(cultureOf(city, game) - before).to.equal(4000);
     expect(game.extension(cityTempers).forCity(city).unrest()).to.equal(0);
     expect(holderOf(at(4, 2)) === player).to.equal(true);
+    // The land about it has twenty turns of it, but none of what the city has.
+    expect(
+      [1, 2, 3].map((x) =>
+        game.extension(cultureOnTiles).valueOf(at(x, 1), player)
+      )
+    ).to.eql([1182, 1181, 780]);
   });
 
   it('should settle, and be worth more than any specialist', async (): Promise<void> => {

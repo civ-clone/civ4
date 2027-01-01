@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.artists = exports.getRules = void 0;
+const reduceYields_1 = require("@civ-clone/core-yield/lib/reduceYields");
 const Action_1 = require("@civ-clone/core-unit/Rules/Action");
 const Actions_1 = require("../../Actions");
 const Kinds_1 = require("@civ-clone/core-great-person/Kinds");
@@ -34,13 +35,21 @@ const getRules = (game) => [
     }),
     new GreatPersonHurry_1.default(`${prefix}:great-person/hurry`, new Effect_1.default((unit, city) => {
         var _a, _b;
-        const item = (_a = game.cityBuilds.getByCity(city).building()) === null || _a === void 0 ? void 0 : _a.item(), { baseHurry = 0, hurryMultiplier = 0 } = (_b = (0, unitTable_1.unitEntry)(unit)) !== null && _b !== void 0 ? _b : {};
-        return item === undefined || (0, buildingTable_1.knownBuilding)(item) === null
+        const build = game.cityBuilds.getByCity(city), item = (_a = build.building()) === null || _a === void 0 ? void 0 : _a.item(), { baseHurry = 0, hurryMultiplier = 0 } = (_b = (0, unitTable_1.unitEntry)(unit)) !== null && _b !== void 0 ? _b : {};
+        // Nor is anything that's done by next turn as it is.
+        return item === undefined ||
+            (0, buildingTable_1.knownBuilding)(item) === null ||
+            build.remaining() <= (0, reduceYields_1.reduceYield)(city.yields(), Yields_2.Production)
             ? 0
             : baseHurry + hurryMultiplier * game.cityGrowth.getByCity(city).size();
     })),
     // The more that city would make of trade with where they're from.
-    ...(0, trade_1.tradeMissionRules)(game, { prefix, kinds: [Kinds_1.GreatMerchant], gold: Yields_1.Gold }),
+    ...(0, trade_1.tradeMissionRules)(game, {
+        prefix,
+        kinds: [Kinds_1.GreatMerchant],
+        gold: Yields_1.Gold,
+        within: true,
+    }),
     new GreatPersonTradeMission_1.default(`${prefix}:great-person/trade-mission`, new Effect_1.default((unit, city) => {
         var _a;
         const capital = (0, network_1.networkOf)(game).capitalOf(unit.player()), { baseTrade = 0, tradeMultiplier = 0 } = (_a = (0, unitTable_1.unitEntry)(unit)) !== null && _a !== void 0 ? _a : {};

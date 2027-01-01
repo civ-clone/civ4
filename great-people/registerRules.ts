@@ -1,7 +1,11 @@
 import { Game, defaultGame } from '@civ-clone/core-game';
 import action, { artists } from './Rules/Unit/action';
 import cityYield from './Rules/City/yield';
-import { civ4Style } from '@civ-clone/core-great-person/styles';
+import {
+  civ4Kind,
+  civ4Pool,
+  civ4Threshold,
+} from '@civ-clone/core-great-person/styles';
 import done from './Rules/Unit/done';
 import goldenAge from './Rules/Player/goldenAge';
 import { greatPeopleTable } from './greatPeopleTable';
@@ -23,7 +27,9 @@ export const register = (game: Game): void => {
   registerGoldenAges(game, { prefix });
 
   game.rules.register(
-    ...civ4Style(game, { prefix }),
+    ...civ4Threshold(game, { prefix }, { every: 10 }),
+    ...civ4Pool({ prefix }),
+    ...civ4Kind(game, { prefix }),
     ...action(game),
     ...cityYield(game),
     ...joinedYieldRules(game, { prefix }),

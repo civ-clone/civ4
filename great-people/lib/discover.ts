@@ -1,3 +1,4 @@
+import { CostContext, listPrice, researchCost } from '../../science/lib/cost';
 import Advance from '@civ-clone/core-science/Advance';
 import { Game } from '@civ-clone/core-game';
 import Player from '@civ-clone/core-player/Player';
@@ -6,10 +7,8 @@ import { findOut, leftOf } from '../../science/lib/progress';
 import { knownAdvance } from '../../science/advanceTable';
 import { unitEntry } from '../../unit/unitTable';
 
-type DiscoverGame = Pick<
-  Game,
-  'cities' | 'cityGrowth' | 'extension' | 'playerResearch' | 'rules'
->;
+type DiscoverGame = CostContext &
+  Pick<Game, 'cities' | 'cityGrowth' | 'extension'>;
 
 /** The advance that's most in `unit`'s line, of those its player could turn to next: nothing, if none is at all. */
 export const advanceFor = (
@@ -54,23 +53,33 @@ export const discovered = (
   advance: typeof Advance,
   game: DiscoverGame
 ): number => {
-  const { baseDiscover = 0, discoverMultiplier = 0 } = unitEntry(unit) ?? {};
+  const player = unit.player(),
+    { baseDiscover = 0, discoverMultiplier = 0 } = unitEntry(unit) ?? {},
+    research = game.playerResearch.getByPlayer(player);
 
+  // What others know of it, or what leads to it, is off the price here, so it's off what they find as well.
   return Math.min(
-    leftOf(unit.player(), advance, game),
-    baseDiscover + discoverMultiplier * peopleOf(unit.player(), game)
+    leftOf(player, advance, game),
+    Math.floor(
+      ((baseDiscover + discoverMultiplier * peopleOf(player, game)) *
+        researchCost(advance, research, game)) /
+        listPrice(advance, player, game)
+    )
   );
 };
 
-/** `unit` finds out what it can, and is used up by it. */
+/** `unit` finds out what it can of `advance`, and is used up by it: nothing, if that's no longer what it would. */
 export const discover = (
   unit: Unit,
+  advance: typeof Advance,
   game: DiscoverGame & Pick<Game, 'engine'>
 ): boolean => {
-  const advance = unit.destroyed() ? null : advanceFor(unit, game),
-    amount = advance === null ? 0 : discovered(unit, advance, game);
+  const amount =
+    unit.destroyed() || advanceFor(unit, game) !== advance
+      ? 0
+      : discovered(unit, advance, game);
 
-  if (advance === null || amount <= 0) {
+  if (amount <= 0) {
     return false;
   }
 

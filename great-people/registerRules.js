@@ -22,7 +22,7 @@ const register = (game) => {
     });
     (0, greatWork_1.registerGreatWorks)(game, { prefix, kinds: action_1.artists });
     (0, goldenAge_2.registerGoldenAges)(game, { prefix });
-    game.rules.register(...(0, styles_1.civ4Style)(game, { prefix }), ...(0, action_1.default)(game), ...(0, yield_1.default)(game), ...(0, join_1.joinedYieldRules)(game, { prefix }), ...(0, done_1.default)(game), ...(0, goldenAge_1.default)(game), 
+    game.rules.register(...(0, styles_1.civ4Threshold)(game, { prefix }, { every: 10 }), ...(0, styles_1.civ4Pool)({ prefix }), ...(0, styles_1.civ4Kind)(game, { prefix }), ...(0, action_1.default)(game), ...(0, yield_1.default)(game), ...(0, join_1.joinedYieldRules)(game, { prefix }), ...(0, done_1.default)(game), ...(0, goldenAge_1.default)(game), 
     // It's added to with everything else that hurries them (`greatPeoplePercent`), and not on top of it.
     new GoldenAgePointsFactor_1.default(`${prefix}:golden-age/points-factor`, new Effect_1.default(() => 1)));
 };

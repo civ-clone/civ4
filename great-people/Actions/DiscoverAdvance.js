@@ -24,7 +24,7 @@ class DiscoverAdvance extends Action_1.default {
         return new DiscoverAdvance(this.from(), this.to(), unit, this._advance, this._amount, this._game);
     }
     perform() {
-        (0, discover_1.discover)(this.unit(), this._game);
+        (0, discover_1.discover)(this.unit(), this._advance, this._game);
     }
 }
 exports.DiscoverAdvance = DiscoverAdvance;

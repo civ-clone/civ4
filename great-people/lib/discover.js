@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.discover = exports.discovered = exports.advanceFor = void 0;
+const cost_1 = require("../../science/lib/cost");
 const progress_1 = require("../../science/lib/progress");
 const advanceTable_1 = require("../../science/advanceTable");
 const unitTable_1 = require("../../unit/unitTable");
@@ -30,14 +31,19 @@ const peopleOf = (player, { cities, cityGrowth }) => cities
 /** How much of `advance` `unit` would find out: the more, the more people its player has, but no more than there is to. */
 const discovered = (unit, advance, game) => {
     var _a;
-    const { baseDiscover = 0, discoverMultiplier = 0 } = (_a = (0, unitTable_1.unitEntry)(unit)) !== null && _a !== void 0 ? _a : {};
-    return Math.min((0, progress_1.leftOf)(unit.player(), advance, game), baseDiscover + discoverMultiplier * peopleOf(unit.player(), game));
+    const player = unit.player(), { baseDiscover = 0, discoverMultiplier = 0 } = (_a = (0, unitTable_1.unitEntry)(unit)) !== null && _a !== void 0 ? _a : {}, research = game.playerResearch.getByPlayer(player);
+    // What others know of it, or what leads to it, is off the price here, so it's off what they find as well.
+    return Math.min((0, progress_1.leftOf)(player, advance, game), Math.floor(((baseDiscover + discoverMultiplier * peopleOf(player, game)) *
+        (0, cost_1.researchCost)(advance, research, game)) /
+        (0, cost_1.listPrice)(advance, player, game)));
 };
 exports.discovered = discovered;
-/** `unit` finds out what it can, and is used up by it. */
-const discover = (unit, game) => {
-    const advance = unit.destroyed() ? null : (0, exports.advanceFor)(unit, game), amount = advance === null ? 0 : (0, exports.discovered)(unit, advance, game);
-    if (advance === null || amount <= 0) {
+/** `unit` finds out what it can of `advance`, and is used up by it: nothing, if that's no longer what it would. */
+const discover = (unit, advance, game) => {
+    const amount = unit.destroyed() || (0, exports.advanceFor)(unit, game) !== advance
+        ? 0
+        : (0, exports.discovered)(unit, advance, game);
+    if (amount <= 0) {
         return false;
     }
     const player = unit.player();

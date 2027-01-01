@@ -1,3 +1,4 @@
+import { reduceYield } from '@civ-clone/core-yield/lib/reduceYields';
 import {
   Action,
   hasMovesLeft,
@@ -58,17 +59,26 @@ export const getRules = (
   new GreatPersonHurry(
     `${prefix}:great-person/hurry`,
     new Effect((unit: Unit, city: City): number => {
-      const item = game.cityBuilds.getByCity(city).building()?.item(),
+      const build = game.cityBuilds.getByCity(city),
+        item = build.building()?.item(),
         { baseHurry = 0, hurryMultiplier = 0 } = unitEntry(unit) ?? {};
 
-      return item === undefined || knownBuilding(item as never) === null
+      // Nor is anything that's done by next turn as it is.
+      return item === undefined ||
+        knownBuilding(item as never) === null ||
+        build.remaining() <= reduceYield(city.yields(), Production)
         ? 0
         : baseHurry + hurryMultiplier * game.cityGrowth.getByCity(city).size();
     })
   ),
 
   // The more that city would make of trade with where they're from.
-  ...tradeMissionRules(game, { prefix, kinds: [GreatMerchant], gold: Gold }),
+  ...tradeMissionRules(game, {
+    prefix,
+    kinds: [GreatMerchant],
+    gold: Gold,
+    within: true,
+  }),
   new GreatPersonTradeMission(
     `${prefix}:great-person/trade-mission`,
     new Effect((unit: Unit, city: City): number => {

@@ -66,7 +66,8 @@ export const getRules = (
 
       for (let turn = 0; turn < turns; turn++) {
         store.add(rate);
-        spreadCulture(city, rate, game);
+        // The land has only what it has of every turn, and none of what the city makes.
+        spreadCulture(city, 0, game);
       }
 
       redraw(game);

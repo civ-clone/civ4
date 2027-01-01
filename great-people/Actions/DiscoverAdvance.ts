@@ -52,7 +52,7 @@ export class DiscoverAdvance extends Action {
   }
 
   perform(): void {
-    discover(this.unit(), this._game);
+    discover(this.unit(), this._advance, this._game);
   }
 }
 

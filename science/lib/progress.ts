@@ -34,6 +34,10 @@ export const findOut = (
   const research = game.playerResearch.getByPlayer(player);
 
   if (research.researching() === advance) {
+    // Its price may have come down since their turn began.
+    research
+      .cost()
+      .set((game.rules.process(Cost, advance, research) as number[])[0]);
     research.add(new Research(amount, source));
 
     return;

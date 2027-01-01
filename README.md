@@ -30,7 +30,8 @@ first, then Warlords', then the original game's, as the game does.
   blockade it, and nobody trades a resource away. Coal and Oil no city is joined to don't do for a Railroad beside
   them.
 - War doesn't yet weigh on people, but for those who share a religion with who they fight.
-- Leaders differ in what they're good at, but not yet in how the computer plays them.
+- Leaders differ in what they're good at, but not yet in how the computer plays them. Computer players do nothing yet
+  with their great people.
 - What civics do for cottages, corporations, and for how soon people tire of war, is to come, and so is the specialist
   that Mercantilism brings. Nobody's asked to take up a civic or a religion by somebody else, and computer players
   don't yet take any up. Everything's prices are those of a game at Normal speed. Who goes first when a player can't
@@ -53,6 +54,9 @@ first, then Warlords', then the original game's, as the game does.
 - No Great General comes of fighting, nobody has a great person or an advance for being first to learn something, and a
   corporation isn't founded.
 - What a city has gathered beyond what a great person took stays as it was shared between the kinds, where in the
-  original each kind's share begins again from nothing. Whatever's found out of an advance stays with it, but what's
-  over of one goes into the next as it is, whatever helps with that one.
-- What a golden age adds begins with the turn after the one it's begun in.
+  original each kind's share begins again from nothing. Which kind is born goes by the points as they're gathered, so
+  one of a golden age counts for two. Whatever's found out of an advance stays with it, but what's over of one goes
+  into the next as it is, whatever helps with that one.
+- What a golden age adds begins with the turn after the one it's begun in, so it's a turn longer without Anarchy than
+  the original's. The Taj Mahal adds as many turns to one that's on as it would begin with, where the original adds one
+  more.
