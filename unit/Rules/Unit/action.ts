@@ -158,7 +158,10 @@ export const getRules = (game: Game): Action[] => {
   const visitCriteria = [
     isNeighbouringTile,
     hasMovesLeft,
-    new Criterion((unit: Unit, to: Tile): boolean => mayVisit(unit, to, game)),
+    new Criterion(
+      (unit: Unit, to: Tile, from: Tile = unit.tile()): boolean =>
+        mayVisit(unit, to, game) && canEnter(unit, to, from, game.rules)
+    ),
   ];
 
   const jobRows = workerJobs.map(

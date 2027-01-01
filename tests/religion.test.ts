@@ -42,6 +42,8 @@ import SpreadReligion from '@civ-clone/core-religion/SpreadReligion';
 import { TileOwner } from '@civ-clone/core-territory/TileOwner';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
 import { Peace, War } from '@civ-clone/library-diplomacy/Declarations';
+import { Aztec } from '../civilizations/Civilizations';
+import PlayerResearch from '@civ-clone/core-science/PlayerResearch';
 import { Agreement, agreements } from '@civ-clone/core-agreement/Agreement';
 import { Disembark, Move } from '@civ-clone/library-unit/Actions';
 import { RightOfPassageTerm } from '@civ-clone/base-deal-term-right-of-passage/RightOfPassageTerm';
@@ -362,6 +364,35 @@ describe('spreading a religion', (): void => {
     expect(caught.destroyed() || caught.tile() !== theirs.tile()).to.equal(
       true
     );
+  });
+
+  it('should put a guest out of a city that’s razed, who’d be in everybody’s way', async (): Promise<void> => {
+    const { at, game, place, player, rival, town } = await play(),
+      third = new Player(game.rules);
+
+    third.setCivilization(new Aztec());
+    game.players.register(third);
+    game.playerResearch.register(
+      new PlayerResearch(third, game.advances, game.rules)
+    );
+    town(player, 1, 1);
+
+    const theirs = town(rival, 5, 3),
+      guest = place(BuddhistMissionary, player, 5, 3),
+      soldier = place(Warrior, third, 4, 3);
+
+    [rival, third].forEach((other) =>
+      game.interactions.register(new Peace(player, other, game.rules))
+    );
+    soldier
+      .actions(at(5, 3), soldier.tile())
+      .find((action: any) => /^CaptureCity$/.test(action.sourceClass().name))!
+      .perform();
+    expect([
+      theirs.destroyed(),
+      soldier.tile() === at(5, 3),
+      guest.destroyed() || guest.tile() !== at(5, 3),
+    ]).to.eql([true, true, true]);
   });
 
   it('should take them ashore into an opened city from a ship', async (): Promise<void> => {

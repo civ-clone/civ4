@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.mayVisit = exports.isGuest = void 0;
+exports.mayVisit = exports.isWelcome = exports.isGuest = void 0;
 const Types_1 = require("../Types");
 const enemies_1 = require("../../diplomacy/lib/enemies");
 const territory_1 = require("./territory");
@@ -19,6 +19,9 @@ const isGuest = (unit, { cities }) => {
     return city !== null && city.player() !== unit.player() && isPeaceable(unit);
 };
 exports.isGuest = isGuest;
+/** Whether whoever has the city `unit` is a guest in has opened their borders to it, at peace. */
+const isWelcome = (unit, game) => (0, exports.mayVisit)(unit, unit.tile(), game);
+exports.isWelcome = isWelcome;
 /** Whether `unit` may go into the city on `to`, which is somebody else's: one they've opened their borders to, at peace. */
 const mayVisit = (unit, to, game) => {
     const city = game.cities.getByTile(to);

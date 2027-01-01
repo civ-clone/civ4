@@ -23,6 +23,12 @@ export const isGuest = (
   return city !== null && city.player() !== unit.player() && isPeaceable(unit);
 };
 
+/** Whether whoever has the city `unit` is a guest in has opened their borders to it, at peace. */
+export const isWelcome = (
+  unit: Unit,
+  game: Pick<Game, 'cities' | 'interactions' | 'rules'>
+): boolean => mayVisit(unit, unit.tile(), game);
+
 /** Whether `unit` may go into the city on `to`, which is somebody else's: one they've opened their borders to, at peace. */
 export const mayVisit = (
   unit: Unit,

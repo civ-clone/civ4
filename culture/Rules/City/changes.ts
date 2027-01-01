@@ -87,6 +87,16 @@ export const getRules = (
         }
 
         redraw(game);
+
+        // Somebody's guest can't stay beside those who razed it: nobody could get at either for the other.
+        const there = game.units
+            .getByTile(city.tile())
+            .filter((unit) => !unit.destroyed()),
+          guests = there.filter((unit) => unit.player() !== city.player());
+
+        if (guests.length < there.length) {
+          turnOut(guests, game);
+        }
       })
     ),
     // Before all else that goes by whose it has been.

@@ -103,7 +103,7 @@ const getRules = (game) => {
     const visitCriteria = [
         Action_1.isNeighbouringTile,
         Action_1.hasMovesLeft,
-        new Criterion_1.default((unit, to) => (0, guests_1.mayVisit)(unit, to, game)),
+        new Criterion_1.default((unit, to, from = unit.tile()) => (0, guests_1.mayVisit)(unit, to, game) && (0, CanEnter_1.canEnter)(unit, to, from, game.rules)),
     ];
     const jobRows = workerJobs_1.workerJobs.map(({ job: Job, build, improvement }) => {
         const canBuild = new Criterion_1.default((unit) => builds(unit, build.key)), effect = (unit, to, from = unit.tile()) => new Job(from, to, unit, game.rules, game.turn, game.pendingEffects);

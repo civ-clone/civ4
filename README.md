@@ -51,5 +51,6 @@ first, then Warlords', then the original game's, as the game does.
 - What needs a project can't be built yet, nor can the Apostolic Palace, which has nothing yet to put to anybody. A
   religion's shrine waits for the Great Prophet who builds it.
 - Whoever learns what a religion comes of before they've a city has it founded once they do, where in the original it's
-  nobody's. Only those who don't fight go into another player's city, borders open or not.
+  nobody's. Only those who don't fight go into another player's city, borders open or not, and a route ends there
+  rather than going on through.
 - Resources are laid for as many players as the game has by default on a world that size, as nobody has joined yet.

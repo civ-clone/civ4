@@ -17,6 +17,7 @@ const TileOwner_1 = require("@civ-clone/core-territory/TileOwner");
 const isBarbarian_1 = require("@civ-clone/base-civilization-barbarian/isBarbarian");
 const cityCulture_1 = require("./cityCulture");
 const unitTable_1 = require("../../unit/unitTable");
+const guests_1 = require("../../unit/lib/guests");
 const sendHome_1 = require("./sendHome");
 const spawnUnits_1 = require("@civ-clone/base-player/lib/spawnUnits");
 const { BASE_REVOLT_FREE_UNITS, BASE_REVOLT_OCCUPATION_TURNS, MAX_HIT_POINTS, NUM_WARNING_REVOLTS, REVOLT_DEFENSE_STATE_RELIGION_MODIFIER, REVOLT_FREE_UNITS_PERCENT, REVOLT_OCCUPATION_TURNS_PERCENT, REVOLT_OFFENSE_STATE_RELIGION_MODIFIER, REVOLT_TEST_PROB, REVOLT_TOTAL_CULTURE_MODIFIER, } = defines_1.defines;
@@ -83,7 +84,7 @@ const goOver = (city, player, game) => {
             unit.destroy(player);
         }
     });
-    (0, sendHome_1.turnOut)(others.filter((unit) => !isEnemy(unit)), game);
+    (0, sendHome_1.turnOut)(others.filter((unit) => !isEnemy(unit) && !(0, guests_1.isWelcome)(unit, game)), game);
     const guard = guardOf(city, game);
     if (guard !== null) {
         (0, spawnUnits_1.spawnUnits)(player, city.tile(), Array.from({

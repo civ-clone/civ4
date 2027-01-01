@@ -6,6 +6,11 @@ export declare const isGuest: (
   unit: Unit,
   { cities }: Pick<Game, 'cities'>
 ) => boolean;
+/** Whether whoever has the city `unit` is a guest in has opened their borders to it, at peace. */
+export declare const isWelcome: (
+  unit: Unit,
+  game: Pick<Game, 'cities' | 'interactions' | 'rules'>
+) => boolean;
 /** Whether `unit` may go into the city on `to`, which is somebody else's: one they've opened their borders to, at peace. */
 export declare const mayVisit: (
   unit: Unit,
