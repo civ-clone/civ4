@@ -1,0 +1,68 @@
+import {
+  PromotionAllowed,
+  PromotionRequirements,
+} from '@civ-clone/core-unit-promotion/Rules/PromotionAllowed';
+import { promotionOf, promotionTable } from '../promotionTable';
+import Effect from '@civ-clone/core-rule/Effect';
+import { Game } from '@civ-clone/core-game';
+import Promotion from '@civ-clone/core-unit-promotion/Promotion';
+import PromotionClass from '@civ-clone/core-unit-promotion/Rules/PromotionClass';
+import Unit from '@civ-clone/core-unit/Unit';
+import { unitEntry } from '../../unit/unitTable';
+
+/**
+ * Which promotions a unit may choose: those of its kind (Melee, Mounted…) that follow from what it has, once its player
+ *  knows the advance for it. The one a Great General brings isn't chosen, and those that follow from it need it.
+ */
+export const getRules = ({
+  playerResearch,
+}: Pick<Game, 'playerResearch'>): (PromotionAllowed | PromotionClass)[] => [
+  new PromotionClass(
+    'civ4-promotions:unit/promotion-class',
+    new Effect(
+      (UnitType: typeof Unit): string | null =>
+        unitEntry(UnitType)?.combatType ?? null
+    )
+  ),
+  new PromotionAllowed(
+    'civ4-promotions:unit/promotion-allowed',
+    new Effect(
+      (
+        PromotionType: typeof Promotion,
+        unit: Unit | null
+      ): PromotionRequirements | undefined => {
+        const known = promotionTable.find(
+          ({ promotion }) => promotion === PromotionType
+        );
+
+        if (
+          known === undefined ||
+          known.entry.leader ||
+          (known.advance !== null &&
+            unit !== null &&
+            !playerResearch.getByPlayer(unit.player()).completed(known.advance))
+        ) {
+          return undefined;
+        }
+
+        const { promotionPrereq, promotionPrereqOr1, promotionPrereqOr2 } =
+            known.entry,
+          either = [promotionPrereqOr1, promotionPrereqOr2].flatMap((key) =>
+            key === undefined ? [] : promotionOf(key)
+          );
+
+        return {
+          classes: Object.keys(known.entry.unitCombats),
+          needs: [
+            ...(promotionPrereq === undefined
+              ? []
+              : [promotionOf(promotionPrereq)]),
+            ...(either.length === 0 ? [] : [either]),
+          ],
+        };
+      }
+    )
+  ),
+];
+
+export default getRules;
