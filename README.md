@@ -18,5 +18,8 @@ the original game's, as the game does.
 ## Not yet
 
 - A Railroad needs Coal or Oil as well as its advance, which waits for cities and their trade.
+- Units fight, learn and heal, but aren't given orders yet: how they move, what they may be told to do, what a city needs to
+  build one, upgrades and air battles are to come. Missionaries, executives, spies' missions and Great People wait for
+  their own rules.
 - Clearing woods or fallout with nothing built in their place waits for the units that do it.
 - Resources are laid for as many players as the game has by default on a world that size, as nobody has joined yet.
