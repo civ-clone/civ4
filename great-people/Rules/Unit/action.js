@@ -18,6 +18,7 @@ const goldenAge_2 = require("@civ-clone/base-unit-action-great-person/goldenAge"
 const greatPeopleTable_1 = require("../../greatPeopleTable");
 const hurry_1 = require("@civ-clone/base-unit-action-great-person/hurry");
 const join_1 = require("@civ-clone/base-unit-action-great-person/join");
+const lead_1 = require("../../lib/lead");
 const buildingTable_1 = require("../../../buildings/buildingTable");
 const network_1 = require("../../../network/lib/network");
 const trade_1 = require("@civ-clone/base-unit-action-great-person/trade");
@@ -67,11 +68,9 @@ const getRules = (game) => [
     }),
     ...(0, join_1.joinRules)(game, {
         prefix,
-        // A General teaches, which is to come.
-        kinds: greatPeopleTable_1.greatPeopleTable
-            .filter(({ settled }) => settled.experience === undefined)
-            .map(({ kind }) => kind),
+        kinds: greatPeopleTable_1.greatPeopleTable.map(({ kind }) => kind),
     }),
+    new Action_1.Action(`${prefix}:unit/action/lead`, Action_1.isCurrentTile, Action_1.hasMovesLeft, new Criterion_1.default((unit) => (0, lead_1.ledBy)(unit, game).length > 0), new Effect_1.default((unit, to, from = unit.tile()) => new Actions_1.LeadUnit(from, to, unit, (0, lead_1.ledBy)(unit, game), game))),
     new Action_1.Action(`${prefix}:unit/action/discover`, Action_1.isCurrentTile, Action_1.hasMovesLeft, new Criterion_1.default((unit) => { var _a; return ((_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.baseDiscover) !== undefined; }), new Criterion_1.default((unit) => {
         const advance = (0, discover_1.advanceFor)(unit, game);
         return advance !== null && (0, discover_1.discovered)(unit, advance, game) > 0;

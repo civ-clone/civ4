@@ -56,6 +56,7 @@ export const freeSpecialistsOf = (
   city: City,
   game: Pick<
     Game,
+    | 'cities'
     | 'cityImprovements'
     | 'extension'
     | 'landMasses'
@@ -71,14 +72,12 @@ export const freeSpecialistsOf = (
 
   return (
     civicTotal(player, ({ freeSpecialist }) => freeSpecialist, game) +
-    workingFor(player, game)
-      .filter(({ entry }) => entry.areaFreeSpecialist !== undefined)
+    game.cities
+      .getByPlayer(player)
+      .filter((home) => game.landMasses.getByTile(home.tile()) === land)
+      .flatMap((home) => workingIn(home, game))
       .reduce(
-        (total, { city: home, entry }) =>
-          total +
-          (game.landMasses.getByTile(home.tile()) === land
-            ? entry.areaFreeSpecialist!
-            : 0),
+        (total, { entry }) => total + (entry.areaFreeSpecialist ?? 0),
         0
       ) +
     (about.length === 0

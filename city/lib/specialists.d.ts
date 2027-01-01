@@ -24,6 +24,22 @@ export declare const freeIn: (
   }: KnownSpecialist,
   game: Pick<Game, 'cityImprovements' | 'playerResearch'>
 ) => number;
+/**
+ * How many specialists of whichever kinds its player likes `city` has besides its own people: by civics, by a wonder
+ *  that stands on the same landmass, and by what's about it, as a National Park has one for each Forest Preserve.
+ */
+export declare const freeSpecialistsOf: (
+  city: City,
+  game: Pick<
+    Game,
+    | 'cities'
+    | 'cityImprovements'
+    | 'extension'
+    | 'landMasses'
+    | 'playerResearch'
+    | 'tileImprovements'
+  >
+) => number;
 /** What each of `city`'s own people makes besides, whatever kind of specialist they are: by its player's wonders and civics. */
 export declare const makesBesides: (
   city: City,

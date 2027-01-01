@@ -20,12 +20,9 @@ export const getRules = (game: Game): Created[] => [
         knownBuilding(building)?.entry.freeTechs !== undefined
     ),
     new Effect((building: CityImprovement, city: City): void =>
-      learnFree(
-        game,
-        game.playerResearch.getByPlayer(city.player()),
-        costOf,
-        { count: knownBuilding(building)!.entry.freeTechs }
-      )
+      learnFree(game, game.playerResearch.getByPlayer(city.player()), costOf, {
+        count: knownBuilding(building)!.entry.freeTechs,
+      })
     )
   ),
   new Created(

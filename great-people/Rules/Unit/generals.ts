@@ -63,15 +63,14 @@ export const getRules = (
   ),
   new Retreated(
     `${prefix}:unit/retreated/great-general`,
-    new Effect(
-      (unit: Unit, from: Unit, to: Tile, action: UnitAction): void =>
-        learnOfBattle(
-          unit.player(),
-          from.player(),
-          EXPERIENCE_FROM_WITHDRAWL,
-          action.to(),
-          game
-        )
+    new Effect((unit: Unit, from: Unit, to: Tile, action: UnitAction): void =>
+      learnOfBattle(
+        unit.player(),
+        from.player(),
+        EXPERIENCE_FROM_WITHDRAWL,
+        action.to(),
+        game
+      )
     )
   ),
 ];

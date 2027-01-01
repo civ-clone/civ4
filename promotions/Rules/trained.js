@@ -1,6 +1,8 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getRules = exports.teach = exports.taughtIn = void 0;
+const greatPeopleTable_1 = require("../../great-people/greatPeopleTable");
+const greatPeople_1 = require("@civ-clone/core-great-person/greatPeople");
 const experience_1 = require("@civ-clone/base-unit-experience/experience");
 const buildings_1 = require("../../buildings/lib/buildings");
 const BulidingComplete_1 = require("@civ-clone/core-city-build/Rules/BulidingComplete");
@@ -24,7 +26,13 @@ const taughtIn = (city, entry, game) => (0, buildings_1.workingIn)(city, game).r
     (0, civics_1.civicTotal)(city.player(), ({ freeExperience }) => freeExperience, game) +
     ((0, religions_1.hasStateReligion)(city, game)
         ? (0, civics_1.civicTotal)(city.player(), ({ stateReligionFreeExperience }) => stateReligionFreeExperience, game)
-        : 0);
+        : 0) +
+    // By those who've fought, and settled there to teach.
+    greatPeopleTable_1.greatPeopleTable.reduce((total, { kind, settled }) => {
+        var _a, _b;
+        return total +
+            ((_a = settled.experience) !== null && _a !== void 0 ? _a : 0) * ((_b = (0, greatPeople_1.joinedTo)(city, game)[kind.name]) !== null && _b !== void 0 ? _b : 0);
+    }, 0);
 exports.taughtIn = taughtIn;
 /** Gives `unit` what it has from `city`, which has made it: no more than `most` says of what that teaches. */
 const teach = (unit, city, game, most = (experience) => experience) => {

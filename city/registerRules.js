@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.register = void 0;
+const free_specialists_1 = require("./Rules/City/free-specialists");
 const capitalizationRules_1 = require("@civ-clone/base-city-improvement-capitalization/lib/capitalizationRules");
 const core_game_1 = require("@civ-clone/core-game");
 const TileImprovements_1 = require("../improvements/TileImprovements");
@@ -78,7 +79,7 @@ const register = (game) => {
     // So that a saved game knows it.
     game.classes.register(CityWorks_1.default);
     (0, registerAvailableSpecialists_1.registerAvailableSpecialists)(game.availableSpecialists);
-    game.rules.register(...Object.values(shared).flat(), ...(0, can_be_worked_1.default)(game), ...(0, can_found_city_1.default)(game), ...(0, cost_1.default)(game), ...(0, growth_cost_1.default)(game), ...(0, city_tile_yield_1.default)(game), ...(0, yield_1.default)(game), ...(0, yield_modifier_1.default)(game), ...(0, feature_cleared_1.default)(game), ...(0, found_1.default)(game), ...(0, production_1.default)(game), ...(0, specialist_limit_1.default)(game), ...(0, turn_start_1.default)(game));
+    game.rules.register(...Object.values(shared).flat(), ...(0, can_be_worked_1.default)(game), ...(0, can_found_city_1.default)(game), ...(0, cost_1.default)(game), ...(0, growth_cost_1.default)(game), ...(0, city_tile_yield_1.default)(game), ...(0, yield_1.default)(game), ...(0, yield_modifier_1.default)(game), ...(0, feature_cleared_1.default)(game), ...(0, found_1.default)(game), ...(0, free_specialists_1.default)(game), ...(0, production_1.default)(game), ...(0, specialist_limit_1.default)(game), ...(0, turn_start_1.default)(game));
 };
 exports.register = register;
 (0, exports.register)(core_game_1.defaultGame);

@@ -44,7 +44,8 @@ export const taughtIn = (city: City, entry: UnitEntry, game: Game): number =>
   // By those who've fought, and settled there to teach.
   greatPeopleTable.reduce(
     (total, { kind, settled }) =>
-      total + (settled.experience ?? 0) * (joinedTo(city, game)[kind.name] ?? 0),
+      total +
+      (settled.experience ?? 0) * (joinedTo(city, game)[kind.name] ?? 0),
     0
   );
 

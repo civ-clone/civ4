@@ -529,7 +529,9 @@ describe('a golden age', (): void => {
 
 describe('Great Generals', (): void => {
   it('should come of what’s learnt by fighting, more for some', async (): Promise<void> => {
-    const { at, build, game, player, rival, town } = await play('Imperialistic'),
+    const { at, build, game, player, rival, town } = await play(
+        'Imperialistic'
+      ),
       city = town(player, 1, 1),
       away = at(5, 3),
       points = (against: Player, tile = away): number => {
@@ -543,9 +545,14 @@ describe('Great Generals', (): void => {
     expect(points(rival)).to.equal(10);
     // Only on its owner's own land.
     build(city, GreatWall);
-    expect([points(rival), points(rival, at(1, 1))]).to.eql([10, 5]);
+    expect(points(rival)).to.equal(10);
+    points(rival, at(1, 1));
+    // Fifteen more is 35, and 30 of them went on the first.
+    expect(greatGeneralPointsOf(player, game)).to.equal(5);
     expect(
-      game.units.getByPlayer(player).filter((unit) => unit instanceof GreatGeneral)
+      game.units
+        .getByPlayer(player)
+        .filter((unit) => unit instanceof GreatGeneral)
     ).lengthOf(1);
   });
 
@@ -561,7 +568,9 @@ describe('Great Generals', (): void => {
     learnOfBattle(barbarians, player, 90, at(5, 3), game);
     expect(generals()).lengthOf(0);
     learnOfBattle(player, rival, 30, at(5, 3), game);
-    expect(generals().map((unit) => unit.tile() === city.tile())).to.eql([true]);
+    expect(generals().map((unit) => unit.tile() === city.tile())).to.eql([
+      true,
+    ]);
     learnOfBattle(player, rival, 59, at(5, 3), game);
     expect(generals()).lengthOf(1);
     learnOfBattle(player, rival, 1, at(5, 3), game);
@@ -576,7 +585,7 @@ describe('Great Generals', (): void => {
 
     town(player, 1, 1);
     place(Warrior, rival, 5, 3);
-    (game as any).rng = Object.assign(() => 0, game.rng);
+    (game as any).rng = Object.assign(() => 0.999, game.rng);
     attack(unit, at(5, 3));
     expect(unit.destroyed()).to.equal(false);
     expect(greatGeneralPointsOf(player, game)).to.be.greaterThan(0);
@@ -599,9 +608,9 @@ describe('Great Generals', (): void => {
     orders(general).LeadUnit.perform();
     expect(general.destroyed()).to.equal(true);
     expect([xp(weak), xp(strong), xp(other)].sort()).to.eql([6, 7, 7]);
-    expect(
-      promotionEntriesOf(strong, game).map(({ key }) => key)
-    ).to.eql(['LeadByWarlord']);
+    expect(promotionEntriesOf(strong, game).map(({ key }) => key)).to.eql([
+      'LeadByWarlord',
+    ]);
     expect(strong.damage()).to.equal(25);
 
     // Nobody is led twice, and it's whoever is chosen.
@@ -635,9 +644,8 @@ describe('the first to learn something', (): void => {
   it('should have a great person for it, whom nothing’s the dearer for', async (): Promise<void> => {
     const { game, learn, player, rival, town } = await play(),
       artists = (by: Player): number =>
-        game.units
-          .getByPlayer(by)
-          .filter((unit) => unit instanceof GreatArtist).length;
+        game.units.getByPlayer(by).filter((unit) => unit instanceof GreatArtist)
+          .length;
 
     town(player, 1, 1);
     town(rival, 5, 3);
@@ -728,8 +736,18 @@ describe('research', (): void => {
 
 describe('a saved game', (): void => {
   it('should keep who has settled, what’s gathered, and the golden age', async (): Promise<void> => {
-    const { build, game, nextTurn, orders, place, player, research, town } =
-        await play(),
+    const {
+        at,
+        build,
+        game,
+        nextTurn,
+        orders,
+        place,
+        player,
+        research,
+        rival,
+        town,
+      } = await play(),
       city = town(player, 1, 1),
       known = (each: Game): Game => {
         (Object.keys(DISPOSITIONS) as (keyof typeof DISPOSITIONS)[])
@@ -762,6 +780,7 @@ describe('a saved game', (): void => {
     orders(place(GreatArtist as any, player, 1, 1)).CreateGreatWork.perform();
     place(GreatProphet as any, player, 1, 1);
     startGoldenAge(player, 'great-people', game);
+    learnOfBattle(player, rival, 37, at(5, 3), game);
     research.research(first);
     research.add(new Research(7));
 
@@ -795,6 +814,8 @@ describe('a saved game', (): void => {
         .getByPlayer(again)
         .some((unit) => unit instanceof GreatProphet),
       cultureOf(there, loaded) >= 4000,
-    ]).to.eql([{ GreatSpy: 1 }, true, found, true, true]);
+      greatGeneralPointsOf(again, loaded),
+      thresholdOf(again, GreatGeneral, loaded),
+    ]).to.eql([{ GreatSpy: 1 }, true, found, true, true, 7, 60]);
   });
 });

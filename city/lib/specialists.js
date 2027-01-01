@@ -1,7 +1,9 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.makes = exports.makesBesides = exports.freeIn = exports.roomFor = exports.citizensAs = void 0;
+exports.makes = exports.makesBesides = exports.freeSpecialistsOf = exports.freeIn = exports.roomFor = exports.citizensAs = void 0;
 const buildings_1 = require("../../buildings/lib/buildings");
+const TileOwner_1 = require("@civ-clone/core-territory/TileOwner");
+const improvementTable_1 = require("../../improvements/improvementTable");
 const civics_1 = require("../../civics/lib/civics");
 /** How many of a kind of specialist `city` has of its own citizens. */
 const citizensAs = (city, { specialist }, { specialists }) => specialists.getByCity(city).filter((each) => each.constructor === specialist)
@@ -16,6 +18,31 @@ exports.roomFor = roomFor;
 /** How many its buildings give it, who are nobody of its own. */
 const freeIn = (city, { entry: { key } }, game) => (0, buildings_1.workingIn)(city, game).reduce((total, { entry }) => { var _a, _b; return total + ((_b = (_a = entry.freeSpecialistCounts) === null || _a === void 0 ? void 0 : _a[key]) !== null && _b !== void 0 ? _b : 0); }, 0);
 exports.freeIn = freeIn;
+/**
+ * How many specialists of whichever kinds its player likes `city` has besides its own people: by civics, by a wonder
+ *  that stands on the same landmass, and by what's about it, as a National Park has one for each Forest Preserve.
+ */
+const freeSpecialistsOf = (city, game) => {
+    const player = city.player(), land = game.landMasses.getByTile(city.tile()), about = (0, buildings_1.workingIn)(city, game).flatMap(({ entry }) => { var _a; return Object.entries((_a = entry.improvementFreeSpecialists) !== null && _a !== void 0 ? _a : {}); });
+    return ((0, civics_1.civicTotal)(player, ({ freeSpecialist }) => freeSpecialist, game) +
+        game.cities
+            .getByPlayer(player)
+            .filter((home) => game.landMasses.getByTile(home.tile()) === land)
+            .flatMap((home) => (0, buildings_1.workingIn)(home, game))
+            .reduce((total, { entry }) => { var _a; return total + ((_a = entry.areaFreeSpecialist) !== null && _a !== void 0 ? _a : 0); }, 0) +
+        (about.length === 0
+            ? 0
+            : city
+                .tiles()
+                .entries()
+                .filter((tile) => (0, TileOwner_1.holderOf)(tile) === player)
+                .flatMap((tile) => game.tileImprovements.getByTile(tile))
+                .reduce((total, improvement) => total +
+                about
+                    .filter(([key]) => { var _a; return ((_a = (0, improvementTable_1.knownImprovement)(improvement)) === null || _a === void 0 ? void 0 : _a.entry.key) === key; })
+                    .reduce((sum, [, count]) => sum + count, 0), 0)));
+};
+exports.freeSpecialistsOf = freeSpecialistsOf;
 /** What each of `city`'s own people makes besides, whatever kind of specialist they are: by its player's wonders and civics. */
 const makesBesides = (city, game) => {
     const made = {};
