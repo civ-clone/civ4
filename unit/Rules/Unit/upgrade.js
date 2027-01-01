@@ -18,8 +18,10 @@ const defines_1 = require("../../../tables/defines");
 const TileOwner_1 = require("@civ-clone/core-territory/TileOwner");
 const isBarbarian_1 = require("@civ-clone/base-civilization-barbarian/isBarbarian");
 const isByWater_1 = require("../../../world/lib/isByWater");
+const waterBody_1 = require("../../../world/lib/waterBody");
 const paidUpgrades_1 = require("@civ-clone/base-unit-action-upgrade/lib/paidUpgrades");
 const promotionTable_1 = require("../../../promotions/promotionTable");
+const canStow_1 = require("./canStow");
 const UnitExperience_1 = require("@civ-clone/base-unit-experience/UnitExperience");
 const led = new Set(unitTable_1.unitTable.flatMap(({ entry }) => { var _a; return Object.keys((_a = entry.unitClassUpgrades) !== null && _a !== void 0 ? _a : {}); })), 
 /** Every version of every kind that something leads to. */
@@ -29,12 +31,19 @@ targets = unitTable_1.unitTable.filter(({ entry }) => led.has(entry.class));
  *  by what it costs more. It keeps its promotions, but not all it has learnt.
  */
 const getRules = (game) => {
-    const nearestCity = (unit) => {
+    // On the same land, or the same sea for a ship out on it, which only goes by ports.
+    const isInReach = (unit, city) => {
+        var _a;
+        const isShip = unit instanceof Naval_1.default, tile = unit.tile();
+        return ((!isShip || (0, isByWater_1.isByWater)(city.tile())) &&
+            (tile.isWater()
+                ? isShip && (0, waterBody_1.watersBy)(city.tile()).includes((0, waterBody_1.waterBodyOf)(tile))
+                : ((_a = game.landMasses.getByTile(tile)) === null || _a === void 0 ? void 0 : _a.hasTile(city.tile())) === true));
+    }, nearestCity = (unit) => {
         var _a, _b;
         return (_b = (_a = game.cities
             .getByPlayer(unit.player())
-            .filter((city) => !city.destroyed() &&
-            (!(unit instanceof Naval_1.default) || (0, isByWater_1.isByWater)(city.tile())))
+            .filter((city) => !city.destroyed() && isInReach(unit, city))
             .map((city) => [
             city,
             (0, apart_1.apart)(unit.tile(), city.tile()).distance,
@@ -48,8 +57,9 @@ const getRules = (game) => {
             !(0, training_1.laterThan)(unit.player(), from).has(to)) {
             return false;
         }
-        const aboard = game.transports.getByTransport(unit).length, city = nearestCity(unit);
-        return (((_a = to.entry.cargo) !== null && _a !== void 0 ? _a : 0) >= aboard &&
+        const aboard = game.transports.getByTransport(unit), city = nearestCity(unit);
+        return (((_a = to.entry.cargo) !== null && _a !== void 0 ? _a : 0) >= aboard.length &&
+            aboard.every((manifest) => (0, canStow_1.takes)(to.entry, manifest.unit())) &&
             city !== null &&
             (0, training_1.hasWhatItTakes)(to, city, game) &&
             !(0, training_1.isOutdone)(to, city, game));
@@ -66,7 +76,7 @@ const getRules = (game) => {
                 .filter(({ unit: Target }) => canBecome(unit, Target))
                 .sort((a, b) => { var _a, _b; return ((_a = b.entry.cost) !== null && _a !== void 0 ? _a : 0) - ((_b = a.entry.cost) !== null && _b !== void 0 ? _b : 0); })[0]) === null || _a === void 0 ? void 0 : _a.unit) !== null && _b !== void 0 ? _b : null;
         })),
-        new UpgradeCost_1.default('civ4-unit:unit/upgrade-cost', new Effect_1.default((unit, Target) => {
+        new UpgradeCost_1.default('civ4-unit:unit/upgrade-cost', new Criterion_1.default((unit, Target) => (0, unitTable_1.knownUnit)(unit) !== null && (0, unitTable_1.knownUnit)(Target) !== null), new Effect_1.default((unit, Target) => {
             const player = unit.player();
             if ((0, isBarbarian_1.isBarbarian)(player)) {
                 return 0;

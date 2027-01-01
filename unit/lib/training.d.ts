@@ -7,7 +7,7 @@ export declare const unitFor: (
   player: Player,
   kind: string
 ) => KnownUnit | null;
-/** What `player` upgrades `known` to, a step at a time: their own version of each kind it leads to. */
+/** What `player` upgrades `known` to, a step at a time: their own version of each kind it leads to, in the kinds' order. */
 export declare const nextOf: (
   player: Player,
   { entry }: KnownUnit
@@ -18,11 +18,14 @@ export declare const laterThan: (
   known: KnownUnit,
   found?: Set<KnownUnit>
 ) => Set<KnownUnit>;
-/** Whether a city where `city` is may train `known` at all: its ships by enough water, and the rest on enough land. */
+/**
+ * Whether a city where `city` is may train `known` at all: its ships by enough water, with something in it for those that
+ *  come for that, and the rest on enough land.
+ */
 export declare const isTrainingGround: (
   { entry }: KnownUnit,
   city: City,
-  game: Pick<Game, 'landMasses'>
+  game: Pick<Game, 'landMasses' | 'terrainFeatures'>
 ) => boolean;
 /** Whether `city` has all it takes to train `known`, even if that's outdone by what it leads to. */
 export declare const hasWhatItTakes: (
@@ -31,9 +34,14 @@ export declare const hasWhatItTakes: (
   game: Game
 ) => boolean;
 /**
- * Whether all that `known` leads to, or something later on each way, could be trained in `city` in its place: Warriors
- *  are still to be had by whoever has the Copper for Axemen but not for Spearmen.
+ * What `city` trains in place of `known` once it could train all that that leads to, or something later on each way, or
+ *  nothing while it can't: Warriors are still to be had by whoever has the Copper for Axemen but not for Spearmen.
  */
+export declare const outdoneBy: (
+  known: KnownUnit,
+  city: City,
+  game: Game
+) => KnownUnit | null;
 export declare const isOutdone: (
   known: KnownUnit,
   city: City,

@@ -8,9 +8,11 @@ import { computersPay } from '../../difficulty/computersPay';
 import { defines } from '../../tables/defines';
 import { foodToGrow } from '../../city/Rules/City/growth-cost';
 import { isByWater } from '../../world/lib/isByWater';
+import { watersBy } from '../../world/lib/waterBody';
 import { isHuman } from '@civ-clone/base-difficulty/lib/isHuman';
 import { isBarbarian } from '@civ-clone/base-civilization-barbarian/isBarbarian';
 import { levelNumbers } from '../../difficulty/level';
+import { resourceOn } from '../../resources/lib/resourceOn';
 import { resourcesOf } from '../../network/lib/resources';
 import { unitClasses } from '../../tables/unitClasses';
 
@@ -28,9 +30,11 @@ export const unitFor = (player: Player, kind: string): KnownUnit | null => {
     : byKey.get(civilization?.units?.[kind] ?? usual.get(kind) ?? '') ?? null;
 };
 
-/** What `player` upgrades `known` to, a step at a time: their own version of each kind it leads to. */
+/** What `player` upgrades `known` to, a step at a time: their own version of each kind it leads to, in the kinds' order. */
 export const nextOf = (player: Player, { entry }: KnownUnit): KnownUnit[] =>
-  Object.keys(entry.unitClassUpgrades ?? {})
+  unitClasses
+    .filter(({ key }) => entry.unitClassUpgrades?.[key])
+    .map(({ key }) => key)
     .map((kind) => unitFor(player, kind))
     .filter((known): known is KnownUnit => known !== null);
 
@@ -50,16 +54,25 @@ export const laterThan = (
   return found;
 };
 
-/** Whether a city where `city` is may train `known` at all: its ships by enough water, and the rest on enough land. */
+/**
+ * Whether a city where `city` is may train `known` at all: its ships by enough water, with something in it for those that
+ *  come for that, and the rest on enough land.
+ */
 export const isTrainingGround = (
   { entry }: KnownUnit,
   city: City,
-  game: Pick<Game, 'landMasses'>
+  game: Pick<Game, 'landMasses' | 'terrainFeatures'>
 ): boolean => {
   const size = entry.minAreaSize;
 
   return entry.domain === 'Sea'
-    ? isByWater(city.tile(), size)
+    ? isByWater(city.tile(), size ?? 1) &&
+        (!entry.needsBonusNearby ||
+          watersBy(city.tile()).some((water) =>
+            [...water].some(
+              (tile) => resourceOn(tile, game.terrainFeatures) !== null
+            )
+          ))
     : size === undefined ||
         (game.landMasses.getByTile(city.tile())?.tiles().length ?? 0) >= size;
 };
@@ -101,17 +114,17 @@ export const hasWhatItTakes = (
 ): boolean => hasAll(known, city, game, reachOf(city, game));
 
 /**
- * Whether all that `known` leads to, or something later on each way, could be trained in `city` in its place: Warriors
- *  are still to be had by whoever has the Copper for Axemen but not for Spearmen.
+ * What `city` trains in place of `known` once it could train all that that leads to, or something later on each way, or
+ *  nothing while it can't: Warriors are still to be had by whoever has the Copper for Axemen but not for Spearmen.
  */
-export const isOutdone = (
+export const outdoneBy = (
   known: KnownUnit,
   city: City,
   game: Game
-): boolean => {
+): KnownUnit | null => {
   const resources = reachOf(city, game),
-    answers = new Map<KnownUnit, boolean>(),
-    somethingFrom = (from: KnownUnit): boolean => {
+    answers = new Map<KnownUnit, KnownUnit | null>(),
+    latestFrom = (from: KnownUnit): KnownUnit | null => {
       const answered = answers.get(from);
 
       if (answered !== undefined) {
@@ -119,20 +132,26 @@ export const isOutdone = (
       }
 
       // Should the table ever go round in a circle.
-      answers.set(from, false);
+      answers.set(from, null);
 
       const answer =
-        hasAll(from, city, game, resources) ||
-        nextOf(city.player(), from).some(somethingFrom);
+        latestOf(nextOf(city.player(), from).map(latestFrom)) ??
+        (hasAll(from, city, game, resources) ? from : null);
 
       answers.set(from, answer);
 
       return answer;
     },
-    next = nextOf(city.player(), known);
+    // The last of them, as the original has it.
+    latestOf = (found: (KnownUnit | null)[]): KnownUnit | null =>
+      found.filter((one) => one !== null).slice(-1)[0] ?? null,
+    next = nextOf(city.player(), known).map(latestFrom);
 
-  return next.length > 0 && next.every(somethingFrom);
+  return next.includes(null) ? null : latestOf(next);
 };
+
+export const isOutdone = (known: KnownUnit, city: City, game: Game): boolean =>
+  outdoneBy(known, city, game) !== null;
 
 /** What the first people of a city and their belongings take: for a computer player, by how fast its cities grow. */
 const settlersCost = (

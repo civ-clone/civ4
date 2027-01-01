@@ -33,11 +33,13 @@ import { defines } from '../../../tables/defines';
 import { holderOf } from '@civ-clone/core-territory/TileOwner';
 import { isBarbarian } from '@civ-clone/base-civilization-barbarian/isBarbarian';
 import { isByWater } from '../../../world/lib/isByWater';
+import { waterBodyOf, watersBy } from '../../../world/lib/waterBody';
 import { paidUpgradeRules } from '@civ-clone/base-unit-action-upgrade/lib/paidUpgrades';
 import {
   promotionEntriesOf,
   promotionOf,
 } from '../../../promotions/promotionTable';
+import { takes } from './canStow';
 import { unitExperience } from '@civ-clone/base-unit-experience/UnitExperience';
 
 type UnitType = typeof Unit;
@@ -62,14 +64,22 @@ export const getRules = (
   | UpgradeTarget
   | Upgraded
 )[] => {
-  const nearestCity = (unit: Unit): City | null =>
+  // On the same land, or the same sea for a ship out on it, which only goes by ports.
+  const isInReach = (unit: Unit, city: City): boolean => {
+      const isShip = unit instanceof Naval,
+        tile = unit.tile();
+
+      return (
+        (!isShip || isByWater(city.tile())) &&
+        (tile.isWater()
+          ? isShip && watersBy(city.tile()).includes(waterBodyOf(tile))
+          : game.landMasses.getByTile(tile)?.hasTile(city.tile()) === true)
+      );
+    },
+    nearestCity = (unit: Unit): City | null =>
       game.cities
         .getByPlayer(unit.player())
-        .filter(
-          (city) =>
-            !city.destroyed() &&
-            (!(unit instanceof Naval) || isByWater(city.tile()))
-        )
+        .filter((city) => !city.destroyed() && isInReach(unit, city))
         .map((city): [City, number] => [
           city,
           apart(unit.tile(), city.tile()).distance,
@@ -91,11 +101,12 @@ export const getRules = (
         return false;
       }
 
-      const aboard = game.transports.getByTransport(unit as never).length,
+      const aboard = game.transports.getByTransport(unit as never),
         city = nearestCity(unit);
 
       return (
-        (to.entry.cargo ?? 0) >= aboard &&
+        (to.entry.cargo ?? 0) >= aboard.length &&
+        aboard.every((manifest) => takes(to.entry, manifest.unit())) &&
         city !== null &&
         hasWhatItTakes(to, city, game) &&
         !isOutdone(to, city, game)
@@ -122,6 +133,10 @@ export const getRules = (
 
     new UpgradeCost(
       'civ4-unit:unit/upgrade-cost',
+      new Criterion(
+        (unit: Unit, Target: UnitType): boolean =>
+          knownUnit(unit) !== null && knownUnit(Target) !== null
+      ),
       new Effect((unit: Unit, Target: UnitType): number => {
         const player = unit.player();
 

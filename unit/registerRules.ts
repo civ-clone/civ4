@@ -33,6 +33,7 @@ import { pillageTarget } from '@civ-clone/base-unit-action-pillage/lib/pillageTa
 import { improvementTable } from '../improvements/improvementTable';
 import { restow } from '@civ-clone/base-unit-orders/sleepAboard';
 import jobs from './Rules/Player/jobs';
+import underWay from './Rules/Player/under-way';
 import unitJobs from './Rules/Unit/jobs';
 import sharedWork from './Rules/Unit/sharedWork';
 import stillness from './Rules/Unit/stillness';
@@ -108,6 +109,7 @@ export const register = (game: Game): void => {
     ...lifecycle.lostAtSea,
     ...healing(game),
     ...jobs(game),
+    ...underWay(game),
     ...unitJobs(game),
     ...moved(game),
     ...movementCost(game),

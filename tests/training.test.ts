@@ -3,6 +3,7 @@ import {
   Archer,
   Axeman,
   Caravel,
+  Carrack,
   Explorer,
   Galley,
   Maceman,
@@ -15,7 +16,7 @@ import {
 import { Barracks, Dun, WestPoint } from '../buildings/Buildings';
 import { Coast, Grassland, Ocean } from '../world/Terrains';
 import { Deity } from '../difficulty/Difficulties';
-import { Copper, Iron } from '../resources/Resources';
+import { Copper, Fish, Iron, Uranium } from '../resources/Resources';
 import {
   GuerillaIPromotion,
   LeadByWarlordPromotion,
@@ -36,6 +37,7 @@ import TransportManifest from '@civ-clone/core-unit-transport/TransportManifest'
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
 import Unit from '@civ-clone/core-unit/Unit';
 import UpgradeUnit from '@civ-clone/base-unit-action-upgrade/UpgradeUnit';
+import { advances } from '../tables/advances';
 import { advanceOf } from '../science/advanceTable';
 import { barbarianLearning } from '../science/lib/barbarianLearning';
 import { expect } from 'chai';
@@ -113,7 +115,95 @@ const priced = (action?: UpgradeUnit): { [name: string]: number } =>
     (action?.choices() ?? []).map(({ target, cost }) => [target.name, cost])
   );
 
+describe('what a city is training', (): void => {
+  const training = async () => {
+    const played = await play(),
+      { game, learn, lay, player, town } = played,
+      city = town(player, 2, 2),
+      build = game.cityBuilds.getByCity(city);
+
+    learn(player, 'Mining');
+
+    return {
+      ...played,
+      build,
+      names: (): string[] =>
+        [build.building(), ...build.queue()].map((item) =>
+          item === null ? 'nothing' : (item.item() as any).name
+        ),
+      armed: (): void => {
+        learn(player, 'BronzeWorking', 'Hunting');
+        lay(Copper, 2, 2);
+      },
+      start: (): void => void game.rules.process(TurnStart, player),
+      turnOf: (): void => played.turn(city),
+    };
+  };
+
+  it('should go on as what has taken its place, as far on', async (): Promise<void> => {
+    const { armed, build, names, start, turnOf } = await training();
+
+    build.build(Warrior as any);
+    build.enqueue(Workers as any);
+    build.enqueue(Warrior as any);
+    turnOf();
+
+    const made = build.progress().value();
+
+    expect(made).to.be.greaterThan(0);
+    start();
+    expect(names()).to.eql(['Warrior', 'Workers', 'Warrior']);
+    armed();
+    start();
+    expect(names()).to.eql(['Spearman', 'Workers', 'Spearman']);
+    expect(build.progress().value()).to.equal(made);
+    expect(build.cost().value()).to.equal(35);
+  });
+
+  it('should be put aside once it can’t be had', async (): Promise<void> => {
+    const { armed, build, game, lay, names, start, turnOf } = await training();
+
+    armed();
+    build.build(Axeman as any);
+    build.enqueue(Workers as any);
+    turnOf();
+
+    const made = build.progress().value();
+
+    game.terrainFeatures
+      .entries()
+      .filter((feature) => feature instanceof Copper)
+      .forEach((feature) => game.terrainFeatures.unregister(feature));
+    game.turn.increment();
+    start();
+    // For its player to say what instead, before what's waiting.
+    expect(names()).to.eql(['nothing', 'Workers']);
+    expect(build.cleared()!.reason).to.equal('unavailable');
+    lay(Copper, 2, 2);
+    build.build(Axeman as any);
+    expect(made).to.be.greaterThan(0);
+    expect(build.progress().value()).to.equal(made);
+  });
+});
+
 describe('training', (): void => {
+  it('should be of Work Boats by any water with something in it', async (): Promise<void> => {
+    // A pond of one tile, and the sea down the last column.
+    const { lay, learn, player, town, trains } = await play(1, (x, y) =>
+        x === 8 || (x === 3 && y === 3) ? new Coast() : new Grassland()
+      ),
+      [port, inland] = [town(player, 7, 5), town(player, 2, 2)],
+      boats = (): boolean[] =>
+        [port, inland].map((city) => trains(city).includes('WorkBoat'));
+
+    learn(player, 'Fishing');
+    expect(boats()).to.eql([false, false]);
+    lay(Fish, 3, 3);
+    expect(boats()).to.eql([false, true]);
+    lay(Fish, 8, 0);
+    expect(boats()).to.eql([true, true]);
+  });
+
   it('should take knowing how, and what it’s made of', async (): Promise<void> => {
     const { lay, learn, player, town, trains } = await play(),
       city = town(player, 2, 2);
@@ -250,6 +340,81 @@ describe('upgrades', (): void => {
     expect(offer(archer)).to.equal(undefined);
     claim(city, 2, 3);
     expect(priced(offer(archer))).to.eql({ Longbowman: 95 });
+  });
+
+  it('should go by what the nearest city has, on the same land', async (): Promise<void> => {
+    // A strait down the middle, and the sea at the edge.
+    const { claim, lay, learn, offer, place, player, town } = await play(
+        1,
+        (x) => (x === 4 || x > 7 ? new Coast() : new Grassland())
+      ),
+      near = town(player, 2, 2),
+      warrior = place(Warrior, player, 3, 2),
+      islander = place(Archer, player, 5, 2);
+
+    learn(player, 'BronzeWorking', 'Hunting', 'Archery', 'Feudalism');
+    claim(near, 3, 2);
+    claim(near, 5, 2);
+    // Nobody there to do it, however near the city over the water.
+    expect(offer(islander)).to.equal(undefined);
+    town(player, 7, 5);
+    expect(priced(offer(islander))).to.eql({ Longbowman: 95 });
+    expect(offer(warrior)).to.equal(undefined);
+
+    // The far city alone has Copper, with no road between them.
+    const far = town(player, 1, 5),
+      other = place(Warrior, player, 1, 4);
+
+    learn(player, 'Mining');
+    lay(Copper, 1, 5);
+    claim(far, 1, 4);
+    expect(offer(warrior)).to.equal(undefined);
+    expect(priced(offer(other))).to.include.keys('Axeman');
+  });
+
+  it('should cost a computer player less', async (): Promise<void> => {
+    const { game, learn, offer, place, player, town } = await play();
+
+    town(player, 2, 2);
+    learn(player, 'Archery', 'Feudalism');
+
+    const archer = place(Archer, player, 2, 2);
+
+    game.clients.unregister(game.clients.getByPlayer(player)!);
+    expect(priced(offer(archer))).to.eql({ Longbowman: 47 });
+  });
+
+  it('should be to what takes the kind of passengers it has', async (): Promise<void> => {
+    const { claim, game, lay, learn, offer, place, player, town } = await play(
+        1,
+        (x) => (x > 5 ? new Ocean() : x === 5 ? new Coast() : new Grassland())
+      ),
+      port = town(player, 4, 2),
+      carrack = place(Carrack, player, 5, 2);
+
+    claim(port, 5, 2);
+    lay(Uranium, 4, 2);
+    learn(player, ...advances.map(({ key }) => key));
+
+    const choices = (): string[] => Object.keys(priced(offer(carrack)));
+
+    expect(choices()).to.include('AttackSubmarine');
+    game.transports.register(
+      new TransportManifest(
+        carrack as any,
+        place(Explorer, player, 5, 2),
+        carrack.tile()
+      )
+    );
+    expect(choices()).to.eql(['AttackSubmarine']);
+    game.transports.register(
+      new TransportManifest(
+        carrack as any,
+        place(Axeman, player, 5, 2),
+        carrack.tile()
+      )
+    );
+    expect(choices()).to.eql([]);
   });
 
   it('should leave room for whoever’s aboard, and be for ships in reach of a port', async (): Promise<void> => {
