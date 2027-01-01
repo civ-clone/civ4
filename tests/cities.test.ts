@@ -620,8 +620,10 @@ describe('a civilization', (): void => {
 
     // Half a one from each, which make a whole one.
     expect([gold, research]).to.eql([5, 5]);
+    treasury.set(100);
     game.rules.process(TurnStart, player);
-    expect(treasury.value()).to.equal(5);
+    // And five go on the cities.
+    expect(treasury.value()).to.equal(100);
     // And one of its own.
     expect(game.playerResearch.getByPlayer(player).progress().value()).to.equal(
       6

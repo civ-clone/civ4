@@ -27,11 +27,12 @@ the original game's, as the game does.
 - What a city's resources bring is worked out from the roads, rivers and waters that join it to them, but ships don't
   blockade it, and nobody trades a resource away. Coal and Oil no city is joined to don't do for a Railroad beside them.
 - Cities are unhappy from crowding, buildings and the lack of anybody to guard them. War, religion, another's culture,
-  hurrying and civics don't yet weigh on them, leaders' traits and religions don't yet cheer them, and they never
-  celebrate.
-- Cities aren't yet in rebellion or worth any culture, have no trade routes, and no upkeep to pay. What's been done of a
-  thing that's put aside doesn't wear away, a Granary counts from the day it's built for all that's stored, and any city
-  of one citizen is razed when it's taken.
+  hurrying and civics don't yet weigh on them, and leaders' traits and religions don't yet cheer them.
+- Civics cost nothing, and everything's prices are those of a game at Normal speed. Who goes first when a player can't pay
+  their units is our own guess at what each is for, as the original's table of that isn't here. A city set to choose for itself
+  while it makes Wealth goes on with that until something else is queued.
+- Cities aren't yet in rebellion or worth any culture. What's been done of a thing that's put aside doesn't wear away, a
+  Granary counts from the day it's built for all that's stored, and any city of one citizen is razed when it's taken.
 - Units aboard a ship that sails don't heal, those on somebody's land as peace is made aren't sent home, and Gunships
   can't get at the Workers in an enemy's city.
 - What's been done of a job is its workers', and goes with the last of them, where in the original it's the tile's. An

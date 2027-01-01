@@ -29,6 +29,8 @@ import { grantPromotion } from '@civ-clone/core-unit-promotion/promotions';
 import { register as registerBuildings } from '../../buildings/registerRules';
 import { register as registerCity } from '../../city/registerRules';
 import { register as registerHappiness } from '../../happiness/registerRules';
+import { register as registerProcesses } from '../../processes/registerRules';
+import { register as registerTrade } from '../../trade/registerRules';
 import { register as registerHealth } from '../../health/registerRules';
 import { register as registerImprovements } from '../../improvements/registerRules';
 import { register as registerPromotions } from '../../promotions/registerRules';
@@ -50,7 +52,9 @@ export const withRules = (game: Game): Game => {
   registerHappiness(game);
   registerHealth(game);
   registerImprovements(game);
+  registerProcesses(game);
   registerPromotions(game);
+  registerTrade(game);
   registerTradeRates(game);
   registerTreasury(game);
   registerUnits(game);
