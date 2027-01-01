@@ -5,18 +5,20 @@ const Yields_1 = require("../../world/Yields");
 const Buildings_1 = require("../Buildings");
 const capitalChanged_1 = require("@civ-clone/base-city-improvement-rules/lib/capitalChanged");
 const isBarbarian_1 = require("@civ-clone/base-civilization-barbarian/isBarbarian");
+const cityCulture_1 = require("../../culture/lib/cityCulture");
 const reduceYields_1 = require("@civ-clone/core-yield/lib/reduceYields");
-/** What `city` has to commend it as a capital: its people first, then what it makes. */
-const worthOf = (city, { cityGrowth }) => {
+/** What `city` has to commend it as a capital: its people first, then what it makes and its culture. */
+const worthOf = (city, game) => {
     var _a, _b;
     const [food, production, commerce] = (0, reduceYields_1.reduceYields)(city.yields(), Yields_1.Food, Yields_1.Production, Yields_1.Trade);
-    return (((_b = (_a = cityGrowth
+    return (((_b = (_a = game.cityGrowth
         .entries()
         .find((growth) => growth.city() === city)) === null || _a === void 0 ? void 0 : _a.size()) !== null && _b !== void 0 ? _b : 1) *
         4 +
         food +
         production * 3 +
-        commerce * 2);
+        commerce * 2 +
+        (0, cityCulture_1.levelOf)(city, game));
 };
 /** The Palace of a player who has lost theirs with its city goes up at once in the best they have left. */
 const moveCapital = (player, game) => {

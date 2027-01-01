@@ -1,0 +1,72 @@
+import { Fortified } from '@civ-clone/library-unit/UnitImprovements';
+import { Game } from '@civ-clone/core-game';
+import Player from '@civ-clone/core-player/Player';
+import Unit from '@civ-clone/core-unit/Unit';
+import { Air, Land } from '../../unit/Types';
+import { apart } from '../../world/lib/apart';
+import { isByWater } from '../../world/lib/isByWater';
+import { landPartnerOn } from '../../unit/lib/territory';
+import { withdrawal } from '@civ-clone/base-territory/withdraw';
+
+export type SendHomeGame = Pick<
+  Game,
+  | 'cities'
+  | 'engine'
+  | 'goodyHuts'
+  | 'interactions'
+  | 'landMasses'
+  | 'rules'
+  | 'transports'
+  | 'unitImprovements'
+  | 'units'
+>;
+
+/** Puts `units` off the land they're on, and returns those there was somewhere for. */
+export const sendOff = (units: Unit[], game: SendHomeGame): Unit[] =>
+  withdrawal(game, {
+    distance: (from, to) => apart(from, to).distance,
+    isByLand: (unit) => unit instanceof Land,
+    isByAir: (unit) => unit instanceof Air,
+    // Nobody is sent to open a village.
+    isSafe: (_, tile) => game.goodyHuts.getByTile(tile) === null,
+    isPort: (city) => isByWater(city.tile()),
+    leaving: (unit) =>
+      game.unitImprovements
+        .getByUnit(unit)
+        .filter((improvement) => improvement instanceof Fortified)
+        .forEach((improvement) =>
+          game.unitImprovements.unregister(improvement)
+        ),
+  }).withdraw(units);
+
+/** Whoever finds themselves on the land of somebody they're at peace with, who hasn't let them in, goes from it. */
+export const sendHome = (game: SendHomeGame): void => {
+  const leaving = new Map<Player, Map<Player, Unit[]>>();
+
+  game.units
+    .filter((unit) => !unit.destroyed() && !game.transports.hasUnit(unit))
+    .forEach((unit): void => {
+      const holder = landPartnerOn(unit, unit.tile(), game);
+
+      if (holder === null) {
+        return;
+      }
+
+      const theirs = leaving.get(unit.player()) ?? new Map<Player, Unit[]>();
+
+      theirs.set(holder, [...(theirs.get(holder) ?? []), unit]);
+      leaving.set(unit.player(), theirs);
+    });
+
+  leaving.forEach((from, player) =>
+    from.forEach((units, holder): void => {
+      const gone = sendOff(units, game);
+
+      if (gone.length > 0) {
+        game.engine.emit('units:withdrawn', player, holder, gone);
+      }
+    })
+  );
+};
+
+export default sendHome;

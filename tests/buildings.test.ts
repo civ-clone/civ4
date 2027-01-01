@@ -31,6 +31,7 @@ import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
 import { River } from '../world/TerrainFeatures';
 import { Warrior } from '../unit/Units';
 import { buildItems } from '../buildings/registerAvailableBuildItems';
+import { cultureStores } from '@civ-clone/base-yield-culture/CultureStore';
 import { expect } from 'chai';
 import {
   experienceDependencies,
@@ -450,6 +451,8 @@ describe('a captured city', (): void => {
     found(rival, 5, 5);
     grow(played, city, 2);
     (game as any).rng = Object.assign(() => 0, game.rng);
+    // It's theirs by its culture, whoever holds it.
+    game.extension(cultureStores).forCity(city).add(50);
     city.capture(rival);
     build(played, city, HeroicEpic, WestPoint);
     (game as any).rng = Object.assign(() => 0.99, game.rng);

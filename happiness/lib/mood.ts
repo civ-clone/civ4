@@ -3,6 +3,7 @@ import { Culture } from '../../trade-rate/TradeRates';
 import { Game } from '@civ-clone/core-game';
 import { byTrait, fromTraits } from '../../civilizations/lib/traits';
 import { bonuses } from '../../tables/bonuses';
+import { cultureAnger } from '../../culture/lib/anger';
 import { defines } from '../../tables/defines';
 import { knownImprovement } from '../../improvements/improvementTable';
 import { levelOf } from '../../difficulty/level';
@@ -26,6 +27,7 @@ const angerOf = (city: City, game: Game): Cause[] => {
     ...(isGuarded
       ? []
       : ([[defines.NO_MILITARY_PERCENT_ANGER, 'no-garrison']] as Cause[])),
+    [cultureAnger(city, game), 'foreign-culture'],
   ];
 };
 

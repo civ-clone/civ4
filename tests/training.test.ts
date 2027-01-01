@@ -332,11 +332,11 @@ describe('upgrades', (): void => {
         x > 5 ? new Ocean() : x === 5 ? new Coast() : new Grassland()
       ),
       city = town(player, 2, 2),
-      archer = place(Archer, player, 2, 3);
+      archer = place(Archer, player, 2, 4);
 
     learn(player, 'Feudalism', 'Archery');
     expect(offer(archer)).to.equal(undefined);
-    claim(city, 2, 3);
+    claim(city, 2, 4);
     expect(priced(offer(archer))).to.eql({ Longbowman: 95 });
   });
 
@@ -356,6 +356,7 @@ describe('upgrades', (): void => {
     // Nobody there to do it, however near the city over the water.
     expect(offer(islander)).to.equal(undefined);
     town(player, 7, 5);
+    claim(near, 5, 2);
     expect(priced(offer(islander))).to.eql({ Longbowman: 95 });
     expect(offer(warrior)).to.equal(undefined);
 
@@ -427,6 +428,7 @@ describe('upgrades', (): void => {
     learn(player, 'Astronomy');
     expect(offer(galley)).to.equal(undefined);
     town(player, 4, 5);
+    claim(inland, 5, 2);
     expect(priced(offer(galley))).to.eql({ Galleon: 110 });
 
     const caravel = place(Caravel, player, 5, 2);

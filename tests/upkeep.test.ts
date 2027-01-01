@@ -203,13 +203,13 @@ describe('what a player pays', (): void => {
     expect(costs()['unit-upkeep']).to.equal(undefined);
 
     for (let count = 0; count < 12; count++) {
-      place(Warrior, player, 2, 1);
+      place(Warrior, player, 3, 1);
     }
 
     // Half a gold each, and half that again for the eight abroad.
     expect(costs()['unit-upkeep']).to.equal(-6);
     expect(costs().supply).to.equal(-2);
-    game.extension(tileOwners).claim(at(2, 1), city);
+    game.extension(tileOwners).claim(at(3, 1), city);
     expect(costs().supply).to.equal(undefined);
   });
 
@@ -298,9 +298,12 @@ describe('a process', (): void => {
   it('should turn what a city makes into gold or research, once it’s known how', async (): Promise<void> => {
     const { begin, build, builds, learn, makes, player, town } = await play(),
       city = town(player, 2, 2, 3),
-      [gold, research, production] = [Gold, Research, Production].map((Type) =>
-        makes(city, Type)
-      );
+      [gold, research, production, culture] = [
+        Gold,
+        Research,
+        Production,
+        Culture,
+      ].map((Type) => makes(city, Type));
 
     expect(builds(city)).not.to.include('Wealth');
     learn(player, 'Currency', 'Alphabet');
@@ -319,7 +322,9 @@ describe('a process', (): void => {
     learn(player, 'Music');
     expect(builds(city)).to.include('CultureProcess');
     begin(city, CultureProcess);
-    expect(makes(city, Culture)).to.equal(Math.floor(production * 1.25));
+    expect(makes(city, Culture)).to.equal(
+      culture + Math.floor(production * 1.25)
+    );
   });
 
   it('should leave what was over, and go on until something else is waiting', async (): Promise<void> => {

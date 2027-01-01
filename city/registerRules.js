@@ -18,6 +18,8 @@ const found_1 = require("./Rules/City/found");
 const autoBuild_1 = require("@civ-clone/base-city-auto-build/lib/autoBuild");
 const inDisorder_1 = require("./lib/inDisorder");
 const isHuman_1 = require("@civ-clone/base-difficulty/lib/isHuman");
+const Revolt_1 = require("@civ-clone/base-territory/Revolt");
+const cityCulture_1 = require("../culture/lib/cityCulture");
 const improvementTable_1 = require("../improvements/improvementTable");
 const production_1 = require("./Rules/City/production");
 const registerAvailableSpecialists_1 = require("./registerAvailableSpecialists");
@@ -37,6 +39,8 @@ const register = (game) => {
                 .completed((0, advanceTable_1.advanceOf)(needs)));
     }, shared = (0, cityRules_1.cityRules)('civ4-city', game, {
         autoBuildable: (buildItem) => (0, autoBuild_1.improvementsOnly)(buildItem) && !(0, capitalizationRules_1.isCapitalization)(buildItem.item()),
+        // Nobody is lost of a city that's most theirs already, or that came of its own accord.
+        shrinksWhenCaptured: (city, captor, cause) => !(0, Revolt_1.isRevolt)(cause) && (0, cityCulture_1.mostCulturedIn)(city, game) !== captor,
         isHuman: (player) => (0, isHuman_1.default)(player, game.clients),
         clearedByCity: (improvement) => (0, improvementTable_1.knownRoute)(improvement) === null,
         givenToTile: [

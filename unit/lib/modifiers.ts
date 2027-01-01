@@ -9,6 +9,7 @@ import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
 import { UnitEntry } from '../../tables/units';
 import { defines } from '../../tables/defines';
+import { cityDefence } from '../../culture/lib/defence';
 import { builtDefence, isCityTo } from '../../improvements/lib/fort';
 import { featureEntry } from '../../world/terrainTable';
 import { isHuman } from '@civ-clone/base-difficulty/lib/isHuman';
@@ -20,8 +21,11 @@ import { unitEntry } from '../unitTable';
 export type CombatGame = Pick<
   Game,
   | 'cities'
+  | 'cityImprovements'
   | 'clients'
   | 'difficulty'
+  | 'extension'
+  | 'playerResearch'
   | 'strategyNotes'
   | 'terrainFeatures'
   | 'tileImprovements'
@@ -159,6 +163,7 @@ export const defenceModifiers = (
 ): Modifier[] => {
   const entry = unitEntry(defender),
     tile = defender.tile(),
+    city = game.cities.getByTile(tile),
     inCity = isCityTo(tile, defender.player(), game),
     hill = isHill(tile, game.terrainFeatures),
     growing = growingOn(tile, game),
@@ -170,6 +175,17 @@ export const defenceModifiers = (
             [tile.terrain().constructor.name, landDefence(tile, game)],
             ['Hill', hillDefence(tile, game)],
             ['Built', builtDefence(tile, defender.player(), game)],
+            [
+              'CityDefence',
+              city === null
+                ? 0
+                : cityDefence(
+                    city,
+                    attacker !== null &&
+                      !unitEntry(attacker)?.ignoreBuildingDefense,
+                    game
+                  ),
+            ],
             [
               'Fortified',
               defender instanceof Land

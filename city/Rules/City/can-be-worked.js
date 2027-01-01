@@ -12,7 +12,7 @@ const getRules = ({ playerResearch, }) => [
     new CanBeWorked_1.default('civ4-city:city/can-be-worked/water', new Criterion_1.default((tile) => tile.isWater()), new Effect_1.default((tile, city) => fishing.some(({ advance }) => playerResearch.getByPlayer(city.player()).completed(advance)))),
     // Peaks and frozen seas among them.
     new CanBeWorked_1.default('civ4-city:city/can-be-worked/makes-something', new Effect_1.default((tile, city) => city.tileYields(tile).some((tileYield) => tileYield.value() > 0))),
-    new CanBeWorked_1.default('civ4-city:city/can-be-worked/not-held-by-another', new Effect_1.default((tile, city) => [null, city.player()].includes((0, TileOwner_1.holderOf)(tile)))),
+    new CanBeWorked_1.default('civ4-city:city/can-be-worked/held', new Effect_1.default((tile, city) => (0, TileOwner_1.holderOf)(tile) === city.player())),
 ];
 exports.getRules = getRules;
 exports.default = exports.getRules;

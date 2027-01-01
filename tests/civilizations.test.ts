@@ -178,7 +178,8 @@ describe('leaders', (): void => {
       );
 
     expect([poor, rich]).to.eql([0, 3]);
-    expect(makes(city, Culture)).to.equal(2);
+    // And as much from its Palace.
+    expect(makes(city, Culture)).to.equal(2 + 2);
     // Once for the land, with what a city there adds to it and without.
     expect(made(city.tileYields(at(7, 3)))).to.equal(3);
     new (Colossus as any)(city, game.rules);

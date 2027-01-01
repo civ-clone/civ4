@@ -11,7 +11,14 @@ import {
   Library,
   Lighthouse,
 } from '../buildings/Buildings';
-import { Coast, Desert, Grassland, Mountains, Ocean } from '../world/Terrains';
+import {
+  Coast,
+  Desert,
+  Grassland,
+  Mountains,
+  Ocean,
+  Plains,
+} from '../world/Terrains';
 import {
   Culture,
   Espionage,
@@ -48,11 +55,12 @@ import Player from '@civ-clone/core-player/Player';
 import Tile from '@civ-clone/core-world/Tile';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
 import SpecialistLimit from '@civ-clone/base-city-lifecycle/Rules/SpecialistLimit';
+import { cultureOnTiles } from '../culture/CultureOnTile';
 import { cityWorks } from '../city/CityWorks';
 import { expect } from 'chai';
 import { play as playCities, withRules } from './lib/play';
 import { productionFrom } from '../city/Rules/Tile/feature-cleared';
-import { tileOwners } from '@civ-clone/core-territory/TileOwner';
+import { TileOwner, tileOwners } from '@civ-clone/core-territory/TileOwner';
 
 const play = async (...args: Parameters<typeof playCities>) => {
   const played = await playCities(...args),
@@ -95,7 +103,8 @@ describe('a city', (): void => {
     const { build, found, game, learn, makes, player, rate } = await play(),
       city = found(player, 2, 2);
 
-    // Its own tile makes as much as it ever could of each, and its Palace eight of the commerce.
+    // Its own tile makes as much as it ever could of each, and its Palace eight of the commerce, and a
+    //  little culture.
     expect(
       [Food, Production, Trade].map((YieldType) => makes(city, YieldType))
     ).to.eql([2, 1, 9]);
@@ -103,7 +112,7 @@ describe('a city', (): void => {
       [Research, Gold, Culture, Espionage].map((YieldType) =>
         makes(city, YieldType)
       )
-    ).to.eql([9, 0, 0, 4]);
+    ).to.eql([9, 0, 2, 4]);
 
     rate(player, 50);
     expect([makes(city, Research), makes(city, Gold)]).to.eql([4.5, 4.5]);
@@ -161,7 +170,7 @@ describe('a saved game', (): void => {
             );
           });
         // It does this for itself in the game that's played.
-        each.classes.register(Gold);
+        each.classes.register(Gold, TileOwner);
         registerClasses(each);
 
         return each;
@@ -265,9 +274,12 @@ describe('what buildings add to tiles', (): void => {
 
 describe('a tile lost', (): void => {
   it('should be left at the start of the next turn', async (): Promise<void> => {
-    const { at, found, game, player, rival } = await play(),
+    // The best of its land is to the east.
+    const { at, found, game, player, rival } = await play(1, (x) =>
+        x === 3 ? new Grassland() : new Plains()
+      ),
       city = found(player, 2, 2),
-      theirs = found(rival, 6, 2),
+      theirs = found(rival, 4, 2),
       worked = () =>
         game.workedTiles
           .getByCity(city)
@@ -275,8 +287,12 @@ describe('a tile lost', (): void => {
           .filter((tile) => tile !== city.tile()),
       [lost] = worked();
 
-    game.extension(tileOwners).claim(lost, theirs);
+    expect(lost.x()).to.equal(3);
+    [1, 2, 3].forEach((y) =>
+      game.extension(cultureOnTiles).add(at(3, y), rival, 1000)
+    );
     game.rules.process(TurnStart, player);
+    expect(game.extension(tileOwners).cityOf(lost) === theirs).to.equal(true);
     expect([worked().length, worked().includes(lost)]).to.eql([1, false]);
     expect(at(2, 2) === city.tile()).to.equal(true);
   });
@@ -304,6 +320,7 @@ describe('a tile', (): void => {
 
     expect(mayWork(city, at(3, 2))).to.equal(false);
     expect(mayWork(city, at(3, 3))).to.equal(true);
+    game.extension(tileOwners).release(at(3, 3));
     game.extension(tileOwners).claim(at(3, 3), theirs);
     expect(mayWork(city, at(3, 3))).to.equal(false);
 
