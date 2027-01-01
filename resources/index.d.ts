@@ -1,0 +1,2 @@
+import './registerResources';
+import './registerRules';
