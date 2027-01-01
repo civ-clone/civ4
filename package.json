@@ -1,0 +1,30 @@
+{
+  "name": "@civ-clone/civ4",
+  "version": "0.1.0",
+  "description": "Civilization IV's rules for civ-clone (Beyond the Sword). The tables its rules are built from, so far: no game can be played with it yet.",
+  "repository": "git@github.com:civ-clone/civ4.git",
+  "author": "dom111 <dom111@users.noreply.github.com>",
+  "license": "MIT",
+  "keywords": [
+    "typescript",
+    "civilization"
+  ],
+  "private": true,
+  "scripts": {
+    "prettier:check": "prettier --config .prettierrc --check '**/*.ts'",
+    "prettier:format": "prettier --config .prettierrc '**/*.ts' --write",
+    "test": "ts-mocha -p tsconfig.test.json 'tests/**/*.test.ts'",
+    "ts:compile": "tsc --build tsconfig.json --force"
+  },
+  "devDependencies": {
+    "@types/chai": "^4.0.0",
+    "@types/mocha": "^10.0.0",
+    "@types/node": "^22.0.0",
+    "chai": "^4.0.0",
+    "mocha": "^10.0.0",
+    "prettier": "2.8.8",
+    "ts-mocha": "^10.0.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.0.0"
+  }
+}

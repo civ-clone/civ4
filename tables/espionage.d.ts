@@ -1,0 +1,32 @@
+export interface EspionageEntry {
+  key: string;
+  name: string;
+  cost?: number;
+  isPassive?: boolean;
+  seeDemographics?: boolean;
+  targetsCity?: boolean;
+  visibilityLevel?: number;
+  investigateCity?: boolean;
+  seeResearch?: boolean;
+  noActiveMissions?: boolean;
+  selectPlot?: boolean;
+  destroyImprovement?: boolean;
+  isTwoPhases?: boolean;
+  difficultyMod?: number;
+  destroyBuildingCostFactor?: number;
+  destroyProjectCostFactor?: number;
+  destroyProductionCostFactor?: number;
+  stealTreasuryTypes?: number;
+  cityInsertCultureAmountFactor?: number;
+  cityInsertCultureCostFactor?: number;
+  cityPoisonWaterCounter?: number;
+  cityUnhappinessCounter?: number;
+  cityRevoltCounter?: number;
+  buyTechCostFactor?: number;
+  switchCivicCostFactor?: number;
+  switchReligionCostFactor?: number;
+  counterespionageNumTurns?: number;
+  counterespionageMod?: number;
+}
+export declare const espionage: EspionageEntry[];
+export default espionage;
