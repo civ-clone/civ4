@@ -34,6 +34,7 @@ import Client from '@civ-clone/core-client/Client';
 import { Game } from '@civ-clone/core-game';
 import Generator from '@civ-clone/core-world-generator/Generator';
 import Moved from '@civ-clone/core-unit/Rules/Moved';
+import { Aztec } from '../civilizations/Civilizations';
 import Player from '@civ-clone/core-player/Player';
 import PlayerResearch from '@civ-clone/core-science/PlayerResearch';
 import Promotion from '@civ-clone/core-unit-promotion/Promotion';
@@ -79,6 +80,15 @@ const {
   Wolf,
   Workers,
 } = Units as unknown as { [name: string]: typeof Unit };
+
+/** Somebody else, at peace with nobody yet. */
+const ally = (game: Game): Player => {
+  const player = new Player(game.rules);
+
+  player.setCivilization(new Aztec());
+
+  return player;
+};
 
 describe('units', (): void => {
   it('should have a class for every unit there is, but for those whose own rules are still to come', (): void => {
@@ -516,6 +526,7 @@ describe('who defends', (): void => {
     const { at, attack, game, place, player, rival } = await play(),
       friend = new Player(game.rules);
 
+    friend.setCivilization(new Aztec());
     game.players.register(friend);
     game.interactions.register(new Peace(player, friend, game.rules));
 
@@ -575,7 +586,7 @@ describe('forts', (): void => {
 describe('strikes around', (): void => {
   it('should hit enemies only', async (): Promise<void> => {
     const { at, attack, game, place, player, rival } = await play(),
-      friend = new Player(game.rules),
+      friend = ally(game),
       target = place(Axeman, rival, 3, 2),
       others = [place(Warrior, player, 3, 2), place(Warrior, friend, 3, 2)];
 

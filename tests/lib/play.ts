@@ -5,7 +5,7 @@ import Barbarian from '@civ-clone/base-civilization-barbarian/Barbarian';
 import { Game } from '@civ-clone/core-game';
 import City from '@civ-clone/core-city/City';
 import { Food, Production } from '../../city/Yields';
-import Civilization from '@civ-clone/core-civilization/Civilization';
+import { Arabian, Roman } from '../../civilizations/Civilizations';
 import Generator from '@civ-clone/core-world-generator/Generator';
 import Player from '@civ-clone/core-player/Player';
 import PlayerResearch from '@civ-clone/core-science/PlayerResearch';
@@ -29,6 +29,7 @@ import { reduceYield } from '@civ-clone/core-yield/lib/reduceYields';
 import { grantPromotion } from '@civ-clone/core-unit-promotion/promotions';
 import { register as registerBuildings } from '../../buildings/registerRules';
 import { register as registerCity } from '../../city/registerRules';
+import { register as registerCivilizations } from '../../civilizations/registerRules';
 import { register as registerHappiness } from '../../happiness/registerRules';
 import { register as registerProcesses } from '../../processes/registerRules';
 import { register as registerTrade } from '../../trade/registerRules';
@@ -40,9 +41,6 @@ import { register as registerTreasury } from '../../treasury/registerRules';
 import { register as registerUnits } from '../../unit/registerRules';
 import { register as registerWorld } from '../../world/registerRules';
 
-class Roman extends Civilization {}
-class Arabian extends Civilization {}
-
 const rows = 7,
   columns = 9;
 
@@ -50,6 +48,7 @@ const rows = 7,
 export const withRules = (game: Game): Game => {
   registerBuildings(game);
   registerCity(game);
+  registerCivilizations(game);
   registerHappiness(game);
   registerHealth(game);
   registerImprovements(game);

@@ -29,6 +29,7 @@ import UpgradeTarget from '@civ-clone/base-unit-upgrade/lib/Rules/UpgradeTarget'
 import Upgraded from '@civ-clone/base-unit-upgrade/lib/Rules/Upgraded';
 import { apart } from '../../../world/lib/apart';
 import { computersPay } from '../../../difficulty/computersPay';
+import { freePromotionsOf } from '../../../promotions/Rules/created';
 import { defines } from '../../../tables/defines';
 import { holderOf } from '@civ-clone/core-territory/TileOwner';
 import { isBarbarian } from '@civ-clone/base-civilization-barbarian/isBarbarian';
@@ -178,7 +179,7 @@ export const getRules = (
           unitImprovementRegistry: game.unitImprovements,
         }).map(({ constructor }) => constructor);
 
-        Object.keys(knownUnit(unit)?.entry.freePromotions ?? {})
+        freePromotionsOf(unit)
           .map(promotionOf)
           .filter((promotion) => !has.includes(promotion))
           .forEach((promotion) =>
