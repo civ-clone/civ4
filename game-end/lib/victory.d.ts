@@ -28,7 +28,7 @@ export declare const winsByCulture: (
   player: Player,
   game: VictoryGame
 ) => boolean;
-/** Who has the best score once time's up, or nobody before that. */
+/** Who has the best score once the last turn's been played, or nobody before that. */
 export declare const bestAtTheEnd: (
   turn: number,
   game: VictoryGame

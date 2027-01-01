@@ -1,4 +1,4 @@
-import { ScoreGame, TERMS, scoreOf, totalScore } from '../../lib/score';
+import { ScoreGame, TERMS, scoreOf, runningScore } from '../../lib/score';
 import Effect from '@civ-clone/core-rule/Effect';
 import Player from '@civ-clone/core-player/Player';
 import Rank from '@civ-clone/core-power/Rules/Rank';
@@ -18,7 +18,7 @@ export const getRules = (game: ScoreGame): (Rank | Score)[] => [
   ),
   new Rank(
     'civ4-score:player/rank',
-    new Effect((player: Player): number => totalScore(player, game))
+    new Effect((player: Player): number => runningScore(player, game))
   ),
 ];
 

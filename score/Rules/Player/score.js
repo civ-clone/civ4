@@ -11,7 +11,7 @@ const getRules = (game) => [
         term,
         value: (0, score_1.scoreOf)(player, game)[term],
     })))),
-    new Rank_1.default('civ4-score:player/rank', new Effect_1.default((player) => (0, score_1.totalScore)(player, game))),
+    new Rank_1.default('civ4-score:player/rank', new Effect_1.default((player) => (0, score_1.runningScore)(player, game))),
 ];
 exports.getRules = getRules;
 exports.default = exports.getRules;

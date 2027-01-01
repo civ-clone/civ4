@@ -1,15 +1,18 @@
 import { Deity, Noble } from '../difficulty/Difficulties';
-import { Warrior, Workers } from '../unit/Units';
+import MilitaryStrength from '@civ-clone/core-power/Rules/MilitaryStrength';
+import Start from '@civ-clone/core-turn-based-game/Rules/Start';
+import { MachineGun, Warrior, Workers } from '../unit/Units';
 import {
   contenders,
   dominates,
   dominationNeeds,
   legendsOf,
 } from '../game-end/lib/victory';
-import { landOf, scoreOf, totalScore } from '../score/lib/score';
+import { landOf, runningScore, scoreOf, totalScore } from '../score/lib/score';
 import City from '@civ-clone/core-city/City';
 import Client from '@civ-clone/core-client/Client';
 import End from '@civ-clone/core-turn-based-game/Rules/End';
+import { Barracks } from '../buildings/Buildings';
 import { Pyramids } from '../buildings/Wonders';
 import Rank from '@civ-clone/core-power/Rules/Rank';
 import World from '@civ-clone/core-world/World';
@@ -111,15 +114,33 @@ describe('a score', (): void => {
 
     expect(await at(Noble, 100, false)).to.be.closeTo(1, 0.01);
     expect(await at(Deity, 100, false)).to.be.closeTo(2, 0.01);
-    expect(await at(Noble, 100, true)).to.be.greaterThan(
-      await at(Noble, 400, true)
-    );
+    expect(await at(Noble, 400, true)).to.be.greaterThan(1);
+    // All there is, 56 tiles, is taken to have grown from 21 by as many times each turn: 56 / (21 × 2 ^ 0.2).
+    expect(await at(Noble, 100, true)).to.be.closeTo(2.324, 0.01);
+  });
+
+  it('should be as it stands for ranking players, even once it’s won', async (): Promise<void> => {
+    const { found, game, player, rival } = await setUp();
+
+    found(player, 3, 3);
+    game.turn.set(100);
+
+    const before = runningScore(player, game);
+
+    endGame('culture', player, game.gameResult, game.rules, game.turn);
+    expect(totalScore(player, game)).to.be.greaterThan(before);
+    expect(runningScore(player, game)).to.equal(before);
+    expect(game.rules.process(Rank, player)).to.eql([before]);
+
+    // Nor does anybody out of the game have any.
+    game.playerResearch.getByPlayer(rival).addAdvance(advanceOf('Mining'));
+    expect(totalScore(rival, game)).to.equal(0);
   });
 });
 
 describe('power', (): void => {
   it('should be of soldiers, people and what’s known', async (): Promise<void> => {
-    const { found, game, grow, place, player } = await setUp(),
+    const { found, game, grow, learn, place, player } = await setUp(),
       none = powerOf(player, game);
 
     expect(none).to.equal(0);
@@ -129,6 +150,20 @@ describe('power', (): void => {
     expect(powerOf(player, game)).to.equal(2);
     grow(found(player, 3, 3), 5);
     expect(powerOf(player, game)).to.equal(4);
+    learn(player, 'Archery');
+    expect(powerOf(player, game)).to.equal(4 + 6);
+    new Barracks(game.cities.getByPlayer(player)[0], game.rules);
+    expect(powerOf(player, game)).to.equal(4 + 6 + 3);
+  });
+
+  it('should count what only ever defends for nothing in attack', async (): Promise<void> => {
+    const { game, place, player } = await setUp(),
+      of = (UnitType: typeof Warrior) =>
+        game.rules.process(MilitaryStrength, place(UnitType, player, 1, 1))[0];
+
+    expect(of(Warrior)).to.eql({ attack: 2, defence: 2 });
+    expect(of(MachineGun).attack).to.equal(0);
+    expect(of(MachineGun).defence).to.be.greaterThan(0);
   });
 });
 
@@ -161,7 +196,6 @@ describe('winning', (): void => {
     const city = found(player, 5, 2),
       owners = game.extension(tileOwners);
 
-    grow(city, 8);
     expect(contenders(game)).lengthOf(2);
     end();
     expect(won()).to.equal(null);
@@ -170,6 +204,10 @@ describe('winning', (): void => {
       .tiles()
       .filter((tile) => holderOf(tile) === null)
       .forEach((tile) => owners.claim(tile, city));
+    // Now of the land, and not of the people.
+    grow(game.cities.getByPlayer(rival)[0], 3);
+    expect(dominates(player, game)).to.equal(false);
+    grow(city, 12);
     expect(dominates(player, game)).to.equal(true);
     end();
     expect(won()![0]).to.equal('domination');
@@ -199,10 +237,18 @@ describe('winning', (): void => {
     game.engine.on('game:retirement-warning', (year: number) =>
       told.push(year)
     );
-    game.turn.set(gameTurns);
+
+    // Everybody's told twenty years before, and only once.
+    for (let turn = gameTurns - 60; turn < gameTurns; turn++) {
+      game.turn.set(turn);
+      game.rules.process(Start, game.turn);
+    }
+
+    expect(told).to.eql([2050]);
+    game.turn.set(gameTurns - 1);
     end();
     expect(won()).to.equal(null);
-    game.turn.set(gameTurns + 1);
+    game.turn.set(gameTurns);
     end();
     expect(won()![0]).to.equal('date');
     expect(won()![1] === rival).to.equal(true);

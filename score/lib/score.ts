@@ -1,5 +1,6 @@
 import { advanceTable, knownAdvance } from '../../science/advanceTable';
 import { Game } from '@civ-clone/core-game';
+import GameResult from '@civ-clone/core-turn-based-game/GameResult';
 import Player from '@civ-clone/core-player/Player';
 import Tile from '@civ-clone/core-world/Tile';
 import World from '@civ-clone/core-world/World';
@@ -12,6 +13,7 @@ import { eras } from '../../tables/eras';
 import { featureEntry } from '../../world/terrainTable';
 import { gameTurns } from '../../game-year/lib/calendar';
 import { heldBy } from '@civ-clone/core-territory/TileOwner';
+import isDefeated from '@civ-clone/base-player/lib/isDefeated';
 import { levelNumbers } from '../../difficulty/level';
 import { difficulties } from '../../tables/difficulties';
 import { natureOf } from '../../world/Rules/Tile/yield';
@@ -26,6 +28,7 @@ export type ScoreGame = Pick<
   | 'landMasses'
   | 'playerResearch'
   | 'terrainFeatures'
+  | 'units'
 >;
 
 /** What a score is made of. */
@@ -164,13 +167,20 @@ const amountsOf = (player: Player, game: ScoreGame): Amounts => ({
 
 /**
  * Each part of `player`'s score, by the share they have of all there is. Once the game's over it's worth more the harder
- *  it was, and whoever won has their share counted of what there'd usually be by then, so the sooner the better.
+ *  it was, and whoever won has their share counted of what there'd usually be by then, so the sooner the better. With
+ *  `result` `null` it's as it stands, as if the game were still on. Nobody who's out has any.
  */
-export const scoreOf = (player: Player, game: ScoreGame): Amounts => {
-  const world = currentWorld(game.landMasses),
-    result = game.gameResult.get();
+export const scoreOf = (
+  player: Player,
+  game: ScoreGame,
+  result: GameResult | null = game.gameResult.get()
+): Amounts => {
+  const world = currentWorld(game.landMasses);
 
-  if (world === null) {
+  if (
+    world === null ||
+    isDefeated(player, game.cities, game.units, null, () => true)
+  ) {
     return { citizens: 0, land: 0, advances: 0, wonders: 0 };
   }
 
@@ -197,7 +207,9 @@ export const scoreOf = (player: Player, game: ScoreGame): Amounts => {
           : begun * Math.pow(Math.floor(most[term] / begun), along);
 
       score[term] = Math.floor(
-        ((all === 0 ? 1 : amounts[term] / all) * FACTORS[term] * handicap) / 100
+        (Math.floor((all === 0 ? 1 : amounts[term] / all) * FACTORS[term]) *
+          handicap) /
+          100
       );
 
       return score;
@@ -209,5 +221,9 @@ export const scoreOf = (player: Player, game: ScoreGame): Amounts => {
 /** All of it together. */
 export const totalScore = (player: Player, game: ScoreGame): number =>
   sum(Object.values(scoreOf(player, game)));
+
+/** And as it stands, which is what players are ranked by, whether or not the game's been won. */
+export const runningScore = (player: Player, game: ScoreGame): number =>
+  sum(Object.values(scoreOf(player, game, null)));
 
 export default scoreOf;

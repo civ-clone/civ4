@@ -1,4 +1,9 @@
-import { ScoreGame, landOf, peopleOf, totalScore } from '../../score/lib/score';
+import {
+  ScoreGame,
+  landOf,
+  peopleOf,
+  runningScore,
+} from '../../score/lib/score';
 import { Game } from '@civ-clone/core-game';
 import Player from '@civ-clone/core-player/Player';
 import civilizations from '@civ-clone/base-game-end/lib/civilizations';
@@ -93,10 +98,10 @@ export const legendsOf = (player: Player, game: VictoryGame): number =>
 export const winsByCulture = (player: Player, game: VictoryGame): boolean =>
   legendsOf(player, game) >= cultural.numCultureCities!;
 
-/** Who has the best score once time's up, or nobody before that. */
+/** Who has the best score once the last turn's been played, or nobody before that. */
 export const bestAtTheEnd = (turn: number, game: VictoryGame): Player | null =>
-  turn - 1 < gameTurns
+  turn < gameTurns
     ? null
     : contenders(game)
-        .map((player): [Player, number] => [player, totalScore(player, game)])
+        .map((player): [Player, number] => [player, runningScore(player, game)])
         .sort(([, one], [, other]) => other - one)[0]?.[0] ?? null;

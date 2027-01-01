@@ -68,5 +68,6 @@ first, then Warlords', then the original game's, as the game does.
 - Barbarians and beasts come, but until computer players do they stay where they came and their cities make nothing.
   Where a barbarians' city goes is chosen by what's around it, as a start is, and its name is from a list of our own.
 - A game can be won by conquest, domination, culture or the best score when time's up. The spaceship and the United
-  Nations are to come. Land counts to a score as soon as it's held, where the original waits twenty turns, and of two
-  with the same score at the end one wins.
+  Nations are to come. A civilization with units and no city still stands in the way of a conquest. Land counts to a
+  score as soon as it's held, where the original waits twenty turns, and of two with the same score at the end one
+  wins.

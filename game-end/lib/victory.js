@@ -55,13 +55,13 @@ const legendsOf = (player, game) => game.cities
 exports.legendsOf = legendsOf;
 const winsByCulture = (player, game) => (0, exports.legendsOf)(player, game) >= cultural.numCultureCities;
 exports.winsByCulture = winsByCulture;
-/** Who has the best score once time's up, or nobody before that. */
+/** Who has the best score once the last turn's been played, or nobody before that. */
 const bestAtTheEnd = (turn, game) => {
     var _a, _b;
-    return turn - 1 < calendar_1.gameTurns
+    return turn < calendar_1.gameTurns
         ? null
         : (_b = (_a = (0, exports.contenders)(game)
-            .map((player) => [player, (0, score_1.totalScore)(player, game)])
+            .map((player) => [player, (0, score_1.runningScore)(player, game)])
             .sort(([, one], [, other]) => other - one)[0]) === null || _a === void 0 ? void 0 : _a[0]) !== null && _b !== void 0 ? _b : null;
 };
 exports.bestAtTheEnd = bestAtTheEnd;

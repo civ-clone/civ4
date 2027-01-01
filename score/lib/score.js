@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.totalScore = exports.scoreOf = exports.peopleOf = exports.landOf = exports.TERMS = void 0;
+exports.runningScore = exports.totalScore = exports.scoreOf = exports.peopleOf = exports.landOf = exports.TERMS = void 0;
 const advanceTable_1 = require("../../science/advanceTable");
 const buildingClasses_1 = require("../../tables/buildingClasses");
 const buildings_1 = require("../../buildings/lib/buildings");
@@ -11,6 +11,7 @@ const eras_1 = require("../../tables/eras");
 const terrainTable_1 = require("../../world/terrainTable");
 const calendar_1 = require("../../game-year/lib/calendar");
 const TileOwner_1 = require("@civ-clone/core-territory/TileOwner");
+const isDefeated_1 = require("@civ-clone/base-player/lib/isDefeated");
 const level_1 = require("../../difficulty/level");
 const difficulties_1 = require("../../tables/difficulties");
 const yield_1 = require("../../world/Rules/Tile/yield");
@@ -85,11 +86,13 @@ const amountsOf = (player, game) => ({
 });
 /**
  * Each part of `player`'s score, by the share they have of all there is. Once the game's over it's worth more the harder
- *  it was, and whoever won has their share counted of what there'd usually be by then, so the sooner the better.
+ *  it was, and whoever won has their share counted of what there'd usually be by then, so the sooner the better. With
+ *  `result` `null` it's as it stands, as if the game were still on. Nobody who's out has any.
  */
-const scoreOf = (player, game) => {
-    const world = (0, currentWorld_1.currentWorld)(game.landMasses), result = game.gameResult.get();
-    if (world === null) {
+const scoreOf = (player, game, result = game.gameResult.get()) => {
+    const world = (0, currentWorld_1.currentWorld)(game.landMasses);
+    if (world === null ||
+        (0, isDefeated_1.default)(player, game.cities, game.units, null, () => true)) {
         return { citizens: 0, land: 0, advances: 0, wonders: 0 };
     }
     const most = mostIn(world, game), amounts = amountsOf(player, game), handicap = result === null
@@ -106,7 +109,9 @@ const scoreOf = (player, game) => {
             : begun === 0
                 ? most[term] * along
                 : begun * Math.pow(Math.floor(most[term] / begun), along);
-        score[term] = Math.floor(((all === 0 ? 1 : amounts[term] / all) * FACTORS[term] * handicap) / 100);
+        score[term] = Math.floor((Math.floor((all === 0 ? 1 : amounts[term] / all) * FACTORS[term]) *
+            handicap) /
+            100);
         return score;
     }, { citizens: 0, land: 0, advances: 0, wonders: 0 });
 };
@@ -114,5 +119,8 @@ exports.scoreOf = scoreOf;
 /** All of it together. */
 const totalScore = (player, game) => sum(Object.values((0, exports.scoreOf)(player, game)));
 exports.totalScore = totalScore;
+/** And as it stands, which is what players are ranked by, whether or not the game's been won. */
+const runningScore = (player, game) => sum(Object.values((0, exports.scoreOf)(player, game, null)));
+exports.runningScore = runningScore;
 exports.default = exports.scoreOf;
 //# sourceMappingURL=score.js.map
