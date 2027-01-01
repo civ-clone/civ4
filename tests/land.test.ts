@@ -3,7 +3,7 @@ import PickGenerator from '@civ-clone/core-world-generator/Rules/PickGenerator';
 import { bodiesOf } from '../world/lib/landMasses';
 import { forgetYields } from '../world/lib/forgetYields';
 import { nearestSize } from '../world/lib/worldSize';
-import { latitudeOf } from '../resources/lib/placeResources';
+import { latitudeOf } from '../world/lib/latitude';
 import {
   Coast,
   Desert,

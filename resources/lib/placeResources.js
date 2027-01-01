@@ -1,19 +1,14 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.placeResources = exports.latitudeOf = void 0;
+exports.placeResources = void 0;
 const landMasses_1 = require("../../world/lib/landMasses");
 const resourceTable_1 = require("../resourceTable");
 const terrainTable_1 = require("../../world/terrainTable");
 const onTile_1 = require("../../world/lib/onTile");
+const latitude_1 = require("../../world/lib/latitude");
 const bonusClasses_1 = require("../../tables/bonusClasses");
 const resourceOn_1 = require("./resourceOn");
 const worldSize_1 = require("../../world/lib/worldSize");
-/** How far `tile` is from the equator, of 90. */
-const latitudeOf = (tile, world) => {
-    const middle = (world.height() - 1) / 2;
-    return middle === 0 ? 0 : (Math.abs(tile.y() - middle) / middle) * 90;
-};
-exports.latitudeOf = latitudeOf;
 // As the game counts a distance: a step across a corner is a step and a half.
 const distanceBetween = (a, b, world) => {
     const along = (from, to, size) => Math.min(Math.abs(from - to), size - Math.abs(from - to)), x = along(a.x(), b.x(), world.width()), y = along(a.y(), b.y(), world.height());
@@ -58,7 +53,7 @@ const placeResources = (world, terrainFeatureRegistry, randomNumberGenerator) =>
             ground: (_b = (_a = (0, terrainTable_1.terrainEntry)(tile.terrain())) === null || _a === void 0 ? void 0 : _a.key) !== null && _b !== void 0 ? _b : '',
             growing: growingOn(tile),
             hill: (0, onTile_1.isHill)(tile, terrainFeatureRegistry),
-            latitude: (0, exports.latitudeOf)(tile, world),
+            latitude: (0, latitude_1.latitudeOf)(tile, world),
             river: (0, onTile_1.isRiverSide)(tile, terrainFeatureRegistry),
             size: bodies.get(tile).size,
         });

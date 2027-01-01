@@ -1,3 +1,4 @@
+import './buildings';
 import './difficulty';
 import './improvements';
 import './promotions';
