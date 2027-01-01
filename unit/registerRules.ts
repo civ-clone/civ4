@@ -32,6 +32,7 @@ import { landPartnerOn } from './lib/territory';
 import { pillageTarget } from '@civ-clone/base-unit-action-pillage/lib/pillageTarget';
 import { improvementTable } from '../improvements/improvementTable';
 import { restow } from '@civ-clone/base-unit-orders/sleepAboard';
+import seen from './Rules/Unit/seen';
 import jobs from './Rules/Player/jobs';
 import underWay from './Rules/Player/under-way';
 import unitJobs from './Rules/Unit/jobs';
@@ -108,6 +109,7 @@ export const register = (game: Game): void => {
     ...lifecycle.impassable,
     ...lifecycle.lostAtSea,
     ...healing(game),
+    ...seen(game),
     ...jobs(game),
     ...underWay(game),
     ...unitJobs(game),

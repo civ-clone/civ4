@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.getRules = exports.mayAttackAgain = void 0;
 const Actions_1 = require("../../Actions");
 const Attack_1 = require("@civ-clone/base-unit-action-attack/Attack");
+const seen_1 = require("@civ-clone/base-unit-seen/lib/seen");
 const capture_1 = require("../../lib/capture");
 const stepCost_1 = require("../../lib/stepCost");
 const Captured_1 = require("@civ-clone/core-city/Rules/Captured");
@@ -37,7 +38,9 @@ const getRules = (game) => {
         new Destroyed_1.default('civ4-unit:unit/destroyed/forget-attacks', new Effect_1.default((unit) => attacks.forget(unit, game))),
         // There's no battle with those who can't fight: whoever comes has them (`aftermath`, below). It's an attack all the
         //  same.
-        new Attack_1.Unopposed('civ4-unit:unit/unopposed', new Criterion_1.default((unit, defender, action) => game.units.getByTile(action.to()).every((other) => !(0, battle_1.canDefend)(other))), new Effect_1.default((unit, defender, action) => {
+        new Attack_1.Unopposed('civ4-unit:unit/unopposed', new Criterion_1.default((unit, defender, action) => game.units
+            .getByTile(action.to())
+            .every((other) => !(0, battle_1.canDefend)(other) || !(0, seen_1.isSeenBy)(other, unit.player(), game.rules))), new Effect_1.default((unit, defender, action) => {
             began.set(action, unit.moves().value());
             attacks.add(unit, game);
             game.rules.process(Moved_1.default, unit, action);

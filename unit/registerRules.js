@@ -30,8 +30,8 @@ const territory_1 = require("./lib/territory");
 const pillageTarget_1 = require("@civ-clone/base-unit-action-pillage/lib/pillageTarget");
 const improvementTable_1 = require("../improvements/improvementTable");
 const sleepAboard_1 = require("@civ-clone/base-unit-orders/sleepAboard");
+const seen_1 = require("./Rules/Unit/seen");
 const jobs_1 = require("./Rules/Player/jobs");
-const under_way_1 = require("./Rules/Player/under-way");
 const jobs_2 = require("./Rules/Unit/jobs");
 const sharedWork_1 = require("./Rules/Unit/sharedWork");
 const stillness_1 = require("./Rules/Unit/stillness");
@@ -71,7 +71,7 @@ const register = (game) => {
     }), { barbariansToo: true }), ...Requirements_1.trainingRequirements, ...Requirements_1.replacedBy);
     game.rules.register(
     // First, so that no rule below can be asked about a unit before its traits are declared.
-    ...(0, traits_1.default)(), ...(0, action_1.default)(game), ...lifecycle.activate, ...(0, canEnter_1.default)(game), ...(0, canStow_1.default)(), ...(0, build_1.getRules)(game), ...(0, build_cost_1.getRules)(game), ...(0, combat_1.default)(game), ...lifecycle.created, ...(0, defeated_1.default)(game), ...lifecycle.destroyed, ...lifecycle.expectedMovementCost, ...lifecycle.shortStepChance, ...lifecycle.halted, ...lifecycle.impassable, ...lifecycle.lostAtSea, ...(0, healing_1.default)(game), ...(0, jobs_1.default)(game), ...(0, under_way_1.default)(game), ...(0, jobs_2.default)(game), ...(0, moved_1.default)(game), ...(0, movementCost_1.default)(game), ...(0, sharedWork_1.default)(game), ...(0, aftermath_1.default)(game), ...lifecycle.playerAction, (0, pillageTarget_1.pillageTarget)('civ4-unit', (0, mayBePillaged_1.default)(game.rules, action_1.pillageable), 
+    ...(0, traits_1.default)(), ...(0, action_1.default)(game), ...lifecycle.activate, ...(0, canEnter_1.default)(game), ...(0, canStow_1.default)(), ...(0, build_1.getRules)(game), ...(0, build_cost_1.getRules)(game), ...(0, combat_1.default)(game), ...lifecycle.created, ...(0, defeated_1.default)(game), ...lifecycle.destroyed, ...lifecycle.expectedMovementCost, ...lifecycle.shortStepChance, ...lifecycle.halted, ...lifecycle.impassable, ...lifecycle.lostAtSea, ...(0, healing_1.default)(game), ...(0, seen_1.default)(game), ...(0, jobs_1.default)(game), ...(0, jobs_2.default)(game), ...(0, moved_1.default)(game), ...(0, movementCost_1.default)(game), ...(0, sharedWork_1.default)(game), ...(0, aftermath_1.default)(game), ...lifecycle.playerAction, (0, pillageTarget_1.pillageTarget)('civ4-unit', (0, mayBePillaged_1.default)(game.rules, action_1.pillageable), 
     // What's been made of the tile goes before its road.
     improvementTable_1.improvementTable.map(({ improvement }) => improvement)), ...(0, stillness_1.default)(game), 
     // Boarding leaves a unit the rest of its moves, to land with if the ship gets there.

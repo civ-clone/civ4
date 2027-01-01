@@ -4,6 +4,7 @@ import { Outcome, canDefend, withdrawal } from './battle';
 import Unit from '@civ-clone/core-unit/Unit';
 import { areEnemies } from '../../diplomacy/lib/enemies';
 import { defines } from '../../tables/defines';
+import { isSeenBy } from '@civ-clone/base-unit-seen/lib/seen';
 import { isCityTo } from '../../improvements/lib/fort';
 import { unitEntry } from '../unitTable';
 
@@ -58,7 +59,7 @@ export const strikeAround = (
   defender: Unit,
   outcome: Outcome,
   random: () => number,
-  game: CombatGame & Pick<Game, 'interactions' | 'units'>
+  game: CombatGame & Pick<Game, 'interactions' | 'rules' | 'units'>
 ): void => {
   const entry = unitEntry(attacker),
     others = game.units
@@ -67,7 +68,8 @@ export const strikeAround = (
         (unit) =>
           unit !== defender &&
           areEnemies(attacker.player(), unit.player(), game) &&
-          canDefend(unit)
+          canDefend(unit) &&
+          isSeenBy(unit, attacker.player(), game.rules)
       ),
     most = entry?.collateralDamageMaxUnits ?? 0,
     hurt = (unit: Unit, damage: number): void => {

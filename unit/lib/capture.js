@@ -6,6 +6,7 @@ const enemies_1 = require("../../diplomacy/lib/enemies");
 const battle_1 = require("./battle");
 const territory_1 = require("./territory");
 const barbarians_1 = require("./barbarians");
+const seen_1 = require("@civ-clone/base-unit-seen/lib/seen");
 const unitTable_1 = require("../unitTable");
 /** Whether `unit` and `other` fight where they meet: nobody is at peace with a ship they can't tell the owner of. */
 const fights = (unit, other, { interactions }) => unit.player() !== other.player() &&
@@ -13,9 +14,23 @@ const fights = (unit, other, { interactions }) => unit.player() !== other.player
         (0, territory_1.hidesNationality)(other) ||
         (0, enemies_1.areEnemies)(unit.player(), other.player(), { interactions }));
 exports.fights = fights;
-const othersOn = (tile, unit, { units }) => units
+/** The others on `tile` that `unit`'s player knows of: nobody is stopped, or given away, by one they can't see. */
+const othersOn = (tile, unit, { rules, units }) => units
     .getByTile(tile)
-    .filter((other) => other.player() !== unit.player() && !other.destroyed());
+    .filter((other) => other.player() !== unit.player() &&
+    !other.destroyed() &&
+    (0, seen_1.isSeenBy)(other, unit.player(), rules));
+/** Those found once a city is taken: its harbour is searched, and only a spy gets away. */
+const foundIn = (tile, by, game) => game.cities.getByTile(tile) === null
+    ? othersOn(tile, by, game)
+    : game.units
+        .getByTile(tile)
+        .filter((other) => {
+        var _a;
+        return !other.destroyed() &&
+            ((_a = (0, unitTable_1.unitEntry)(other)) === null || _a === void 0 ? void 0 : _a.invisible) !== true &&
+            (0, exports.fights)(by, other, game);
+    });
 /** Whether nobody on `tile` stops `unit` from walking in: there are only its enemies, and none can defend itself. */
 const isUndefended = (tile, unit, game) => othersOn(tile, unit, game).every((other) => (0, exports.fights)(unit, other, game) && !(0, battle_1.canDefend)(other));
 exports.isUndefended = isUndefended;
@@ -28,7 +43,7 @@ exports.takesCities = takesCities;
 /** `by` has whoever on `tile` can't defend themselves: Settlers and Workers are put to work, and the rest are lost. */
 const takeAll = (by, tile, game) => {
     const player = by.player(), hauls = new Map(), keeps = (0, exports.takesCities)(by) && !(0, barbarians_1.isBarbarianUnit)(by);
-    othersOn(tile, by, game)
+    foundIn(tile, by, game)
         .filter((other) => !(0, battle_1.canDefend)(other))
         .forEach((other) => {
         var _a, _b;

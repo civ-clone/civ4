@@ -7,6 +7,7 @@ import { areEnemies } from '../../diplomacy/lib/enemies';
 import { canDefend } from './battle';
 import { hidesNationality } from './territory';
 import { isBarbarianUnit } from './barbarians';
+import { isSeenBy } from '@civ-clone/base-unit-seen/lib/seen';
 import { unitEntry } from '../unitTable';
 
 export type CaptureGame = Pick<
@@ -32,10 +33,33 @@ export const fights = (
     hidesNationality(other) ||
     areEnemies(unit.player(), other.player(), { interactions }));
 
-const othersOn = (tile: Tile, unit: Unit, { units }: CaptureGame): Unit[] =>
+/** The others on `tile` that `unit`'s player knows of: nobody is stopped, or given away, by one they can't see. */
+const othersOn = (
+  tile: Tile,
+  unit: Unit,
+  { rules, units }: CaptureGame
+): Unit[] =>
   units
     .getByTile(tile)
-    .filter((other) => other.player() !== unit.player() && !other.destroyed());
+    .filter(
+      (other) =>
+        other.player() !== unit.player() &&
+        !other.destroyed() &&
+        isSeenBy(other, unit.player(), rules)
+    );
+
+/** Those found once a city is taken: its harbour is searched, and only a spy gets away. */
+const foundIn = (tile: Tile, by: Unit, game: CaptureGame): Unit[] =>
+  game.cities.getByTile(tile) === null
+    ? othersOn(tile, by, game)
+    : game.units
+        .getByTile(tile)
+        .filter(
+          (other) =>
+            !other.destroyed() &&
+            unitEntry(other)?.invisible !== true &&
+            fights(by, other, game)
+        );
 
 /** Whether nobody on `tile` stops `unit` from walking in: there are only its enemies, and none can defend itself. */
 export const isUndefended = (
@@ -60,7 +84,7 @@ export const takeAll = (by: Unit, tile: Tile, game: CaptureGame): void => {
     hauls = new Map<Player, Haul>(),
     keeps = takesCities(by) && !isBarbarianUnit(by);
 
-  othersOn(tile, by, game)
+  foundIn(tile, by, game)
     .filter((other) => !canDefend(other))
     .forEach((other): void => {
       // Gone with what carried it.

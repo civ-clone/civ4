@@ -5,6 +5,7 @@ const modifiers_1 = require("./modifiers");
 const battle_1 = require("./battle");
 const enemies_1 = require("../../diplomacy/lib/enemies");
 const defines_1 = require("../../tables/defines");
+const seen_1 = require("@civ-clone/base-unit-seen/lib/seen");
 const fort_1 = require("../../improvements/lib/fort");
 const unitTable_1 = require("../unitTable");
 /**
@@ -35,7 +36,8 @@ const strikeAround = (attacker, defender, outcome, random, game) => {
         .getByTile(defender.tile())
         .filter((unit) => unit !== defender &&
         (0, enemies_1.areEnemies)(attacker.player(), unit.player(), game) &&
-        (0, battle_1.canDefend)(unit)), most = (_a = entry === null || entry === void 0 ? void 0 : entry.collateralDamageMaxUnits) !== null && _a !== void 0 ? _a : 0, hurt = (unit, damage) => {
+        (0, battle_1.canDefend)(unit) &&
+        (0, seen_1.isSeenBy)(unit, attacker.player(), game.rules)), most = (_a = entry === null || entry === void 0 ? void 0 : entry.collateralDamageMaxUnits) !== null && _a !== void 0 ? _a : 0, hurt = (unit, damage) => {
         if (damage >= unit.hitPoints()[1]) {
             unit.destroy(attacker.player());
         }
