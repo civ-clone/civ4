@@ -4,6 +4,7 @@ import PlayerResearch from '@civ-clone/core-science/PlayerResearch';
 /** What a price is read from: the players, whom each has met, what they know, the level and the world. */
 export type CostContext = Pick<
   Game,
+  | 'clients'
   | 'difficulty'
   | 'interactions'
   | 'landMasses'
@@ -17,9 +18,9 @@ export type CostTerms = {
   cost: number;
   /** The level's and the world size's rates, in percent. */
   rates: number[];
-  /** How many of the other civilizations the player has met know it, and how many others there are. */
+  /** How many civilizations the player has met know it, of how many there are, the player's own among them. */
   knownBy: number;
-  others: number;
+  civilizations: number;
   /** How many of the advances that each would do to lead to it the player knows. */
   ways: number;
 };
@@ -32,7 +33,7 @@ export declare const priceOf: ({
   cost,
   rates,
   knownBy,
-  others,
+  civilizations,
   ways,
 }: CostTerms) => number;
 /** What `advance` costs `playerResearch`'s player now. */

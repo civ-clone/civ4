@@ -12,7 +12,9 @@ exports.bonuses = [
         yieldChanges: {
             production: 1,
         },
+        aiTradeModifier: 10,
         placementOrder: 2,
+        constAppearance: 100,
         minAreaSize: 3,
         rands: {
             randApp1: 10,
@@ -36,6 +38,7 @@ exports.bonuses = [
             production: 1,
         },
         placementOrder: 2,
+        constAppearance: 100,
         minAreaSize: 3,
         rands: {
             randApp1: 10,
@@ -58,7 +61,9 @@ exports.bonuses = [
         yieldChanges: {
             production: 1,
         },
+        aiTradeModifier: 10,
         placementOrder: 1,
+        constAppearance: 100,
         minAreaSize: 3,
         rands: {
             randApp1: 10,
@@ -87,6 +92,7 @@ exports.bonuses = [
             production: 1,
         },
         placementOrder: 1,
+        constAppearance: 100,
         minAreaSize: 3,
         rands: {
             randApp1: 10,
@@ -112,6 +118,8 @@ exports.bonuses = [
         yieldChanges: {
             production: 1,
         },
+        aiTradeModifier: 10,
+        constAppearance: 100,
         minAreaSize: 3,
         rands: {
             randApp1: 10,
@@ -140,6 +148,7 @@ exports.bonuses = [
             production: 1,
         },
         placementOrder: 3,
+        constAppearance: 100,
         minAreaSize: 3,
         rands: {
             randApp1: 10,
@@ -165,6 +174,8 @@ exports.bonuses = [
         yieldChanges: {
             production: 1,
         },
+        aiTradeModifier: 20,
+        constAppearance: 100,
         minAreaSize: 3,
         rands: {
             randApp1: 10,
@@ -198,6 +209,7 @@ exports.bonuses = [
             production: 1,
         },
         placementOrder: 3,
+        constAppearance: 100,
         minAreaSize: 3,
         rands: {
             randApp1: 10,
@@ -219,7 +231,9 @@ exports.bonuses = [
         bonusClassType: 'Modern',
         techReveal: 'Physics',
         techCityTrade: 'Fission',
+        aiTradeModifier: 30,
         placementOrder: 2,
+        constAppearance: 100,
         minAreaSize: 3,
         rands: {
             randApp1: 10,
@@ -259,6 +273,7 @@ exports.bonuses = [
         },
         health: 1,
         placementOrder: 4,
+        constAppearance: 50,
         minAreaSize: 3,
         rands: {
             randApp1: 25,
@@ -285,6 +300,7 @@ exports.bonuses = [
         },
         health: 1,
         placementOrder: 6,
+        constAppearance: 50,
         minAreaSize: 10,
         maxLatitude: 50,
         rands: {
@@ -308,6 +324,7 @@ exports.bonuses = [
         },
         health: 1,
         placementOrder: 4,
+        constAppearance: 50,
         minAreaSize: 3,
         rands: {
             randApp1: 25,
@@ -332,6 +349,7 @@ exports.bonuses = [
         },
         health: 1,
         placementOrder: 4,
+        constAppearance: 50,
         minAreaSize: 3,
         maxLatitude: 50,
         rands: {
@@ -357,6 +375,7 @@ exports.bonuses = [
         },
         health: 1,
         placementOrder: 6,
+        constAppearance: 50,
         minAreaSize: 10,
         minLatitude: 40,
         rands: {
@@ -380,6 +399,7 @@ exports.bonuses = [
         },
         health: 1,
         placementOrder: 4,
+        constAppearance: 50,
         minAreaSize: 3,
         minLatitude: 30,
         rands: {
@@ -411,6 +431,7 @@ exports.bonuses = [
         },
         health: 1,
         placementOrder: 6,
+        constAppearance: 50,
         minAreaSize: 10,
         rands: {
             randApp1: 25,
@@ -434,6 +455,7 @@ exports.bonuses = [
         },
         health: 1,
         placementOrder: 4,
+        constAppearance: 50,
         minAreaSize: 3,
         minLatitude: 10,
         maxLatitude: 50,
@@ -467,6 +489,7 @@ exports.bonuses = [
         },
         health: 1,
         placementOrder: 4,
+        constAppearance: 50,
         minAreaSize: 3,
         maxLatitude: 40,
         rands: {
@@ -498,6 +521,7 @@ exports.bonuses = [
         },
         health: 1,
         placementOrder: 4,
+        constAppearance: 50,
         minAreaSize: 3,
         minLatitude: 30,
         rands: {
@@ -525,6 +549,7 @@ exports.bonuses = [
         },
         health: 1,
         placementOrder: 4,
+        constAppearance: 50,
         minAreaSize: 3,
         rands: {
             randApp1: 25,
@@ -549,6 +574,7 @@ exports.bonuses = [
         },
         happiness: 1,
         placementOrder: 5,
+        constAppearance: 50,
         minAreaSize: 3,
         rands: {
             randApp1: 25,
@@ -578,6 +604,7 @@ exports.bonuses = [
         },
         happiness: 1,
         placementOrder: 5,
+        constAppearance: 50,
         minAreaSize: 3,
         rands: {
             randApp1: 25,
@@ -612,6 +639,7 @@ exports.bonuses = [
         },
         happiness: 1,
         placementOrder: 5,
+        constAppearance: 50,
         minAreaSize: 3,
         rands: {
             randApp1: 25,
@@ -641,6 +669,7 @@ exports.bonuses = [
         },
         happiness: 1,
         placementOrder: 5,
+        constAppearance: 50,
         minAreaSize: 3,
         rands: {
             randApp1: 25,
@@ -667,6 +696,7 @@ exports.bonuses = [
         },
         happiness: 1,
         placementOrder: 5,
+        constAppearance: 50,
         minAreaSize: 3,
         rands: {
             randApp1: 25,
@@ -693,6 +723,7 @@ exports.bonuses = [
         },
         happiness: 1,
         placementOrder: 5,
+        constAppearance: 50,
         minAreaSize: 3,
         maxLatitude: 40,
         rands: {
@@ -725,6 +756,7 @@ exports.bonuses = [
         },
         happiness: 1,
         placementOrder: 5,
+        constAppearance: 50,
         minAreaSize: 3,
         rands: {
             randApp1: 25,
@@ -754,6 +786,7 @@ exports.bonuses = [
         },
         happiness: 1,
         placementOrder: 5,
+        constAppearance: 50,
         minAreaSize: 3,
         rands: {
             randApp1: 25,
@@ -780,6 +813,7 @@ exports.bonuses = [
         },
         happiness: 1,
         placementOrder: 5,
+        constAppearance: 50,
         minAreaSize: 3,
         maxLatitude: 60,
         rands: {
@@ -811,6 +845,7 @@ exports.bonuses = [
         },
         happiness: 1,
         placementOrder: 5,
+        constAppearance: 50,
         minAreaSize: 3,
         rands: {
             randApp1: 25,
@@ -839,6 +874,7 @@ exports.bonuses = [
         },
         happiness: 1,
         placementOrder: 5,
+        constAppearance: 50,
         minAreaSize: 3,
         minLatitude: 20,
         maxLatitude: 50,
@@ -867,6 +903,7 @@ exports.bonuses = [
         },
         happiness: 1,
         placementOrder: 6,
+        constAppearance: 50,
         minAreaSize: 10,
         minLatitude: 50,
         rands: {

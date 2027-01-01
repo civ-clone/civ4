@@ -1,13 +1,15 @@
 // Made by tools/make-tables.py from Beyond the Sword 3.19: change that, not this.
 
-export interface BonuseEntry {
+export interface BonusEntry {
   key: string;
   name: string;
   bonusClassType: string;
   techReveal?: string;
   techCityTrade?: string;
   yieldChanges?: { production?: number; food?: number; commerce?: number };
+  aiTradeModifier?: number;
   placementOrder?: number;
+  constAppearance?: number;
   minAreaSize?: number;
   rands?: { randApp1: number; randApp2: number };
   player?: number;
@@ -31,7 +33,7 @@ export interface BonuseEntry {
   techObsolete?: string;
 }
 
-export const bonuses: BonuseEntry[] = [
+export const bonuses: BonusEntry[] = [
   {
     key: 'Aluminum',
     name: 'Aluminum',
@@ -41,7 +43,9 @@ export const bonuses: BonuseEntry[] = [
     yieldChanges: {
       production: 1,
     },
+    aiTradeModifier: 10,
     placementOrder: 2,
+    constAppearance: 100,
     minAreaSize: 3,
     rands: {
       randApp1: 10,
@@ -65,6 +69,7 @@ export const bonuses: BonuseEntry[] = [
       production: 1,
     },
     placementOrder: 2,
+    constAppearance: 100,
     minAreaSize: 3,
     rands: {
       randApp1: 10,
@@ -87,7 +92,9 @@ export const bonuses: BonuseEntry[] = [
     yieldChanges: {
       production: 1,
     },
+    aiTradeModifier: 10,
     placementOrder: 1,
+    constAppearance: 100,
     minAreaSize: 3,
     rands: {
       randApp1: 10,
@@ -116,6 +123,7 @@ export const bonuses: BonuseEntry[] = [
       production: 1,
     },
     placementOrder: 1,
+    constAppearance: 100,
     minAreaSize: 3,
     rands: {
       randApp1: 10,
@@ -141,6 +149,8 @@ export const bonuses: BonuseEntry[] = [
     yieldChanges: {
       production: 1,
     },
+    aiTradeModifier: 10,
+    constAppearance: 100,
     minAreaSize: 3,
     rands: {
       randApp1: 10,
@@ -169,6 +179,7 @@ export const bonuses: BonuseEntry[] = [
       production: 1,
     },
     placementOrder: 3,
+    constAppearance: 100,
     minAreaSize: 3,
     rands: {
       randApp1: 10,
@@ -194,6 +205,8 @@ export const bonuses: BonuseEntry[] = [
     yieldChanges: {
       production: 1,
     },
+    aiTradeModifier: 20,
+    constAppearance: 100,
     minAreaSize: 3,
     rands: {
       randApp1: 10,
@@ -227,6 +240,7 @@ export const bonuses: BonuseEntry[] = [
       production: 1,
     },
     placementOrder: 3,
+    constAppearance: 100,
     minAreaSize: 3,
     rands: {
       randApp1: 10,
@@ -248,7 +262,9 @@ export const bonuses: BonuseEntry[] = [
     bonusClassType: 'Modern',
     techReveal: 'Physics',
     techCityTrade: 'Fission',
+    aiTradeModifier: 30,
     placementOrder: 2,
+    constAppearance: 100,
     minAreaSize: 3,
     rands: {
       randApp1: 10,
@@ -288,6 +304,7 @@ export const bonuses: BonuseEntry[] = [
     },
     health: 1,
     placementOrder: 4,
+    constAppearance: 50,
     minAreaSize: 3,
     rands: {
       randApp1: 25,
@@ -314,6 +331,7 @@ export const bonuses: BonuseEntry[] = [
     },
     health: 1,
     placementOrder: 6,
+    constAppearance: 50,
     minAreaSize: 10,
     maxLatitude: 50,
     rands: {
@@ -337,6 +355,7 @@ export const bonuses: BonuseEntry[] = [
     },
     health: 1,
     placementOrder: 4,
+    constAppearance: 50,
     minAreaSize: 3,
     rands: {
       randApp1: 25,
@@ -361,6 +380,7 @@ export const bonuses: BonuseEntry[] = [
     },
     health: 1,
     placementOrder: 4,
+    constAppearance: 50,
     minAreaSize: 3,
     maxLatitude: 50,
     rands: {
@@ -386,6 +406,7 @@ export const bonuses: BonuseEntry[] = [
     },
     health: 1,
     placementOrder: 6,
+    constAppearance: 50,
     minAreaSize: 10,
     minLatitude: 40,
     rands: {
@@ -409,6 +430,7 @@ export const bonuses: BonuseEntry[] = [
     },
     health: 1,
     placementOrder: 4,
+    constAppearance: 50,
     minAreaSize: 3,
     minLatitude: 30,
     rands: {
@@ -440,6 +462,7 @@ export const bonuses: BonuseEntry[] = [
     },
     health: 1,
     placementOrder: 6,
+    constAppearance: 50,
     minAreaSize: 10,
     rands: {
       randApp1: 25,
@@ -463,6 +486,7 @@ export const bonuses: BonuseEntry[] = [
     },
     health: 1,
     placementOrder: 4,
+    constAppearance: 50,
     minAreaSize: 3,
     minLatitude: 10,
     maxLatitude: 50,
@@ -496,6 +520,7 @@ export const bonuses: BonuseEntry[] = [
     },
     health: 1,
     placementOrder: 4,
+    constAppearance: 50,
     minAreaSize: 3,
     maxLatitude: 40,
     rands: {
@@ -527,6 +552,7 @@ export const bonuses: BonuseEntry[] = [
     },
     health: 1,
     placementOrder: 4,
+    constAppearance: 50,
     minAreaSize: 3,
     minLatitude: 30,
     rands: {
@@ -554,6 +580,7 @@ export const bonuses: BonuseEntry[] = [
     },
     health: 1,
     placementOrder: 4,
+    constAppearance: 50,
     minAreaSize: 3,
     rands: {
       randApp1: 25,
@@ -578,6 +605,7 @@ export const bonuses: BonuseEntry[] = [
     },
     happiness: 1,
     placementOrder: 5,
+    constAppearance: 50,
     minAreaSize: 3,
     rands: {
       randApp1: 25,
@@ -607,6 +635,7 @@ export const bonuses: BonuseEntry[] = [
     },
     happiness: 1,
     placementOrder: 5,
+    constAppearance: 50,
     minAreaSize: 3,
     rands: {
       randApp1: 25,
@@ -641,6 +670,7 @@ export const bonuses: BonuseEntry[] = [
     },
     happiness: 1,
     placementOrder: 5,
+    constAppearance: 50,
     minAreaSize: 3,
     rands: {
       randApp1: 25,
@@ -670,6 +700,7 @@ export const bonuses: BonuseEntry[] = [
     },
     happiness: 1,
     placementOrder: 5,
+    constAppearance: 50,
     minAreaSize: 3,
     rands: {
       randApp1: 25,
@@ -696,6 +727,7 @@ export const bonuses: BonuseEntry[] = [
     },
     happiness: 1,
     placementOrder: 5,
+    constAppearance: 50,
     minAreaSize: 3,
     rands: {
       randApp1: 25,
@@ -722,6 +754,7 @@ export const bonuses: BonuseEntry[] = [
     },
     happiness: 1,
     placementOrder: 5,
+    constAppearance: 50,
     minAreaSize: 3,
     maxLatitude: 40,
     rands: {
@@ -754,6 +787,7 @@ export const bonuses: BonuseEntry[] = [
     },
     happiness: 1,
     placementOrder: 5,
+    constAppearance: 50,
     minAreaSize: 3,
     rands: {
       randApp1: 25,
@@ -783,6 +817,7 @@ export const bonuses: BonuseEntry[] = [
     },
     happiness: 1,
     placementOrder: 5,
+    constAppearance: 50,
     minAreaSize: 3,
     rands: {
       randApp1: 25,
@@ -809,6 +844,7 @@ export const bonuses: BonuseEntry[] = [
     },
     happiness: 1,
     placementOrder: 5,
+    constAppearance: 50,
     minAreaSize: 3,
     maxLatitude: 60,
     rands: {
@@ -840,6 +876,7 @@ export const bonuses: BonuseEntry[] = [
     },
     happiness: 1,
     placementOrder: 5,
+    constAppearance: 50,
     minAreaSize: 3,
     rands: {
       randApp1: 25,
@@ -868,6 +905,7 @@ export const bonuses: BonuseEntry[] = [
     },
     happiness: 1,
     placementOrder: 5,
+    constAppearance: 50,
     minAreaSize: 3,
     minLatitude: 20,
     maxLatitude: 50,
@@ -896,6 +934,7 @@ export const bonuses: BonuseEntry[] = [
     },
     happiness: 1,
     placementOrder: 6,
+    constAppearance: 50,
     minAreaSize: 10,
     minLatitude: 50,
     rands: {

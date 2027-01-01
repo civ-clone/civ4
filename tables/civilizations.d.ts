@@ -20,6 +20,8 @@ export interface CivilizationEntry {
   leaders: {
     [name: string]: number;
   };
+  noUnits?: string[];
+  noBuildings?: string[];
 }
 export declare const civilizations: CivilizationEntry[];
 export default civilizations;

@@ -3,16 +3,22 @@ export interface AdvanceEntry {
   name: string;
   cost: number;
   era: string;
+  asset: number;
   trade?: boolean;
   goodyTech?: boolean;
+  flavors: {
+    [name: string]: number;
+  };
   orPrereqs?: string[];
   andPrereqs?: string[];
   commerceFlexible?: {
     culture: number;
   };
+  aiTradeModifier?: number;
   vassalTrading?: boolean;
   firstFreeUnitClass?: string;
   irrigation?: boolean;
+  powerRating?: number;
   defensivePactTrading?: boolean;
   firstFreeTechs?: number;
   tradeRoutes?: number;

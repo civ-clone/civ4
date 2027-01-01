@@ -35,6 +35,7 @@ exports.buildings = [
         cost: 200,
         hurryCostModifier: 50,
         citiesPrereq: 8,
+        asset: 8,
         obsoleteSafeCommerceChanges: {
             culture: 4,
         },
@@ -46,6 +47,10 @@ exports.buildings = [
         },
         buildingClassNeededs: {
             Courthouse: 1,
+        },
+        flavors: {
+            Gold: 10,
+            Espionage: 2,
         },
     },
     {
@@ -62,6 +67,7 @@ exports.buildings = [
         cost: 800,
         hurryCostModifier: 100,
         conquestProb: 100,
+        asset: 16,
         obsoleteSafeCommerceChanges: {
             culture: 10,
         },
@@ -73,6 +79,9 @@ exports.buildings = [
         },
         bonusProductionModifiers: {
             Marble: 100,
+        },
+        flavors: {
+            Gold: 10,
         },
     },
     {
@@ -87,8 +96,13 @@ exports.buildings = [
         cost: 50,
         defense: 50,
         bombardDefense: 50,
+        asset: 1,
+        powerRating: 2,
         bonusProductionModifiers: {
             Stone: 100,
+        },
+        flavors: {
+            Military: 10,
         },
     },
     {
@@ -104,8 +118,13 @@ exports.buildings = [
         cost: 50,
         defense: 50,
         bombardDefense: 50,
+        asset: 1,
+        powerRating: 3,
         bonusProductionModifiers: {
             Stone: 100,
+        },
+        flavors: {
+            Military: 10,
         },
     },
     {
@@ -121,6 +140,8 @@ exports.buildings = [
         tradeRoutes: 1,
         defense: 50,
         bombardDefense: 25,
+        asset: 2,
+        powerRating: 2,
         obsoleteSafeCommerceChanges: {
             culture: 1,
         },
@@ -136,6 +157,11 @@ exports.buildings = [
         buildingClassNeededs: {
             Walls: 1,
         },
+        flavors: {
+            Military: 6,
+            Gold: 4,
+            Espionage: 4,
+        },
     },
     {
         key: 'Citadel',
@@ -150,6 +176,8 @@ exports.buildings = [
         tradeRoutes: 1,
         defense: 50,
         bombardDefense: 25,
+        asset: 2,
+        powerRating: 3,
         obsoleteSafeCommerceChanges: {
             culture: 1,
         },
@@ -168,6 +196,11 @@ exports.buildings = [
         buildingClassNeededs: {
             Walls: 1,
         },
+        flavors: {
+            Military: 6,
+            Gold: 4,
+            Espionage: 4,
+        },
     },
     {
         key: 'Barracks',
@@ -177,8 +210,13 @@ exports.buildings = [
             Aggressive: 100,
         },
         cost: 50,
+        asset: 2,
+        powerRating: 3,
         domainFreeExperiences: {
             Land: 3,
+        },
+        flavors: {
+            Military: 10,
         },
     },
     {
@@ -190,8 +228,14 @@ exports.buildings = [
         },
         cost: 60,
         maintenanceModifier: -20,
+        asset: 3,
+        powerRating: 3,
         domainFreeExperiences: {
             Land: 3,
+        },
+        flavors: {
+            Military: 6,
+            Gold: 4,
         },
     },
     {
@@ -201,8 +245,13 @@ exports.buildings = [
         obsoleteTech: 'AdvancedFlight',
         prereqTech: 'HorsebackRiding',
         cost: 60,
+        asset: 2,
+        powerRating: 2,
         unitCombatFreeExperiences: {
             Mounted: 2,
+        },
+        flavors: {
+            Military: 10,
         },
     },
     {
@@ -212,8 +261,13 @@ exports.buildings = [
         obsoleteTech: 'AdvancedFlight',
         prereqTech: 'HorsebackRiding',
         cost: 60,
+        asset: 2,
+        powerRating: 4,
         unitCombatFreeExperiences: {
             Mounted: 4,
+        },
+        flavors: {
+            Military: 10,
         },
     },
     {
@@ -225,6 +279,10 @@ exports.buildings = [
         cost: 100,
         conquestProb: 66,
         airModifier: -50,
+        asset: 1,
+        flavors: {
+            Military: 10,
+        },
     },
     {
         key: 'BombShelters',
@@ -236,6 +294,10 @@ exports.buildings = [
         cost: 100,
         conquestProb: 66,
         nukeModifier: -50,
+        asset: 1,
+        flavors: {
+            Military: 10,
+        },
     },
     {
         key: 'Granary',
@@ -249,10 +311,14 @@ exports.buildings = [
         cost: 60,
         conquestProb: 66,
         foodKept: 50,
+        asset: 3,
         bonusHealthChanges: {
             Corn: 1,
             Rice: 1,
             Wheat: 1,
+        },
+        flavors: {
+            Growth: 10,
         },
     },
     {
@@ -267,6 +333,7 @@ exports.buildings = [
         cost: 60,
         conquestProb: 66,
         foodKept: 50,
+        asset: 4,
         obsoleteSafeCommerceChanges: {
             culture: 2,
         },
@@ -277,6 +344,9 @@ exports.buildings = [
             Corn: 1,
             Rice: 1,
             Wheat: 1,
+        },
+        flavors: {
+            Growth: 10,
         },
     },
     {
@@ -289,6 +359,10 @@ exports.buildings = [
         cost: 100,
         conquestProb: 66,
         health: 2,
+        asset: 4,
+        flavors: {
+            Growth: 10,
+        },
     },
     {
         key: 'Hammam',
@@ -301,6 +375,10 @@ exports.buildings = [
         conquestProb: 66,
         health: 2,
         happiness: 2,
+        asset: 5,
+        flavors: {
+            Growth: 10,
+        },
     },
     {
         key: 'Baray',
@@ -312,8 +390,12 @@ exports.buildings = [
         cost: 100,
         conquestProb: 66,
         health: 2,
+        asset: 5,
         yieldChanges: {
             food: 1,
+        },
+        flavors: {
+            Growth: 10,
         },
     },
     {
@@ -325,6 +407,10 @@ exports.buildings = [
         conquestProb: 66,
         healRateChange: 10,
         health: 3,
+        asset: 5,
+        flavors: {
+            Growth: 10,
+        },
     },
     {
         key: 'RecyclingCenter',
@@ -334,6 +420,10 @@ exports.buildings = [
         buildingOnlyHealthy: true,
         cost: 300,
         conquestProb: 66,
+        asset: 6,
+        flavors: {
+            Growth: 10,
+        },
     },
     {
         key: 'Lighthouse',
@@ -348,8 +438,12 @@ exports.buildings = [
         cost: 60,
         minAreaSize: 10,
         conquestProb: 66,
+        asset: 3,
         seaPlotYieldChanges: {
             food: 1,
+        },
+        flavors: {
+            Growth: 10,
         },
     },
     {
@@ -366,8 +460,13 @@ exports.buildings = [
         cost: 60,
         minAreaSize: 10,
         conquestProb: 66,
+        asset: 3,
+        powerRating: 1,
         seaPlotYieldChanges: {
             food: 1,
+        },
+        flavors: {
+            Growth: 10,
         },
     },
     {
@@ -384,10 +483,14 @@ exports.buildings = [
         minAreaSize: 10,
         conquestProb: 66,
         tradeRouteModifier: 50,
+        asset: 4,
         bonusHealthChanges: {
             Clam: 1,
             Crab: 1,
             Fish: 1,
+        },
+        flavors: {
+            Gold: 10,
         },
     },
     {
@@ -405,10 +508,14 @@ exports.buildings = [
         conquestProb: 66,
         tradeRoutes: 1,
         tradeRouteModifier: 50,
+        asset: 6,
         bonusHealthChanges: {
             Clam: 1,
             Crab: 1,
             Fish: 1,
+        },
+        flavors: {
+            Gold: 10,
         },
     },
     {
@@ -421,8 +528,12 @@ exports.buildings = [
         minAreaSize: 10,
         conquestProb: 66,
         foreignTradeRouteModifier: 100,
+        asset: 4,
         buildingClassNeededs: {
             Harbor: 1,
+        },
+        flavors: {
+            Gold: 10,
         },
     },
     {
@@ -435,11 +546,15 @@ exports.buildings = [
         minAreaSize: 10,
         conquestProb: 66,
         foreignTradeRouteModifier: 100,
+        asset: 4,
         seaPlotYieldChanges: {
             commerce: 1,
         },
         buildingClassNeededs: {
             Harbor: 1,
+        },
+        flavors: {
+            Gold: 10,
         },
     },
     {
@@ -455,11 +570,16 @@ exports.buildings = [
         minAreaSize: 20,
         conquestProb: 66,
         health: -1,
+        asset: 1,
+        powerRating: 2,
         domainFreeExperiences: {
             Sea: 4,
         },
         domainProductionModifiers: {
             Sea: 50,
+        },
+        flavors: {
+            Production: 10,
         },
     },
     {
@@ -472,8 +592,12 @@ exports.buildings = [
         airUnitCapacity: 4,
         health: -1,
         tradeRoutes: 1,
+        asset: 5,
         domainFreeExperiences: {
             Air: 3,
+        },
+        flavors: {
+            Gold: 10,
         },
     },
     {
@@ -488,6 +612,8 @@ exports.buildings = [
         cost: 120,
         conquestProb: 66,
         health: -1,
+        asset: 4,
+        powerRating: 2,
         yieldModifiers: {
             production: 25,
         },
@@ -498,6 +624,9 @@ exports.buildings = [
             Gems: 1,
             Gold: 1,
             Silver: 1,
+        },
+        flavors: {
+            Production: 10,
         },
     },
     {
@@ -512,6 +641,8 @@ exports.buildings = [
         cost: 120,
         conquestProb: 66,
         health: -1,
+        asset: 5,
+        powerRating: 2,
         yieldModifiers: {
             production: 25,
         },
@@ -526,6 +657,10 @@ exports.buildings = [
             Gold: 1,
             Silver: 1,
         },
+        flavors: {
+            Production: 5,
+            Gold: 3,
+        },
     },
     {
         key: 'Factory',
@@ -539,6 +674,8 @@ exports.buildings = [
         cost: 250,
         conquestProb: 66,
         health: -1,
+        asset: 6,
+        powerRating: 2,
         yieldModifiers: {
             production: 25,
         },
@@ -551,6 +688,9 @@ exports.buildings = [
         bonusHealthChanges: {
             Oil: -2,
             Coal: -2,
+        },
+        flavors: {
+            Production: 10,
         },
     },
     {
@@ -565,6 +705,8 @@ exports.buildings = [
         cost: 250,
         conquestProb: 66,
         health: -1,
+        asset: 6,
+        powerRating: 2,
         yieldModifiers: {
             production: 25,
         },
@@ -581,6 +723,9 @@ exports.buildings = [
         bonusProductionModifiers: {
             Coal: 50,
         },
+        flavors: {
+            Production: 10,
+        },
     },
     {
         key: 'CoalPlant',
@@ -594,6 +739,9 @@ exports.buildings = [
         buildingClassNeededs: {
             Factory: 1,
         },
+        flavors: {
+            Production: 10,
+        },
     },
     {
         key: 'ShalePlant',
@@ -604,11 +752,15 @@ exports.buildings = [
         dirtyPower: true,
         cost: 150,
         conquestProb: 66,
+        powerRating: 1,
         yieldModifiers: {
             production: 10,
         },
         buildingClassNeededs: {
             Factory: 1,
+        },
+        flavors: {
+            Production: 10,
         },
     },
     {
@@ -623,6 +775,9 @@ exports.buildings = [
         buildingClassNeededs: {
             Factory: 1,
         },
+        flavors: {
+            Production: 10,
+        },
     },
     {
         key: 'NuclearPlant',
@@ -636,6 +791,9 @@ exports.buildings = [
         buildingClassNeededs: {
             Factory: 1,
         },
+        flavors: {
+            Production: 10,
+        },
     },
     {
         key: 'IndustrialPark',
@@ -645,6 +803,8 @@ exports.buildings = [
         cost: 200,
         conquestProb: 66,
         health: -2,
+        asset: 6,
+        powerRating: 2,
         specialistCounts: {
             Engineer: 2,
         },
@@ -658,6 +818,9 @@ exports.buildings = [
         buildingClassNeededs: {
             Factory: 1,
         },
+        flavors: {
+            Production: 10,
+        },
     },
     {
         key: 'Monument',
@@ -670,11 +833,15 @@ exports.buildings = [
         },
         neverCapture: true,
         cost: 30,
+        asset: 2,
         obsoleteSafeCommerceChanges: {
             culture: 1,
         },
         commerceChangeDoubleTimes: {
             culture: 1000,
+        },
+        flavors: {
+            Culture: 10,
         },
     },
     {
@@ -688,6 +855,7 @@ exports.buildings = [
         },
         neverCapture: true,
         cost: 30,
+        asset: 3,
         obsoleteSafeCommerceChanges: {
             culture: 1,
         },
@@ -696,6 +864,9 @@ exports.buildings = [
         },
         specialistCounts: {
             Priest: 2,
+        },
+        flavors: {
+            Culture: 10,
         },
     },
     {
@@ -709,6 +880,7 @@ exports.buildings = [
         },
         neverCapture: true,
         cost: 30,
+        asset: 3,
         obsoleteSafeCommerceChanges: {
             culture: 1,
         },
@@ -717,6 +889,9 @@ exports.buildings = [
         },
         commerceModifiers: {
             culture: 25,
+        },
+        flavors: {
+            Culture: 10,
         },
     },
     {
@@ -730,6 +905,8 @@ exports.buildings = [
         },
         neverCapture: true,
         cost: 30,
+        asset: 2,
+        powerRating: 1,
         obsoleteSafeCommerceChanges: {
             culture: 1,
         },
@@ -739,6 +916,9 @@ exports.buildings = [
         unitCombatFreeExperiences: {
             Archer: 3,
         },
+        flavors: {
+            Culture: 10,
+        },
     },
     {
         key: 'PublicTransportation',
@@ -747,8 +927,12 @@ exports.buildings = [
         prereqTech: 'Combustion',
         cost: 150,
         health: 1,
+        asset: 5,
         bonusHealthChanges: {
             Oil: 1,
+        },
+        flavors: {
+            Growth: 10,
         },
     },
     {
@@ -757,6 +941,7 @@ exports.buildings = [
         buildingClass: 'Academy',
         cost: -1,
         conquestProb: 100,
+        asset: 6,
         obsoleteSafeCommerceChanges: {
             culture: 4,
         },
@@ -765,6 +950,9 @@ exports.buildings = [
         },
         commerceChangeOriginalOwners: {
             culture: 1,
+        },
+        flavors: {
+            Science: 10,
         },
     },
     {
@@ -778,6 +966,7 @@ exports.buildings = [
         },
         neverCapture: true,
         cost: 90,
+        asset: 3,
         obsoleteSafeCommerceChanges: {
             culture: 2,
         },
@@ -789,6 +978,9 @@ exports.buildings = [
         },
         specialistCounts: {
             Scientist: 2,
+        },
+        flavors: {
+            Science: 10,
         },
     },
     {
@@ -802,6 +994,7 @@ exports.buildings = [
         },
         neverCapture: true,
         cost: 90,
+        asset: 5,
         obsoleteSafeCommerceChanges: {
             culture: 4,
         },
@@ -815,6 +1008,9 @@ exports.buildings = [
             Scientist: 2,
             Priest: 2,
         },
+        flavors: {
+            Science: 10,
+        },
     },
     {
         key: 'University',
@@ -826,6 +1022,7 @@ exports.buildings = [
         },
         neverCapture: true,
         cost: 200,
+        asset: 4,
         obsoleteSafeCommerceChanges: {
             culture: 3,
         },
@@ -837,6 +1034,9 @@ exports.buildings = [
         },
         buildingClassNeededs: {
             Library: 1,
+        },
+        flavors: {
+            Science: 10,
         },
     },
     {
@@ -849,6 +1049,7 @@ exports.buildings = [
         },
         neverCapture: true,
         cost: 200,
+        asset: 6,
         obsoleteSafeCommerceChanges: {
             culture: 3,
         },
@@ -861,6 +1062,9 @@ exports.buildings = [
         buildingClassNeededs: {
             Library: 1,
         },
+        flavors: {
+            Science: 10,
+        },
     },
     {
         key: 'Observatory',
@@ -869,11 +1073,15 @@ exports.buildings = [
         prereqTech: 'Astronomy',
         cost: 150,
         conquestProb: 66,
+        asset: 5,
         commerceModifiers: {
             research: 25,
         },
         specialistCounts: {
             Scientist: 1,
+        },
+        flavors: {
+            Science: 10,
         },
     },
     {
@@ -883,6 +1091,7 @@ exports.buildings = [
         prereqTech: 'Astronomy',
         cost: 150,
         conquestProb: 66,
+        asset: 5,
         commerceModifiers: {
             research: 25,
         },
@@ -891,6 +1100,9 @@ exports.buildings = [
         },
         freeSpecialistCounts: {
             Artist: 1,
+        },
+        flavors: {
+            Science: 10,
         },
     },
     {
@@ -902,6 +1114,7 @@ exports.buildings = [
         conquestProb: 66,
         health: -1,
         spaceProductionModifier: 50,
+        asset: 6,
         commerceModifiers: {
             research: 25,
         },
@@ -910,6 +1123,9 @@ exports.buildings = [
         },
         buildingClassNeededs: {
             Observatory: 1,
+        },
+        flavors: {
+            Science: 10,
         },
     },
     {
@@ -921,6 +1137,7 @@ exports.buildings = [
         conquestProb: 66,
         health: -1,
         spaceProductionModifier: 50,
+        asset: 8,
         commerceModifiers: {
             research: 25,
         },
@@ -933,6 +1150,9 @@ exports.buildings = [
         buildingClassNeededs: {
             Observatory: 1,
         },
+        flavors: {
+            Science: 10,
+        },
     },
     {
         key: 'Theatre',
@@ -944,6 +1164,7 @@ exports.buildings = [
         },
         neverCapture: true,
         cost: 50,
+        asset: 3,
         obsoleteSafeCommerceChanges: {
             culture: 3,
         },
@@ -959,6 +1180,9 @@ exports.buildings = [
         bonusHappinessChanges: {
             Dye: 1,
         },
+        flavors: {
+            Culture: 10,
+        },
     },
     {
         key: 'Pavilion',
@@ -970,6 +1194,7 @@ exports.buildings = [
         },
         neverCapture: true,
         cost: 50,
+        asset: 4,
         obsoleteSafeCommerceChanges: {
             culture: 3,
         },
@@ -988,6 +1213,9 @@ exports.buildings = [
         bonusHappinessChanges: {
             Dye: 1,
         },
+        flavors: {
+            Culture: 10,
+        },
     },
     {
         key: 'Hippodrome',
@@ -1000,6 +1228,7 @@ exports.buildings = [
         neverCapture: true,
         cost: 50,
         happiness: 1,
+        asset: 4,
         obsoleteSafeCommerceChanges: {
             culture: 3,
         },
@@ -1011,6 +1240,9 @@ exports.buildings = [
         },
         bonusHappinessChanges: {
             Horse: 1,
+        },
+        flavors: {
+            Growth: 10,
         },
     },
     {
@@ -1024,6 +1256,7 @@ exports.buildings = [
         cost: 80,
         conquestProb: 66,
         happiness: 1,
+        asset: 4,
         commerceHappinesses: {
             culture: 5,
         },
@@ -1038,6 +1271,7 @@ exports.buildings = [
         },
         cost: 80,
         happiness: 2,
+        asset: 5,
         obsoleteSafeCommerceChanges: {
             culture: 3,
         },
@@ -1065,6 +1299,7 @@ exports.buildings = [
         cost: 80,
         conquestProb: 66,
         happiness: 3,
+        asset: 5,
         commerceHappinesses: {
             culture: 5,
         },
@@ -1081,6 +1316,7 @@ exports.buildings = [
         conquestProb: 66,
         health: 2,
         happiness: 1,
+        asset: 5,
         commerceHappinesses: {
             culture: 5,
         },
@@ -1095,6 +1331,7 @@ exports.buildings = [
         },
         cost: 175,
         conquestProb: 66,
+        asset: 5,
         commerceModifiers: {
             culture: 50,
         },
@@ -1109,6 +1346,9 @@ exports.buildings = [
             HitSingles: 1,
             HitMovies: 1,
         },
+        flavors: {
+            Culture: 10,
+        },
     },
     {
         key: 'Market',
@@ -1118,6 +1358,7 @@ exports.buildings = [
         prereqTech: 'Currency',
         cost: 150,
         conquestProb: 66,
+        asset: 3,
         commerceModifiers: {
             gold: 25,
         },
@@ -1129,6 +1370,9 @@ exports.buildings = [
             Ivory: 1,
             Silk: 1,
             Whale: 1,
+        },
+        flavors: {
+            Gold: 10,
         },
     },
     {
@@ -1140,6 +1384,7 @@ exports.buildings = [
         cost: 150,
         conquestProb: 66,
         greatPeopleRateModifier: 25,
+        asset: 4,
         commerceModifiers: {
             gold: 25,
         },
@@ -1152,6 +1397,9 @@ exports.buildings = [
             Silk: 1,
             Whale: 1,
         },
+        flavors: {
+            Gold: 10,
+        },
     },
     {
         key: 'Grocer',
@@ -1161,6 +1409,7 @@ exports.buildings = [
         techTypes: ['Currency'],
         cost: 150,
         conquestProb: 66,
+        asset: 4,
         commerceModifiers: {
             gold: 25,
         },
@@ -1172,6 +1421,9 @@ exports.buildings = [
             Sugar: 1,
             Wine: 1,
             Banana: 1,
+        },
+        flavors: {
+            Gold: 10,
         },
     },
     {
@@ -1183,6 +1435,7 @@ exports.buildings = [
         cost: 150,
         conquestProb: 66,
         health: 2,
+        asset: 6,
         commerceModifiers: {
             gold: 25,
         },
@@ -1195,6 +1448,9 @@ exports.buildings = [
             Wine: 1,
             Banana: 1,
         },
+        flavors: {
+            Gold: 10,
+        },
     },
     {
         key: 'Bank',
@@ -1203,8 +1459,12 @@ exports.buildings = [
         prereqTech: 'Banking',
         cost: 200,
         conquestProb: 66,
+        asset: 5,
         commerceModifiers: {
             gold: 50,
+        },
+        flavors: {
+            Gold: 10,
         },
     },
     {
@@ -1214,8 +1474,12 @@ exports.buildings = [
         prereqTech: 'Banking',
         cost: 200,
         conquestProb: 66,
+        asset: 7,
         commerceModifiers: {
             gold: 65,
+        },
+        flavors: {
+            Gold: 10,
         },
     },
     {
@@ -1225,6 +1489,7 @@ exports.buildings = [
         prereqTech: 'Refrigeration',
         cost: 150,
         conquestProb: 66,
+        asset: 6,
         yieldChanges: {
             food: 1,
         },
@@ -1237,6 +1502,9 @@ exports.buildings = [
         buildingClassNeededs: {
             Grocer: 1,
         },
+        flavors: {
+            Growth: 10,
+        },
     },
     {
         key: 'Mall',
@@ -1245,6 +1513,7 @@ exports.buildings = [
         prereqTech: 'Refrigeration',
         cost: 150,
         conquestProb: 66,
+        asset: 8,
         yieldChanges: {
             food: 1,
         },
@@ -1265,6 +1534,9 @@ exports.buildings = [
         buildingClassNeededs: {
             Grocer: 1,
         },
+        flavors: {
+            Growth: 10,
+        },
     },
     {
         key: 'Courthouse',
@@ -1278,11 +1550,16 @@ exports.buildings = [
         cost: 120,
         conquestProb: 66,
         maintenanceModifier: -50,
+        asset: 4,
         commerceChanges: {
             espionage: 2,
         },
         specialistCounts: {
             Spy: 1,
+        },
+        flavors: {
+            Gold: 10,
+            Espionage: 3,
         },
     },
     {
@@ -1298,11 +1575,16 @@ exports.buildings = [
         cost: 90,
         conquestProb: 66,
         maintenanceModifier: -50,
+        asset: 5,
         commerceChanges: {
             espionage: 2,
         },
         specialistCounts: {
             Spy: 1,
+        },
+        flavors: {
+            Gold: 10,
+            Espionage: 3,
         },
     },
     {
@@ -1317,11 +1599,16 @@ exports.buildings = [
         cost: 120,
         conquestProb: 66,
         maintenanceModifier: -75,
+        asset: 5,
         commerceChanges: {
             espionage: 2,
         },
         specialistCounts: {
             Spy: 1,
+        },
+        flavors: {
+            Gold: 10,
+            Espionage: 3,
         },
     },
     {
@@ -1336,11 +1623,16 @@ exports.buildings = [
         cost: 90,
         conquestProb: 66,
         maintenanceModifier: -50,
+        asset: 4,
         commerceChanges: {
             espionage: 2,
         },
         specialistCounts: {
             Spy: 1,
+        },
+        flavors: {
+            Gold: 10,
+            Espionage: 3,
         },
     },
     {
@@ -1352,6 +1644,7 @@ exports.buildings = [
         cost: 120,
         conquestProb: 66,
         warWearinessModifier: -25,
+        asset: 1,
         commerceChanges: {
             espionage: 4,
         },
@@ -1360,6 +1653,10 @@ exports.buildings = [
         },
         specialistCounts: {
             Spy: 2,
+        },
+        flavors: {
+            Espionage: 10,
+            Military: 6,
         },
     },
     {
@@ -1372,6 +1669,7 @@ exports.buildings = [
         conquestProb: 66,
         warWearinessModifier: -25,
         happiness: 2,
+        asset: 3,
         commerceChanges: {
             espionage: 4,
         },
@@ -1380,6 +1678,10 @@ exports.buildings = [
         },
         specialistCounts: {
             Spy: 2,
+        },
+        flavors: {
+            Espionage: 10,
+            Military: 6,
         },
     },
     {
@@ -1390,8 +1692,13 @@ exports.buildings = [
         river: true,
         cost: 180,
         conquestProb: 66,
+        asset: 2,
+        powerRating: 2,
         riverPlotYieldChanges: {
             production: 1,
+        },
+        flavors: {
+            Production: 10,
         },
     },
     {
@@ -1403,11 +1710,16 @@ exports.buildings = [
         river: true,
         cost: 180,
         conquestProb: 66,
+        asset: 4,
+        powerRating: 2,
         seaPlotYieldChanges: {
             production: 1,
         },
         riverPlotYieldChanges: {
             production: 1,
+        },
+        flavors: {
+            Production: 10,
         },
     },
     {
@@ -1417,6 +1729,7 @@ exports.buildings = [
         prereqTech: 'Communism',
         cost: 180,
         conquestProb: 66,
+        asset: 5,
         commerceChanges: {
             espionage: 8,
         },
@@ -1425,6 +1738,9 @@ exports.buildings = [
         },
         specialistCounts: {
             Spy: 2,
+        },
+        flavors: {
+            Espionage: 10,
         },
     },
     {
@@ -1435,11 +1751,15 @@ exports.buildings = [
         cost: 220,
         conquestProb: 66,
         espionageDefense: 50,
+        asset: 5,
         commerceChanges: {
             espionage: 8,
         },
         specialistCounts: {
             Spy: 2,
+        },
+        flavors: {
+            Espionage: 10,
         },
     },
     {
@@ -1452,6 +1772,7 @@ exports.buildings = [
         neverCapture: true,
         cost: 80,
         happiness: 1,
+        asset: 4,
         obsoleteSafeCommerceChanges: {
             culture: 1,
         },
@@ -1460,6 +1781,9 @@ exports.buildings = [
         },
         specialistCounts: {
             Priest: 1,
+        },
+        flavors: {
+            Religion: 10,
         },
     },
     {
@@ -1472,6 +1796,7 @@ exports.buildings = [
         neverCapture: true,
         cost: 300,
         stateReligionHappiness: 2,
+        asset: 6,
         commerceModifiers: {
             culture: 50,
         },
@@ -1487,6 +1812,9 @@ exports.buildings = [
         prereqBuildingClasses: {
             JewishTemple: 2,
         },
+        flavors: {
+            Religion: 10,
+        },
     },
     {
         key: 'JewishMonastery',
@@ -1497,6 +1825,7 @@ exports.buildings = [
         prereqReligion: 'Judaism',
         neverCapture: true,
         cost: 60,
+        asset: 3,
         obsoleteSafeCommerceChanges: {
             culture: 2,
         },
@@ -1505,6 +1834,9 @@ exports.buildings = [
         },
         commerceModifiers: {
             research: 10,
+        },
+        flavors: {
+            Religion: 10,
         },
     },
     {
@@ -1519,6 +1851,7 @@ exports.buildings = [
         nukeImmune: true,
         cost: -1,
         conquestProb: 100,
+        asset: 8,
         obsoleteSafeCommerceChanges: {
             culture: 4,
         },
@@ -1534,6 +1867,9 @@ exports.buildings = [
         commerceChangeOriginalOwners: {
             culture: 1,
         },
+        flavors: {
+            Religion: 10,
+        },
     },
     {
         key: 'ChristianTemple',
@@ -1545,6 +1881,7 @@ exports.buildings = [
         neverCapture: true,
         cost: 80,
         happiness: 1,
+        asset: 4,
         obsoleteSafeCommerceChanges: {
             culture: 1,
         },
@@ -1553,6 +1890,9 @@ exports.buildings = [
         },
         specialistCounts: {
             Priest: 1,
+        },
+        flavors: {
+            Religion: 10,
         },
     },
     {
@@ -1565,6 +1905,7 @@ exports.buildings = [
         neverCapture: true,
         cost: 300,
         stateReligionHappiness: 2,
+        asset: 6,
         commerceModifiers: {
             culture: 50,
         },
@@ -1580,6 +1921,9 @@ exports.buildings = [
         prereqBuildingClasses: {
             ChristianTemple: 2,
         },
+        flavors: {
+            Religion: 10,
+        },
     },
     {
         key: 'ChristianMonastery',
@@ -1590,6 +1934,7 @@ exports.buildings = [
         prereqReligion: 'Christianity',
         neverCapture: true,
         cost: 60,
+        asset: 3,
         obsoleteSafeCommerceChanges: {
             culture: 2,
         },
@@ -1598,6 +1943,9 @@ exports.buildings = [
         },
         commerceModifiers: {
             research: 10,
+        },
+        flavors: {
+            Religion: 10,
         },
     },
     {
@@ -1612,6 +1960,7 @@ exports.buildings = [
         nukeImmune: true,
         cost: -1,
         conquestProb: 100,
+        asset: 8,
         obsoleteSafeCommerceChanges: {
             culture: 4,
         },
@@ -1627,6 +1976,9 @@ exports.buildings = [
         commerceChangeOriginalOwners: {
             culture: 1,
         },
+        flavors: {
+            Religion: 10,
+        },
     },
     {
         key: 'IslamicTemple',
@@ -1638,6 +1990,7 @@ exports.buildings = [
         neverCapture: true,
         cost: 80,
         happiness: 1,
+        asset: 4,
         obsoleteSafeCommerceChanges: {
             culture: 1,
         },
@@ -1646,6 +1999,9 @@ exports.buildings = [
         },
         specialistCounts: {
             Priest: 1,
+        },
+        flavors: {
+            Religion: 10,
         },
     },
     {
@@ -1658,6 +2014,7 @@ exports.buildings = [
         neverCapture: true,
         cost: 300,
         stateReligionHappiness: 2,
+        asset: 6,
         commerceModifiers: {
             culture: 50,
         },
@@ -1673,6 +2030,9 @@ exports.buildings = [
         prereqBuildingClasses: {
             IslamicTemple: 2,
         },
+        flavors: {
+            Religion: 10,
+        },
     },
     {
         key: 'IslamicMonastery',
@@ -1683,6 +2043,7 @@ exports.buildings = [
         prereqReligion: 'Islam',
         neverCapture: true,
         cost: 60,
+        asset: 3,
         obsoleteSafeCommerceChanges: {
             culture: 2,
         },
@@ -1691,6 +2052,9 @@ exports.buildings = [
         },
         commerceModifiers: {
             research: 10,
+        },
+        flavors: {
+            Religion: 10,
         },
     },
     {
@@ -1705,6 +2069,7 @@ exports.buildings = [
         nukeImmune: true,
         cost: -1,
         conquestProb: 100,
+        asset: 8,
         obsoleteSafeCommerceChanges: {
             culture: 4,
         },
@@ -1720,6 +2085,9 @@ exports.buildings = [
         commerceChangeOriginalOwners: {
             culture: 1,
         },
+        flavors: {
+            Religion: 10,
+        },
     },
     {
         key: 'HinduTemple',
@@ -1731,6 +2099,7 @@ exports.buildings = [
         neverCapture: true,
         cost: 80,
         happiness: 1,
+        asset: 4,
         obsoleteSafeCommerceChanges: {
             culture: 1,
         },
@@ -1739,6 +2108,9 @@ exports.buildings = [
         },
         specialistCounts: {
             Priest: 1,
+        },
+        flavors: {
+            Religion: 10,
         },
     },
     {
@@ -1751,6 +2123,7 @@ exports.buildings = [
         neverCapture: true,
         cost: 300,
         stateReligionHappiness: 2,
+        asset: 6,
         commerceModifiers: {
             culture: 50,
         },
@@ -1766,6 +2139,9 @@ exports.buildings = [
         prereqBuildingClasses: {
             HinduTemple: 2,
         },
+        flavors: {
+            Religion: 10,
+        },
     },
     {
         key: 'HinduMonastery',
@@ -1776,6 +2152,7 @@ exports.buildings = [
         prereqReligion: 'Hinduism',
         neverCapture: true,
         cost: 60,
+        asset: 3,
         obsoleteSafeCommerceChanges: {
             culture: 2,
         },
@@ -1784,6 +2161,9 @@ exports.buildings = [
         },
         commerceModifiers: {
             research: 10,
+        },
+        flavors: {
+            Religion: 10,
         },
     },
     {
@@ -1798,6 +2178,7 @@ exports.buildings = [
         nukeImmune: true,
         cost: -1,
         conquestProb: 100,
+        asset: 8,
         obsoleteSafeCommerceChanges: {
             culture: 4,
         },
@@ -1813,6 +2194,9 @@ exports.buildings = [
         commerceChangeOriginalOwners: {
             culture: 1,
         },
+        flavors: {
+            Religion: 10,
+        },
     },
     {
         key: 'BuddhistTemple',
@@ -1824,6 +2208,7 @@ exports.buildings = [
         neverCapture: true,
         cost: 80,
         happiness: 1,
+        asset: 4,
         obsoleteSafeCommerceChanges: {
             culture: 1,
         },
@@ -1832,6 +2217,9 @@ exports.buildings = [
         },
         specialistCounts: {
             Priest: 1,
+        },
+        flavors: {
+            Religion: 10,
         },
     },
     {
@@ -1844,6 +2232,7 @@ exports.buildings = [
         neverCapture: true,
         cost: 300,
         stateReligionHappiness: 2,
+        asset: 6,
         commerceModifiers: {
             culture: 50,
         },
@@ -1859,6 +2248,9 @@ exports.buildings = [
         prereqBuildingClasses: {
             BuddhistTemple: 2,
         },
+        flavors: {
+            Religion: 10,
+        },
     },
     {
         key: 'BuddhistMonastery',
@@ -1869,6 +2261,7 @@ exports.buildings = [
         prereqReligion: 'Buddhism',
         neverCapture: true,
         cost: 60,
+        asset: 3,
         obsoleteSafeCommerceChanges: {
             culture: 2,
         },
@@ -1877,6 +2270,9 @@ exports.buildings = [
         },
         commerceModifiers: {
             research: 10,
+        },
+        flavors: {
+            Religion: 10,
         },
     },
     {
@@ -1891,6 +2287,7 @@ exports.buildings = [
         nukeImmune: true,
         cost: -1,
         conquestProb: 100,
+        asset: 8,
         obsoleteSafeCommerceChanges: {
             culture: 4,
         },
@@ -1906,6 +2303,9 @@ exports.buildings = [
         commerceChangeOriginalOwners: {
             culture: 1,
         },
+        flavors: {
+            Religion: 10,
+        },
     },
     {
         key: 'ConfucianTemple',
@@ -1917,6 +2317,7 @@ exports.buildings = [
         neverCapture: true,
         cost: 80,
         happiness: 1,
+        asset: 4,
         obsoleteSafeCommerceChanges: {
             culture: 1,
         },
@@ -1925,6 +2326,9 @@ exports.buildings = [
         },
         specialistCounts: {
             Priest: 1,
+        },
+        flavors: {
+            Religion: 10,
         },
     },
     {
@@ -1937,6 +2341,7 @@ exports.buildings = [
         neverCapture: true,
         cost: 300,
         stateReligionHappiness: 2,
+        asset: 6,
         commerceModifiers: {
             culture: 50,
         },
@@ -1952,6 +2357,9 @@ exports.buildings = [
         prereqBuildingClasses: {
             ConfucianTemple: 2,
         },
+        flavors: {
+            Religion: 10,
+        },
     },
     {
         key: 'ConfucianMonastery',
@@ -1962,6 +2370,7 @@ exports.buildings = [
         prereqReligion: 'Confucianism',
         neverCapture: true,
         cost: 60,
+        asset: 3,
         obsoleteSafeCommerceChanges: {
             culture: 2,
         },
@@ -1970,6 +2379,9 @@ exports.buildings = [
         },
         commerceModifiers: {
             research: 10,
+        },
+        flavors: {
+            Religion: 10,
         },
     },
     {
@@ -1984,6 +2396,7 @@ exports.buildings = [
         nukeImmune: true,
         cost: -1,
         conquestProb: 100,
+        asset: 8,
         obsoleteSafeCommerceChanges: {
             culture: 4,
         },
@@ -1999,6 +2412,9 @@ exports.buildings = [
         commerceChangeOriginalOwners: {
             culture: 1,
         },
+        flavors: {
+            Religion: 10,
+        },
     },
     {
         key: 'TaoistTemple',
@@ -2010,6 +2426,7 @@ exports.buildings = [
         neverCapture: true,
         cost: 80,
         happiness: 1,
+        asset: 4,
         obsoleteSafeCommerceChanges: {
             culture: 1,
         },
@@ -2018,6 +2435,9 @@ exports.buildings = [
         },
         specialistCounts: {
             Priest: 1,
+        },
+        flavors: {
+            Religion: 10,
         },
     },
     {
@@ -2030,6 +2450,7 @@ exports.buildings = [
         neverCapture: true,
         cost: 300,
         stateReligionHappiness: 2,
+        asset: 6,
         commerceModifiers: {
             culture: 50,
         },
@@ -2045,6 +2466,9 @@ exports.buildings = [
         prereqBuildingClasses: {
             TaoistTemple: 2,
         },
+        flavors: {
+            Religion: 10,
+        },
     },
     {
         key: 'TaoistMonastery',
@@ -2055,6 +2479,7 @@ exports.buildings = [
         prereqReligion: 'Taoism',
         neverCapture: true,
         cost: 60,
+        asset: 3,
         obsoleteSafeCommerceChanges: {
             culture: 2,
         },
@@ -2063,6 +2488,9 @@ exports.buildings = [
         },
         commerceModifiers: {
             research: 10,
+        },
+        flavors: {
+            Religion: 10,
         },
     },
     {
@@ -2077,6 +2505,7 @@ exports.buildings = [
         nukeImmune: true,
         cost: -1,
         conquestProb: 100,
+        asset: 8,
         obsoleteSafeCommerceChanges: {
             culture: 4,
         },
@@ -2092,6 +2521,9 @@ exports.buildings = [
         commerceChangeOriginalOwners: {
             culture: 1,
         },
+        flavors: {
+            Religion: 10,
+        },
     },
     {
         key: 'HeroicEpic',
@@ -2105,6 +2537,8 @@ exports.buildings = [
         hurryCostModifier: 50,
         levelPrereq: 4,
         militaryProductionModifier: 100,
+        asset: 8,
+        powerRating: 8,
         obsoleteSafeCommerceChanges: {
             culture: 4,
         },
@@ -2116,6 +2550,9 @@ exports.buildings = [
         },
         buildingClassNeededs: {
             Barracks: 1,
+        },
+        flavors: {
+            Military: 10,
         },
     },
     {
@@ -2129,6 +2566,7 @@ exports.buildings = [
         cost: 250,
         hurryCostModifier: 50,
         greatPeopleRateModifier: 100,
+        asset: 8,
         obsoleteSafeCommerceChanges: {
             culture: 4,
         },
@@ -2141,6 +2579,9 @@ exports.buildings = [
         buildingClassNeededs: {
             Library: 1,
         },
+        flavors: {
+            Culture: 10,
+        },
     },
     {
         key: 'GlobeTheatre',
@@ -2152,6 +2593,7 @@ exports.buildings = [
         noUnhappiness: true,
         cost: 300,
         hurryCostModifier: 50,
+        asset: 8,
         obsoleteSafeCommerceChanges: {
             culture: 6,
         },
@@ -2167,6 +2609,9 @@ exports.buildings = [
         buildingClassNeededs: {
             Theatre: 1,
         },
+        flavors: {
+            Growth: 10,
+        },
     },
     {
         key: 'NationalPark',
@@ -2179,6 +2624,7 @@ exports.buildings = [
         noUnhealthyPopulation: true,
         cost: 300,
         hurryCostModifier: 50,
+        asset: 7,
         obsoleteSafeCommerceChanges: {
             culture: 3,
         },
@@ -2187,6 +2633,9 @@ exports.buildings = [
         },
         improvementFreeSpecialists: {
             ForestPreserve: 1,
+        },
+        flavors: {
+            Growth: 10,
         },
     },
     {
@@ -2198,11 +2647,15 @@ exports.buildings = [
         greatPeopleRateChange: 1,
         cost: 300,
         hurryCostModifier: 50,
+        asset: 8,
         commerceModifiers: {
             culture: 100,
         },
         bonusProductionModifiers: {
             Marble: 100,
+        },
+        flavors: {
+            Culture: 10,
         },
     },
     {
@@ -2214,6 +2667,7 @@ exports.buildings = [
         greatPeopleRateChange: 1,
         cost: 400,
         hurryCostModifier: 50,
+        asset: 8,
         obsoleteSafeCommerceChanges: {
             culture: 4,
         },
@@ -2235,6 +2689,9 @@ exports.buildings = [
         buildingClassNeededs: {
             University: 1,
         },
+        flavors: {
+            Science: 10,
+        },
     },
     {
         key: 'WallStreet',
@@ -2245,6 +2702,7 @@ exports.buildings = [
         greatPeopleRateChange: 1,
         cost: 600,
         hurryCostModifier: 100,
+        asset: 8,
         commerceModifiers: {
             gold: 100,
         },
@@ -2257,6 +2715,9 @@ exports.buildings = [
         buildingClassNeededs: {
             Bank: 1,
         },
+        flavors: {
+            Gold: 10,
+        },
     },
     {
         key: 'Ironworks',
@@ -2268,6 +2729,8 @@ exports.buildings = [
         cost: 700,
         hurryCostModifier: 100,
         health: -2,
+        asset: 8,
+        powerRating: 4,
         specialistCounts: {
             Engineer: 3,
         },
@@ -2291,6 +2754,9 @@ exports.buildings = [
                 },
             },
         ],
+        flavors: {
+            Production: 10,
+        },
     },
     {
         key: 'WestPoint',
@@ -2303,8 +2769,14 @@ exports.buildings = [
         hurryCostModifier: 100,
         levelPrereq: 6,
         experience: 4,
+        asset: 8,
+        powerRating: 8,
         bonusProductionModifiers: {
             Stone: 100,
+        },
+        flavors: {
+            Military: 10,
+            Espionage: 2,
         },
     },
     {
@@ -2317,6 +2789,8 @@ exports.buildings = [
         cost: 500,
         hurryCostModifier: 100,
         globalWarWearinessModifier: -25,
+        asset: 8,
+        powerRating: 4,
         obsoleteSafeCommerceChanges: {
             culture: 4,
         },
@@ -2325,6 +2799,9 @@ exports.buildings = [
         },
         bonusProductionModifiers: {
             Stone: 100,
+        },
+        flavors: {
+            Military: 10,
         },
     },
     {
@@ -2337,6 +2814,8 @@ exports.buildings = [
         greatPeopleRateChange: 1,
         cost: 600,
         hurryCostModifier: 100,
+        asset: 8,
+        powerRating: 4,
         obsoleteSafeCommerceChanges: {
             culture: 2,
         },
@@ -2356,8 +2835,13 @@ exports.buildings = [
         buildingClass: 'ScotlandYard',
         cost: -1,
         conquestProb: 100,
+        asset: 8,
+        powerRating: 8,
         commerceModifiers: {
             espionage: 100,
+        },
+        flavors: {
+            Espionage: 10,
         },
     },
     {
@@ -2374,6 +2858,7 @@ exports.buildings = [
         cost: 500,
         hurryCostModifier: 100,
         conquestProb: 100,
+        asset: 12,
         obsoleteSafeCommerceChanges: {
             culture: 6,
         },
@@ -2402,6 +2887,7 @@ exports.buildings = [
         cost: 120,
         hurryCostModifier: 100,
         conquestProb: 100,
+        asset: 10,
         obsoleteSafeCommerceChanges: {
             culture: 8,
         },
@@ -2413,6 +2899,9 @@ exports.buildings = [
         },
         bonusProductionModifiers: {
             Stone: 100,
+        },
+        flavors: {
+            Culture: 10,
         },
     },
     {
@@ -2429,6 +2918,7 @@ exports.buildings = [
         cost: 350,
         hurryCostModifier: 100,
         conquestProb: 100,
+        asset: 10,
         obsoleteSafeCommerceChanges: {
             culture: 8,
         },
@@ -2446,6 +2936,9 @@ exports.buildings = [
         },
         buildingClassNeededs: {
             Library: 1,
+        },
+        flavors: {
+            Science: 10,
         },
     },
     {
@@ -2466,6 +2959,7 @@ exports.buildings = [
         minAreaSize: 10,
         conquestProb: 100,
         coastalTradeRoutes: 2,
+        asset: 10,
         obsoleteSafeCommerceChanges: {
             culture: 6,
         },
@@ -2477,6 +2971,9 @@ exports.buildings = [
         },
         buildingClassNeededs: {
             Lighthouse: 1,
+        },
+        flavors: {
+            Growth: 10,
         },
     },
     {
@@ -2494,6 +2991,7 @@ exports.buildings = [
         conquestProb: 100,
         globalHealth: 1,
         globalPopulationChange: 1,
+        asset: 10,
         obsoleteSafeCommerceChanges: {
             culture: 6,
         },
@@ -2508,6 +3006,9 @@ exports.buildings = [
         },
         buildingClassNeededs: {
             Aqueduct: 1,
+        },
+        flavors: {
+            Growth: 10,
         },
     },
     {
@@ -2526,6 +3027,7 @@ exports.buildings = [
         hurryCostModifier: 100,
         minAreaSize: 10,
         conquestProb: 100,
+        asset: 10,
         globalSeaPlotYieldChanges: {
             commerce: 1,
         },
@@ -2544,6 +3046,9 @@ exports.buildings = [
         buildingClassNeededs: {
             Forge: 1,
         },
+        flavors: {
+            Gold: 10,
+        },
     },
     {
         key: 'TheOracle',
@@ -2559,6 +3064,7 @@ exports.buildings = [
         hurryCostModifier: 100,
         conquestProb: 100,
         freeTechs: 1,
+        asset: 10,
         obsoleteSafeCommerceChanges: {
             culture: 8,
         },
@@ -2570,6 +3076,9 @@ exports.buildings = [
         },
         bonusProductionModifiers: {
             Marble: 100,
+        },
+        flavors: {
+            Science: 10,
         },
     },
     {
@@ -2588,6 +3097,7 @@ exports.buildings = [
         hurryCostModifier: 100,
         conquestProb: 100,
         globalGreatPeopleRateModifier: 50,
+        asset: 10,
         obsoleteSafeCommerceChanges: {
             culture: 10,
         },
@@ -2615,6 +3125,7 @@ exports.buildings = [
         cost: 500,
         hurryCostModifier: 100,
         conquestProb: 100,
+        asset: 12,
         obsoleteSafeCommerceChanges: {
             culture: 8,
         },
@@ -2638,6 +3149,9 @@ exports.buildings = [
                 },
             },
         ],
+        flavors: {
+            Religion: 10,
+        },
     },
     {
         key: 'TheHagiaSophia',
@@ -2654,6 +3168,7 @@ exports.buildings = [
         hurryCostModifier: 100,
         conquestProb: 100,
         workerSpeedModifier: 50,
+        asset: 12,
         obsoleteSafeCommerceChanges: {
             culture: 8,
         },
@@ -2665,6 +3180,9 @@ exports.buildings = [
         },
         bonusProductionModifiers: {
             Marble: 100,
+        },
+        flavors: {
+            Production: 10,
         },
     },
     {
@@ -2682,6 +3200,8 @@ exports.buildings = [
         hurryCostModifier: 100,
         conquestProb: 100,
         allCityDefense: 25,
+        asset: 12,
+        powerRating: 8,
         obsoleteSafeCommerceChanges: {
             culture: 6,
         },
@@ -2693,6 +3213,9 @@ exports.buildings = [
         },
         bonusProductionModifiers: {
             Stone: 100,
+        },
+        flavors: {
+            Production: 10,
         },
     },
     {
@@ -2708,6 +3231,7 @@ exports.buildings = [
         cost: 600,
         hurryCostModifier: 100,
         conquestProb: 100,
+        asset: 14,
         obsoleteSafeCommerceChanges: {
             culture: 10,
         },
@@ -2726,6 +3250,9 @@ exports.buildings = [
         bonusProductionModifiers: {
             Marble: 100,
         },
+        flavors: {
+            Culture: 10,
+        },
     },
     {
         key: 'TheSpiralMinaret',
@@ -2741,6 +3268,7 @@ exports.buildings = [
         cost: 550,
         hurryCostModifier: 100,
         conquestProb: 100,
+        asset: 14,
         obsoleteSafeCommerceChanges: {
             culture: 8,
         },
@@ -2755,6 +3283,9 @@ exports.buildings = [
         },
         bonusProductionModifiers: {
             Stone: 100,
+        },
+        flavors: {
+            Religion: 10,
         },
     },
     {
@@ -2771,6 +3302,7 @@ exports.buildings = [
         hurryCostModifier: 100,
         conquestProb: 100,
         areaHappiness: 2,
+        asset: 14,
         obsoleteSafeCommerceChanges: {
             culture: 10,
         },
@@ -2782,6 +3314,9 @@ exports.buildings = [
         },
         bonusProductionModifiers: {
             Stone: 100,
+        },
+        flavors: {
+            Growth: 10,
         },
     },
     {
@@ -2798,6 +3333,7 @@ exports.buildings = [
         cost: 700,
         hurryCostModifier: 100,
         conquestProb: 100,
+        asset: 14,
         obsoleteSafeCommerceChanges: {
             culture: 10,
         },
@@ -2809,6 +3345,9 @@ exports.buildings = [
         },
         bonusProductionModifiers: {
             Marble: 100,
+        },
+        flavors: {
+            Growth: 10,
         },
     },
     {
@@ -2825,6 +3364,7 @@ exports.buildings = [
         hurryCostModifier: 200,
         conquestProb: 100,
         globalHurryModifier: -33,
+        asset: 16,
         specialistCounts: {
             Spy: 2,
         },
@@ -2833,6 +3373,10 @@ exports.buildings = [
         },
         bonusProductionModifiers: {
             Stone: 100,
+        },
+        flavors: {
+            Military: 8,
+            Espionage: 5,
         },
     },
     {
@@ -2848,6 +3392,7 @@ exports.buildings = [
         cost: 1250,
         hurryCostModifier: 200,
         conquestProb: 100,
+        asset: 16,
         obsoleteSafeCommerceChanges: {
             culture: 6,
         },
@@ -2862,6 +3407,9 @@ exports.buildings = [
         },
         buildingClassNeededs: {
             Forge: 1,
+        },
+        flavors: {
+            Culture: 10,
         },
     },
     {
@@ -2878,6 +3426,7 @@ exports.buildings = [
         hurryCostModifier: 200,
         conquestProb: 100,
         areaFreeSpecialist: 1,
+        asset: 16,
         obsoleteSafeCommerceChanges: {
             culture: 6,
         },
@@ -2892,6 +3441,9 @@ exports.buildings = [
         },
         buildingClassNeededs: {
             Forge: 1,
+        },
+        flavors: {
+            Growth: 10,
         },
     },
     {
@@ -2908,11 +3460,15 @@ exports.buildings = [
         cost: 800,
         hurryCostModifier: 200,
         conquestProb: 100,
+        asset: 18,
         commerceModifiers: {
             culture: 50,
         },
         commerceChangeOriginalOwners: {
             culture: 1,
+        },
+        flavors: {
+            Growth: 10,
         },
     },
     {
@@ -2929,11 +3485,15 @@ exports.buildings = [
         cost: 800,
         hurryCostModifier: 200,
         conquestProb: 100,
+        asset: 18,
         commerceModifiers: {
             culture: 50,
         },
         commerceChangeOriginalOwners: {
             culture: 1,
+        },
+        flavors: {
+            Growth: 10,
         },
     },
     {
@@ -2950,11 +3510,15 @@ exports.buildings = [
         cost: 1000,
         hurryCostModifier: 200,
         conquestProb: 100,
+        asset: 18,
         commerceModifiers: {
             culture: 50,
         },
         commerceChangeOriginalOwners: {
             culture: 1,
+        },
+        flavors: {
+            Growth: 10,
         },
     },
     {
@@ -2971,8 +3535,12 @@ exports.buildings = [
         cost: 1750,
         hurryCostModifier: 200,
         conquestProb: 100,
+        asset: 20,
         commerceChangeOriginalOwners: {
             culture: 1,
+        },
+        flavors: {
+            Production: 10,
         },
     },
     {
@@ -2988,8 +3556,13 @@ exports.buildings = [
         hurryCostModifier: 200,
         conquestProb: 100,
         globalExperience: 2,
+        asset: 20,
         commerceChangeOriginalOwners: {
             culture: 1,
+        },
+        flavors: {
+            Military: 10,
+            Espionage: 2,
         },
     },
     {
@@ -3008,6 +3581,7 @@ exports.buildings = [
         hurryCostModifier: 300,
         conquestProb: 100,
         teamsPrereq: 3,
+        asset: 20,
         commerceChangeDoubleTimes: {
             culture: 1000,
         },
@@ -3031,11 +3605,15 @@ exports.buildings = [
         conquestProb: 100,
         maxLatitude: 30,
         globalSpaceProductionModifier: 50,
+        asset: 20,
         commerceChangeOriginalOwners: {
             culture: 1,
         },
         bonusProductionModifiers: {
             Aluminum: 100,
+        },
+        flavors: {
+            Science: 10,
         },
     },
     {
@@ -3046,11 +3624,16 @@ exports.buildings = [
         cost: -1,
         conquestProb: 100,
         militaryProductionModifier: 50,
+        asset: 6,
+        powerRating: 6,
         obsoleteSafeCommerceChanges: {
             culture: 3,
         },
         commerceChangeOriginalOwners: {
             culture: 1,
+        },
+        flavors: {
+            Military: 10,
         },
     },
     {
@@ -3067,6 +3650,7 @@ exports.buildings = [
         hurryCostModifier: 100,
         conquestProb: 100,
         tradeRouteModifier: 100,
+        asset: 10,
         obsoleteSafeCommerceChanges: {
             culture: 8,
         },
@@ -3081,6 +3665,9 @@ exports.buildings = [
         },
         bonusProductionModifiers: {
             Marble: 100,
+        },
+        flavors: {
+            Gold: 10,
         },
     },
     {
@@ -3097,6 +3684,7 @@ exports.buildings = [
         cost: 550,
         hurryCostModifier: 100,
         conquestProb: 100,
+        asset: 14,
         obsoleteSafeCommerceChanges: {
             culture: 8,
         },
@@ -3111,6 +3699,9 @@ exports.buildings = [
         },
         bonusProductionModifiers: {
             Stone: 100,
+        },
+        flavors: {
+            Religion: 10,
         },
     },
     {
@@ -3128,6 +3719,8 @@ exports.buildings = [
         hurryCostModifier: 100,
         conquestProb: 100,
         domesticGreatGeneralRateModifier: 100,
+        asset: 5,
+        powerRating: 10,
         obsoleteSafeCommerceChanges: {
             culture: 2,
         },
@@ -3139,6 +3732,9 @@ exports.buildings = [
         },
         bonusProductionModifiers: {
             Stone: 100,
+        },
+        flavors: {
+            Military: 8,
         },
     },
     {
@@ -3155,6 +3751,8 @@ exports.buildings = [
         hurryCostModifier: 100,
         conquestProb: 100,
         enemyWarWearinessModifier: 100,
+        asset: 8,
+        powerRating: 4,
         obsoleteSafeCommerceChanges: {
             culture: 10,
         },
@@ -3169,6 +3767,9 @@ exports.buildings = [
         },
         prereqBuildingClasses: {
             Obelisk: 2,
+        },
+        flavors: {
+            Military: 8,
         },
     },
     {
@@ -3185,6 +3786,7 @@ exports.buildings = [
         hurryCostModifier: 100,
         conquestProb: 100,
         goldenAgeModifier: 50,
+        asset: 12,
         obsoleteSafeCommerceChanges: {
             culture: 10,
         },
@@ -3214,6 +3816,8 @@ exports.buildings = [
         hurryCostModifier: 100,
         conquestProb: 100,
         anarchyModifier: -100,
+        asset: 5,
+        powerRating: 10,
         obsoleteSafeCommerceChanges: {
             culture: 5,
         },
@@ -3239,6 +3843,7 @@ exports.buildings = [
         cost: 450,
         hurryCostModifier: 100,
         conquestProb: 100,
+        asset: 12,
         obsoleteSafeCommerceChanges: {
             culture: 8,
         },
@@ -3250,6 +3855,9 @@ exports.buildings = [
         },
         bonusProductionModifiers: {
             Gold: 100,
+        },
+        flavors: {
+            Religion: 10,
         },
     },
     {
@@ -3265,6 +3873,8 @@ exports.buildings = [
         cost: 250,
         hurryCostModifier: 100,
         minAreaSize: 10,
+        asset: 5,
+        powerRating: 10,
         seaPlotYieldChanges: {
             production: 1,
         },
@@ -3280,6 +3890,9 @@ exports.buildings = [
         bonusProductionModifiers: {
             Stone: 100,
         },
+        flavors: {
+            Production: 8,
+        },
     },
     {
         key: 'CerealMills',
@@ -3294,6 +3907,7 @@ exports.buildings = [
         nukeImmune: true,
         cost: -1,
         conquestProb: 100,
+        asset: 8,
         obsoleteSafeCommerceChanges: {
             culture: 2,
         },
@@ -3302,6 +3916,9 @@ exports.buildings = [
         },
         commerceChangeOriginalOwners: {
             culture: 1,
+        },
+        flavors: {
+            Gold: 10,
         },
     },
     {
@@ -3317,6 +3934,7 @@ exports.buildings = [
         nukeImmune: true,
         cost: -1,
         conquestProb: 100,
+        asset: 8,
         obsoleteSafeCommerceChanges: {
             culture: 2,
         },
@@ -3325,6 +3943,9 @@ exports.buildings = [
         },
         commerceChangeOriginalOwners: {
             culture: 1,
+        },
+        flavors: {
+            Gold: 10,
         },
     },
     {
@@ -3340,6 +3961,7 @@ exports.buildings = [
         nukeImmune: true,
         cost: -1,
         conquestProb: 100,
+        asset: 8,
         obsoleteSafeCommerceChanges: {
             culture: 2,
         },
@@ -3348,6 +3970,9 @@ exports.buildings = [
         },
         commerceChangeOriginalOwners: {
             culture: 1,
+        },
+        flavors: {
+            Gold: 10,
         },
     },
     {
@@ -3363,6 +3988,7 @@ exports.buildings = [
         nukeImmune: true,
         cost: -1,
         conquestProb: 100,
+        asset: 8,
         obsoleteSafeCommerceChanges: {
             culture: 2,
         },
@@ -3371,6 +3997,9 @@ exports.buildings = [
         },
         commerceChangeOriginalOwners: {
             culture: 1,
+        },
+        flavors: {
+            Gold: 10,
         },
     },
     {
@@ -3386,6 +4015,7 @@ exports.buildings = [
         nukeImmune: true,
         cost: -1,
         conquestProb: 100,
+        asset: 8,
         obsoleteSafeCommerceChanges: {
             culture: 2,
         },
@@ -3394,6 +4024,9 @@ exports.buildings = [
         },
         commerceChangeOriginalOwners: {
             culture: 1,
+        },
+        flavors: {
+            Gold: 10,
         },
     },
     {
@@ -3409,6 +4042,7 @@ exports.buildings = [
         nukeImmune: true,
         cost: -1,
         conquestProb: 100,
+        asset: 8,
         obsoleteSafeCommerceChanges: {
             culture: 2,
         },
@@ -3417,6 +4051,9 @@ exports.buildings = [
         },
         commerceChangeOriginalOwners: {
             culture: 1,
+        },
+        flavors: {
+            Gold: 10,
         },
     },
     {
@@ -3432,6 +4069,7 @@ exports.buildings = [
         nukeImmune: true,
         cost: -1,
         conquestProb: 100,
+        asset: 8,
         obsoleteSafeCommerceChanges: {
             culture: 2,
         },
@@ -3440,6 +4078,9 @@ exports.buildings = [
         },
         commerceChangeOriginalOwners: {
             culture: 1,
+        },
+        flavors: {
+            Gold: 10,
         },
     },
     {
@@ -3461,6 +4102,7 @@ exports.buildings = [
         hurryCostModifier: 300,
         conquestProb: 100,
         teamsPrereq: 3,
+        asset: 15,
         obsoleteSafeCommerceChanges: {
             culture: 4,
         },

@@ -14,6 +14,8 @@ export interface UnitEntry {
   xpValueAttack?: number;
   xpValueDefense?: number;
   terrainNatives?: { [name: string]: number };
+  asset: number;
+  powerRating?: number;
   featureNatives?: { [name: string]: number };
   capture?: string;
   food?: boolean;
@@ -36,6 +38,7 @@ export interface UnitEntry {
   spy?: boolean;
   counterSpy?: boolean;
   invisible?: boolean;
+  flavors?: { [name: string]: number };
   corporationSpreads?: { [name: string]: number };
   prereqCorporation?: string;
   religionSpreads?: { [name: string]: number };
@@ -125,6 +128,8 @@ export const units: UnitEntry[] = [
       Plains: 1,
       Desert: 1,
     },
+    asset: 1,
+    powerRating: 1,
   },
   {
     key: 'Bear',
@@ -142,6 +147,8 @@ export const units: UnitEntry[] = [
     featureNatives: {
       Forest: 1,
     },
+    asset: 1,
+    powerRating: 1,
   },
   {
     key: 'Panther',
@@ -159,6 +166,8 @@ export const units: UnitEntry[] = [
     featureNatives: {
       Jungle: 1,
     },
+    asset: 1,
+    powerRating: 1,
   },
   {
     key: 'Wolf',
@@ -180,6 +189,8 @@ export const units: UnitEntry[] = [
     featureNatives: {
       Forest: 1,
     },
+    asset: 1,
+    powerRating: 1,
   },
   {
     key: 'Settler',
@@ -193,6 +204,7 @@ export const units: UnitEntry[] = [
       Imperialistic: 50,
     },
     moves: 2,
+    asset: 4,
   },
   {
     key: 'Worker',
@@ -229,6 +241,7 @@ export const units: UnitEntry[] = [
     cost: 60,
     moves: 2,
     workRate: 100,
+    asset: 2,
   },
   {
     key: 'FastWorker',
@@ -265,6 +278,7 @@ export const units: UnitEntry[] = [
     cost: 60,
     moves: 3,
     workRate: 100,
+    asset: 2,
   },
   {
     key: 'Scout',
@@ -288,6 +302,7 @@ export const units: UnitEntry[] = [
     xpValueAttack: 4,
     xpValueDefense: 2,
     animalCombat: 100,
+    asset: 1,
   },
   {
     key: 'Explorer',
@@ -308,6 +323,8 @@ export const units: UnitEntry[] = [
     combatLimit: 100,
     xpValueAttack: 4,
     xpValueDefense: 2,
+    asset: 2,
+    powerRating: 2,
     freePromotions: {
       GuerillaI: 1,
       WoodsmanI: 1,
@@ -325,8 +342,12 @@ export const units: UnitEntry[] = [
     counterSpy: true,
     invisible: true,
     prereqTech: 'Alphabet',
+    flavors: {
+      Espionage: 1,
+    },
     cost: 40,
     moves: 1,
+    asset: 2,
     freePromotions: {
       Commando: 1,
     },
@@ -343,6 +364,7 @@ export const units: UnitEntry[] = [
     prereqCorporation: 'CerealMills',
     cost: 100,
     moves: 2,
+    asset: 3,
   },
   {
     key: 'SidsSushiExecutive',
@@ -356,6 +378,7 @@ export const units: UnitEntry[] = [
     prereqCorporation: 'SidsSushiCo',
     cost: 100,
     moves: 2,
+    asset: 3,
   },
   {
     key: 'StdEthanolExecutive',
@@ -369,6 +392,7 @@ export const units: UnitEntry[] = [
     prereqCorporation: 'StandardEthanol',
     cost: 100,
     moves: 2,
+    asset: 3,
   },
   {
     key: 'CreateConExecutive',
@@ -382,6 +406,7 @@ export const units: UnitEntry[] = [
     prereqCorporation: 'CreativeConstructions',
     cost: 100,
     moves: 2,
+    asset: 3,
   },
   {
     key: 'MiningIncExecutive',
@@ -395,6 +420,7 @@ export const units: UnitEntry[] = [
     prereqCorporation: 'MiningInc',
     cost: 100,
     moves: 2,
+    asset: 3,
   },
   {
     key: 'AlumCoExecutive',
@@ -408,6 +434,7 @@ export const units: UnitEntry[] = [
     prereqCorporation: 'AluminumCo',
     cost: 100,
     moves: 2,
+    asset: 3,
   },
   {
     key: 'CivJewelsExecutive',
@@ -421,6 +448,7 @@ export const units: UnitEntry[] = [
     prereqCorporation: 'CivilizedJewelersInc',
     cost: 100,
     moves: 2,
+    asset: 3,
   },
   {
     key: 'JewishMissionary',
@@ -435,6 +463,7 @@ export const units: UnitEntry[] = [
     prereqBuilding: 'JewishMonastery',
     cost: 40,
     moves: 2,
+    asset: 2,
   },
   {
     key: 'ChristianMissionary',
@@ -449,6 +478,7 @@ export const units: UnitEntry[] = [
     prereqBuilding: 'ChristianMonastery',
     cost: 40,
     moves: 2,
+    asset: 2,
   },
   {
     key: 'IslamicMissionary',
@@ -463,6 +493,7 @@ export const units: UnitEntry[] = [
     prereqBuilding: 'IslamicMonastery',
     cost: 40,
     moves: 2,
+    asset: 2,
   },
   {
     key: 'HinduMissionary',
@@ -477,6 +508,7 @@ export const units: UnitEntry[] = [
     prereqBuilding: 'HinduMonastery',
     cost: 40,
     moves: 2,
+    asset: 2,
   },
   {
     key: 'BuddhistMissionary',
@@ -491,6 +523,7 @@ export const units: UnitEntry[] = [
     prereqBuilding: 'BuddhistMonastery',
     cost: 40,
     moves: 2,
+    asset: 2,
   },
   {
     key: 'ConfucianMissionary',
@@ -505,6 +538,7 @@ export const units: UnitEntry[] = [
     prereqBuilding: 'ConfucianMonastery',
     cost: 40,
     moves: 2,
+    asset: 2,
   },
   {
     key: 'TaoistMissionary',
@@ -519,6 +553,7 @@ export const units: UnitEntry[] = [
     prereqBuilding: 'TaoistMonastery',
     cost: 40,
     moves: 2,
+    asset: 2,
   },
   {
     key: 'Warrior',
@@ -543,6 +578,8 @@ export const units: UnitEntry[] = [
     cityDefense: 25,
     conscription: 1,
     cultureGarrison: 3,
+    asset: 1,
+    powerRating: 2,
   },
   {
     key: 'Quechua',
@@ -571,6 +608,8 @@ export const units: UnitEntry[] = [
     },
     conscription: 1,
     cultureGarrison: 3,
+    asset: 1,
+    powerRating: 2,
     freePromotions: {
       CombatI: 1,
     },
@@ -599,6 +638,8 @@ export const units: UnitEntry[] = [
     cityAttack: 10,
     conscription: 1,
     cultureGarrison: 5,
+    asset: 2,
+    powerRating: 6,
   },
   {
     key: 'Jaguar',
@@ -623,6 +664,8 @@ export const units: UnitEntry[] = [
     cityAttack: 10,
     conscription: 1,
     cultureGarrison: 5,
+    asset: 2,
+    powerRating: 6,
     freePromotions: {
       WoodsmanI: 1,
     },
@@ -651,6 +694,8 @@ export const units: UnitEntry[] = [
     cityAttack: 10,
     conscription: 1,
     cultureGarrison: 5,
+    asset: 2,
+    powerRating: 6,
     freePromotions: {
       GuerillaI: 1,
     },
@@ -680,6 +725,8 @@ export const units: UnitEntry[] = [
     xpValueDefense: 2,
     conscription: 1,
     cultureGarrison: 5,
+    asset: 2,
+    powerRating: 8,
   },
   {
     key: 'Axeman',
@@ -707,6 +754,8 @@ export const units: UnitEntry[] = [
     },
     conscription: 2,
     cultureGarrison: 4,
+    asset: 2,
+    powerRating: 6,
   },
   {
     key: 'Phalanx',
@@ -737,6 +786,8 @@ export const units: UnitEntry[] = [
     },
     conscription: 2,
     cultureGarrison: 4,
+    asset: 2,
+    powerRating: 6,
   },
   {
     key: 'Vulture',
@@ -764,6 +815,8 @@ export const units: UnitEntry[] = [
     },
     conscription: 2,
     cultureGarrison: 4,
+    asset: 2,
+    powerRating: 6,
   },
   {
     key: 'DogSoldier',
@@ -790,6 +843,8 @@ export const units: UnitEntry[] = [
     },
     conscription: 2,
     cultureGarrison: 4,
+    asset: 2,
+    powerRating: 6,
   },
   {
     key: 'Maceman',
@@ -819,6 +874,8 @@ export const units: UnitEntry[] = [
     },
     conscription: 3,
     cultureGarrison: 6,
+    asset: 2,
+    powerRating: 9,
   },
   {
     key: 'Samurai',
@@ -849,6 +906,8 @@ export const units: UnitEntry[] = [
     },
     conscription: 3,
     cultureGarrison: 6,
+    asset: 2,
+    powerRating: 9,
     freePromotions: {
       DrillI: 1,
     },
@@ -882,6 +941,8 @@ export const units: UnitEntry[] = [
     },
     conscription: 3,
     cultureGarrison: 6,
+    asset: 2,
+    powerRating: 10,
     freePromotions: {
       Amphibious: 1,
     },
@@ -912,6 +973,8 @@ export const units: UnitEntry[] = [
     },
     conscription: 2,
     cultureGarrison: 4,
+    asset: 2,
+    powerRating: 4,
   },
   {
     key: 'Impi',
@@ -939,6 +1002,8 @@ export const units: UnitEntry[] = [
     },
     conscription: 2,
     cultureGarrison: 4,
+    asset: 2,
+    powerRating: 4,
     freePromotions: {
       Mobility: 1,
     },
@@ -970,6 +1035,8 @@ export const units: UnitEntry[] = [
     },
     conscription: 2,
     cultureGarrison: 4,
+    asset: 2,
+    powerRating: 4,
   },
   {
     key: 'Pikeman',
@@ -998,6 +1065,8 @@ export const units: UnitEntry[] = [
     },
     conscription: 3,
     cultureGarrison: 6,
+    asset: 2,
+    powerRating: 6,
   },
   {
     key: 'Landsknecht',
@@ -1027,6 +1096,8 @@ export const units: UnitEntry[] = [
     },
     conscription: 3,
     cultureGarrison: 6,
+    asset: 2,
+    powerRating: 6,
   },
   {
     key: 'Musketman',
@@ -1051,6 +1122,8 @@ export const units: UnitEntry[] = [
     xpValueDefense: 2,
     conscription: 4,
     cultureGarrison: 7,
+    asset: 3,
+    powerRating: 9,
   },
   {
     key: 'Musketeer',
@@ -1075,6 +1148,8 @@ export const units: UnitEntry[] = [
     xpValueDefense: 2,
     conscription: 4,
     cultureGarrison: 7,
+    asset: 3,
+    powerRating: 9,
   },
   {
     key: 'Janissary',
@@ -1104,6 +1179,8 @@ export const units: UnitEntry[] = [
     },
     conscription: 4,
     cultureGarrison: 7,
+    asset: 3,
+    powerRating: 9,
   },
   {
     key: 'OromoWarrior',
@@ -1130,6 +1207,8 @@ export const units: UnitEntry[] = [
     firstStrikes: 1,
     conscription: 4,
     cultureGarrison: 7,
+    asset: 3,
+    powerRating: 9,
     freePromotions: {
       DrillI: 1,
       DrillII: 1,
@@ -1161,6 +1240,8 @@ export const units: UnitEntry[] = [
     },
     conscription: 5,
     cultureGarrison: 8,
+    asset: 3,
+    powerRating: 14,
   },
   {
     key: 'Redcoat',
@@ -1189,6 +1270,8 @@ export const units: UnitEntry[] = [
     },
     conscription: 5,
     cultureGarrison: 8,
+    asset: 3,
+    powerRating: 14,
   },
   {
     key: 'Grenadier',
@@ -1217,6 +1300,8 @@ export const units: UnitEntry[] = [
     },
     conscription: 1,
     cultureGarrison: 7,
+    asset: 3,
+    powerRating: 12,
   },
   {
     key: 'AntiTank',
@@ -1245,6 +1330,8 @@ export const units: UnitEntry[] = [
     },
     conscription: 1,
     cultureGarrison: 8,
+    asset: 3,
+    powerRating: 14,
     freePromotions: {
       Ambush: 1,
     },
@@ -1277,6 +1364,8 @@ export const units: UnitEntry[] = [
     },
     conscription: 6,
     cultureGarrison: 10,
+    asset: 3,
+    powerRating: 20,
   },
   {
     key: 'SAMInfantry',
@@ -1306,6 +1395,8 @@ export const units: UnitEntry[] = [
     },
     conscription: 5,
     cultureGarrison: 10,
+    asset: 4,
+    powerRating: 18,
   },
   {
     key: 'MobileSAM',
@@ -1333,6 +1424,8 @@ export const units: UnitEntry[] = [
     },
     conscription: 1,
     cultureGarrison: 11,
+    asset: 5,
+    powerRating: 22,
   },
   {
     key: 'Marine',
@@ -1359,6 +1452,8 @@ export const units: UnitEntry[] = [
     },
     conscription: 1,
     cultureGarrison: 12,
+    asset: 4,
+    powerRating: 28,
     freePromotions: {
       Amphibious: 1,
     },
@@ -1390,6 +1485,8 @@ export const units: UnitEntry[] = [
     },
     conscription: 1,
     cultureGarrison: 12,
+    asset: 4,
+    powerRating: 28,
     freePromotions: {
       Amphibious: 1,
       March: 1,
@@ -1418,6 +1515,8 @@ export const units: UnitEntry[] = [
     evasionProbability: 25,
     conscription: 1,
     cultureGarrison: 12,
+    asset: 4,
+    powerRating: 30,
   },
   {
     key: 'MechanizedInfantry',
@@ -1441,6 +1540,8 @@ export const units: UnitEntry[] = [
     interceptionProbability: 20,
     conscription: 7,
     cultureGarrison: 16,
+    asset: 5,
+    powerRating: 32,
     freePromotions: {
       March: 1,
     },
@@ -1470,6 +1571,8 @@ export const units: UnitEntry[] = [
     cityDefense: 50,
     hillsDefense: 25,
     cultureGarrison: 4,
+    asset: 1,
+    powerRating: 3,
   },
   {
     key: 'Skirmisher',
@@ -1497,6 +1600,8 @@ export const units: UnitEntry[] = [
     cityDefense: 50,
     hillsDefense: 25,
     cultureGarrison: 4,
+    asset: 1,
+    powerRating: 4,
   },
   {
     key: 'Bowman',
@@ -1526,6 +1631,8 @@ export const units: UnitEntry[] = [
       Melee: 50,
     },
     cultureGarrison: 4,
+    asset: 1,
+    powerRating: 4,
   },
   {
     key: 'Longbowman',
@@ -1552,6 +1659,8 @@ export const units: UnitEntry[] = [
     cityDefense: 25,
     hillsDefense: 25,
     cultureGarrison: 6,
+    asset: 2,
+    powerRating: 6,
   },
   {
     key: 'Crossbowman',
@@ -1581,6 +1690,8 @@ export const units: UnitEntry[] = [
       Melee: 50,
     },
     cultureGarrison: 6,
+    asset: 2,
+    powerRating: 7,
   },
   {
     key: 'ChoKoNu',
@@ -1613,6 +1724,8 @@ export const units: UnitEntry[] = [
       Melee: 50,
     },
     cultureGarrison: 6,
+    asset: 2,
+    powerRating: 7,
   },
   {
     key: 'Chariot',
@@ -1641,6 +1754,8 @@ export const units: UnitEntry[] = [
       Axeman: 100,
     },
     cultureGarrison: 4,
+    asset: 2,
+    powerRating: 4,
   },
   {
     key: 'WarChariot',
@@ -1670,6 +1785,8 @@ export const units: UnitEntry[] = [
       Axeman: 100,
     },
     cultureGarrison: 4,
+    asset: 2,
+    powerRating: 4,
   },
   {
     key: 'Immortal',
@@ -1700,6 +1817,8 @@ export const units: UnitEntry[] = [
       Archer: 50,
     },
     cultureGarrison: 4,
+    asset: 2,
+    powerRating: 4,
   },
   {
     key: 'HorseArcher',
@@ -1736,6 +1855,8 @@ export const units: UnitEntry[] = [
       Catapult: 50,
     },
     cultureGarrison: 5,
+    asset: 2,
+    powerRating: 6,
   },
   {
     key: 'NumidianCavalry',
@@ -1775,6 +1896,8 @@ export const units: UnitEntry[] = [
       Melee: 50,
     },
     cultureGarrison: 5,
+    asset: 2,
+    powerRating: 6,
     freePromotions: {
       FlankingI: 1,
     },
@@ -1815,6 +1938,8 @@ export const units: UnitEntry[] = [
       Catapult: 50,
     },
     cultureGarrison: 5,
+    asset: 2,
+    powerRating: 6,
   },
   {
     key: 'Knight',
@@ -1848,6 +1973,8 @@ export const units: UnitEntry[] = [
     collateralDamageLimit: 100,
     collateralDamageMaxUnits: 6,
     cultureGarrison: 6,
+    asset: 3,
+    powerRating: 10,
   },
   {
     key: 'CamelArcher',
@@ -1880,6 +2007,8 @@ export const units: UnitEntry[] = [
     collateralDamageLimit: 100,
     collateralDamageMaxUnits: 6,
     cultureGarrison: 6,
+    asset: 3,
+    powerRating: 10,
   },
   {
     key: 'Cataphract',
@@ -1912,6 +2041,8 @@ export const units: UnitEntry[] = [
     collateralDamageLimit: 100,
     collateralDamageMaxUnits: 6,
     cultureGarrison: 6,
+    asset: 3,
+    powerRating: 12,
   },
   {
     key: 'Conquistador',
@@ -1951,6 +2082,8 @@ export const units: UnitEntry[] = [
       Melee: 50,
     },
     cultureGarrison: 7,
+    asset: 3,
+    powerRating: 12,
   },
   {
     key: 'Cuirassier',
@@ -1987,6 +2120,8 @@ export const units: UnitEntry[] = [
     collateralDamageLimit: 100,
     collateralDamageMaxUnits: 6,
     cultureGarrison: 7,
+    asset: 3,
+    powerRating: 12,
   },
   {
     key: 'Cavalry',
@@ -2024,6 +2159,8 @@ export const units: UnitEntry[] = [
       Cannon: 50,
     },
     cultureGarrison: 8,
+    asset: 3,
+    powerRating: 15,
   },
   {
     key: 'Cossack',
@@ -2064,6 +2201,8 @@ export const units: UnitEntry[] = [
       Mounted: 50,
     },
     cultureGarrison: 8,
+    asset: 3,
+    powerRating: 15,
   },
   {
     key: 'WarElephant',
@@ -2092,6 +2231,8 @@ export const units: UnitEntry[] = [
       Mounted: 50,
     },
     cultureGarrison: 5,
+    asset: 2,
+    powerRating: 8,
   },
   {
     key: 'BallistaElephant',
@@ -2123,6 +2264,8 @@ export const units: UnitEntry[] = [
       Mounted: 50,
     },
     cultureGarrison: 5,
+    asset: 2,
+    powerRating: 8,
   },
   {
     key: 'Tank',
@@ -2151,6 +2294,8 @@ export const units: UnitEntry[] = [
     collateralDamageLimit: 60,
     collateralDamageMaxUnits: 5,
     cultureGarrison: 12,
+    asset: 5,
+    powerRating: 30,
     freePromotions: {
       Blitz: 1,
     },
@@ -2185,6 +2330,8 @@ export const units: UnitEntry[] = [
       Armor: 50,
     },
     cultureGarrison: 12,
+    asset: 5,
+    powerRating: 30,
     freePromotions: {
       Blitz: 1,
     },
@@ -2215,6 +2362,8 @@ export const units: UnitEntry[] = [
     collateralDamageLimit: 60,
     collateralDamageMaxUnits: 6,
     cultureGarrison: 16,
+    asset: 6,
+    powerRating: 40,
     freePromotions: {
       Blitz: 1,
     },
@@ -2252,6 +2401,8 @@ export const units: UnitEntry[] = [
       Armor: 100,
     },
     cultureGarrison: 10,
+    asset: 4,
+    powerRating: 26,
   },
   {
     key: 'Catapult',
@@ -2282,6 +2433,8 @@ export const units: UnitEntry[] = [
     },
     bombardRate: 8,
     cultureGarrison: 4,
+    asset: 2,
+    powerRating: 5,
   },
   {
     key: 'Hwacha',
@@ -2315,6 +2468,8 @@ export const units: UnitEntry[] = [
     },
     bombardRate: 8,
     cultureGarrison: 4,
+    asset: 2,
+    powerRating: 5,
   },
   {
     key: 'Trebuchet',
@@ -2346,6 +2501,8 @@ export const units: UnitEntry[] = [
     },
     bombardRate: 16,
     cultureGarrison: 4,
+    asset: 3,
+    powerRating: 8,
   },
   {
     key: 'Cannon',
@@ -2378,6 +2535,8 @@ export const units: UnitEntry[] = [
     },
     bombardRate: 12,
     cultureGarrison: 7,
+    asset: 3,
+    powerRating: 12,
   },
   {
     key: 'MachineGun',
@@ -2410,6 +2569,8 @@ export const units: UnitEntry[] = [
       Siege: 1,
     },
     cultureGarrison: 9,
+    asset: 3,
+    powerRating: 14,
   },
   {
     key: 'Artillery',
@@ -2444,6 +2605,8 @@ export const units: UnitEntry[] = [
     },
     bombardRate: 16,
     cultureGarrison: 10,
+    asset: 4,
+    powerRating: 18,
   },
   {
     key: 'MobileArtillery',
@@ -2477,6 +2640,8 @@ export const units: UnitEntry[] = [
     },
     bombardRate: 16,
     cultureGarrison: 12,
+    asset: 5,
+    powerRating: 26,
   },
   {
     key: 'WorkBoat',
@@ -2502,6 +2667,7 @@ export const units: UnitEntry[] = [
       Ocean: 'Astronomy',
     },
     xpValueDefense: 2,
+    asset: 2,
   },
   {
     key: 'Galley',
@@ -2528,6 +2694,8 @@ export const units: UnitEntry[] = [
     xpValueDefense: 2,
     domainCargo: 'Land',
     cargo: 2,
+    asset: 2,
+    powerRating: 2,
   },
   {
     key: 'Trireme',
@@ -2561,6 +2729,8 @@ export const units: UnitEntry[] = [
       Galley: 50,
     },
     domainCargo: 'Land',
+    asset: 2,
+    powerRating: 3,
   },
   {
     key: 'Caravel',
@@ -2587,6 +2757,8 @@ export const units: UnitEntry[] = [
     specialCargo: 'People',
     domainCargo: 'Land',
     cargo: 1,
+    asset: 2,
+    powerRating: 3,
   },
   {
     key: 'Carrack',
@@ -2612,6 +2784,8 @@ export const units: UnitEntry[] = [
     xpValueDefense: 2,
     domainCargo: 'Land',
     cargo: 2,
+    asset: 2,
+    powerRating: 3,
   },
   {
     key: 'Galleon',
@@ -2636,6 +2810,8 @@ export const units: UnitEntry[] = [
     xpValueDefense: 2,
     domainCargo: 'Land',
     cargo: 3,
+    asset: 3,
+    powerRating: 4,
   },
   {
     key: 'EastIndiaman',
@@ -2661,6 +2837,8 @@ export const units: UnitEntry[] = [
     xpValueDefense: 2,
     domainCargo: 'Land',
     cargo: 4,
+    asset: 3,
+    powerRating: 6,
   },
   {
     key: 'Privateer',
@@ -2686,6 +2864,8 @@ export const units: UnitEntry[] = [
     xpValueAttack: 4,
     xpValueDefense: 2,
     domainCargo: 'Land',
+    asset: 3,
+    powerRating: 6,
     freePromotions: {
       Sentry: 1,
     },
@@ -2715,6 +2895,8 @@ export const units: UnitEntry[] = [
     xpValueDefense: 2,
     bombardRate: 8,
     domainCargo: 'Land',
+    asset: 3,
+    powerRating: 8,
   },
   {
     key: 'ShipOfTheLine',
@@ -2747,6 +2929,8 @@ export const units: UnitEntry[] = [
     },
     bombardRate: 12,
     domainCargo: 'Land',
+    asset: 3,
+    powerRating: 10,
   },
   {
     key: 'Ironclad',
@@ -2776,6 +2960,8 @@ export const units: UnitEntry[] = [
     xpValueAttack: 4,
     xpValueDefense: 2,
     bombardRate: 12,
+    asset: 3,
+    powerRating: 12,
   },
   {
     key: 'Transport',
@@ -2798,6 +2984,8 @@ export const units: UnitEntry[] = [
     xpValueDefense: 2,
     domainCargo: 'Land',
     cargo: 4,
+    asset: 3,
+    powerRating: 16,
   },
   {
     key: 'Destroyer',
@@ -2821,6 +3009,8 @@ export const units: UnitEntry[] = [
     xpValueDefense: 2,
     interceptionProbability: 30,
     bombardRate: 16,
+    asset: 5,
+    powerRating: 30,
   },
   {
     key: 'Battleship',
@@ -2848,6 +3038,8 @@ export const units: UnitEntry[] = [
     collateralDamageLimit: 60,
     collateralDamageMaxUnits: 5,
     bombardRate: 20,
+    asset: 5,
+    powerRating: 40,
   },
   {
     key: 'MissileCruiser',
@@ -2875,6 +3067,8 @@ export const units: UnitEntry[] = [
     specialCargo: 'Missile',
     domainCargo: 'Air',
     cargo: 4,
+    asset: 6,
+    powerRating: 14,
   },
   {
     key: 'StealthDestroyer',
@@ -2899,6 +3093,8 @@ export const units: UnitEntry[] = [
     xpValueAttack: 4,
     xpValueDefense: 2,
     firstStrikes: 2,
+    asset: 5,
+    powerRating: 30,
   },
   {
     key: 'Submarine',
@@ -2927,6 +3123,8 @@ export const units: UnitEntry[] = [
     specialCargo: 'Missile',
     domainCargo: 'Air',
     cargo: 3,
+    asset: 4,
+    powerRating: 28,
   },
   {
     key: 'AttackSubmarine',
@@ -2962,6 +3160,8 @@ export const units: UnitEntry[] = [
     specialCargo: 'People',
     domainCargo: 'Land',
     cargo: 1,
+    asset: 5,
+    powerRating: 30,
   },
   {
     key: 'Carrier',
@@ -2985,6 +3185,8 @@ export const units: UnitEntry[] = [
     specialCargo: 'Fighter',
     domainCargo: 'Air',
     cargo: 3,
+    asset: 5,
+    powerRating: 16,
   },
   {
     key: 'Airship',
@@ -3008,6 +3210,8 @@ export const units: UnitEntry[] = [
     airCombatLimit: 20,
     xpValueAttack: 4,
     xpValueDefense: 4,
+    asset: 3,
+    powerRating: 4,
   },
   {
     key: 'Fighter',
@@ -3034,6 +3238,8 @@ export const units: UnitEntry[] = [
     xpValueDefense: 4,
     interceptionProbability: 100,
     bombRate: 8,
+    asset: 3,
+    powerRating: 12,
   },
   {
     key: 'JetFighter',
@@ -3058,6 +3264,8 @@ export const units: UnitEntry[] = [
     xpValueDefense: 4,
     interceptionProbability: 100,
     bombRate: 12,
+    asset: 4,
+    powerRating: 24,
   },
   {
     key: 'Bomber',
@@ -3089,6 +3297,8 @@ export const units: UnitEntry[] = [
       Sea: -50,
     },
     bombRate: 16,
+    asset: 4,
+    powerRating: 16,
   },
   {
     key: 'StealthBomber',
@@ -3119,6 +3329,8 @@ export const units: UnitEntry[] = [
       Sea: -50,
     },
     bombRate: 20,
+    asset: 5,
+    powerRating: 20,
   },
   {
     key: 'GuidedMissile',
@@ -3140,6 +3352,8 @@ export const units: UnitEntry[] = [
     xpValueDefense: 4,
     evasionProbability: 100,
     bombRate: 16,
+    asset: 2,
+    powerRating: 6,
   },
   {
     key: 'TacticalNuke',
@@ -3160,6 +3374,8 @@ export const units: UnitEntry[] = [
     nukeRange: 1,
     xpValueDefense: 4,
     evasionProbability: 50,
+    asset: 5,
+    powerRating: 30,
   },
   {
     key: 'ICBM',
@@ -3177,6 +3393,8 @@ export const units: UnitEntry[] = [
     cost: 500,
     moves: 1,
     nukeRange: 1,
+    asset: 10,
+    powerRating: 40,
   },
   {
     key: 'GreatProphet',
@@ -3197,10 +3415,14 @@ export const units: UnitEntry[] = [
       TheKongMiao: 1,
       TheDaiMiao: 1,
     },
+    flavors: {
+      Religion: 1,
+    },
     cost: -1,
     moves: 2,
     baseDiscover: 1000,
     discoverMultiplier: 2,
+    asset: 5,
   },
   {
     key: 'GreatArtist',
@@ -3215,11 +3437,15 @@ export const units: UnitEntry[] = [
     buildings: {
       CivilizedJewelersInc: 1,
     },
+    flavors: {
+      Culture: 1,
+    },
     cost: -1,
     moves: 2,
     baseDiscover: 1000,
     discoverMultiplier: 2,
     greatWorkCulture: 4000,
+    asset: 5,
   },
   {
     key: 'GreatScientist',
@@ -3236,10 +3462,14 @@ export const units: UnitEntry[] = [
       AluminumCo: 1,
       Academy: 1,
     },
+    flavors: {
+      Science: 1,
+    },
     cost: -1,
     moves: 2,
     baseDiscover: 1500,
     discoverMultiplier: 3,
+    asset: 5,
   },
   {
     key: 'GreatMerchant',
@@ -3256,12 +3486,16 @@ export const units: UnitEntry[] = [
       CerealMills: 1,
       SidsSushiCo: 1,
     },
+    flavors: {
+      Gold: 1,
+    },
     cost: -1,
     moves: 2,
     baseDiscover: 1000,
     discoverMultiplier: 2,
     baseTrade: 500,
     tradeMultiplier: 200,
+    asset: 5,
   },
   {
     key: 'GreatEngineer',
@@ -3277,12 +3511,16 @@ export const units: UnitEntry[] = [
       CreativeConstructions: 1,
       MiningInc: 1,
     },
+    flavors: {
+      Production: 1,
+    },
     cost: -1,
     moves: 2,
     baseDiscover: 1000,
     discoverMultiplier: 2,
     baseHurry: 500,
     hurryMultiplier: 20,
+    asset: 5,
   },
   {
     key: 'GreatGeneral',
@@ -3296,8 +3534,12 @@ export const units: UnitEntry[] = [
     buildings: {
       MilitaryAcademy: 1,
     },
+    flavors: {
+      Military: 1,
+    },
     cost: -1,
     moves: 2,
+    asset: 5,
     leaderPromotion: 'LeadByWarlord',
     leaderExperience: 20,
   },
@@ -3316,9 +3558,13 @@ export const units: UnitEntry[] = [
     buildings: {
       ScotlandYard: 1,
     },
+    flavors: {
+      Espionage: 1,
+    },
     cost: -1,
     moves: 2,
     espionagePoints: 3000,
+    asset: 5,
   },
 ];
 

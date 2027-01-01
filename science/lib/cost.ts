@@ -6,12 +6,13 @@ import PlayerResearch from '@civ-clone/core-science/PlayerResearch';
 import civilizations from '@civ-clone/base-game-end/lib/civilizations';
 import { defines } from '../../tables/defines';
 import { advanceTable, knownAdvance } from '../advanceTable';
-import { levelNumbers } from '../../difficulty/level';
+import { levelOf } from '../../difficulty/level';
 import { worldSizeOf } from '../../world/lib/worldSize';
 
 /** What a price is read from: the players, whom each has met, what they know, the level and the world. */
 export type CostContext = Pick<
   Game,
+  | 'clients'
   | 'difficulty'
   | 'interactions'
   | 'landMasses'
@@ -29,9 +30,9 @@ export type CostTerms = {
   cost: number;
   /** The level's and the world size's rates, in percent. */
   rates: number[];
-  /** How many of the other civilizations the player has met know it, and how many others there are. */
+  /** How many civilizations the player has met know it, of how many there are, the player's own among them. */
   knownBy: number;
-  others: number;
+  civilizations: number;
   /** How many of the advances that each would do to lead to it the player knows. */
   ways: number;
 };
@@ -45,7 +46,7 @@ export const priceOf = ({
   cost,
   rates,
   knownBy,
-  others,
+  civilizations,
   ways,
 }: CostTerms): number => {
   const price = rates.reduce(
@@ -56,7 +57,7 @@ export const priceOf = ({
       100 +
       Math.floor(
         (defines.TECH_COST_TOTAL_KNOWN_TEAM_MODIFIER * knownBy) /
-          Math.max(others, 1)
+          Math.max(civilizations, 1)
       ) +
       defines.TECH_COST_KNOWN_PREREQ_MODIFIER * ways;
 
@@ -72,11 +73,10 @@ export const researchCost = (
   const player = playerResearch.player(),
     known = knownAdvance(advance),
     // Not whoever an add-on keeps out of the contest, as its city states are.
-    others = civilizations(context.players.entries(), context.rules).filter(
-      (other) => other !== player
-    ),
-    knownBy = others.filter(
+    counted = civilizations(context.players.entries(), context.rules),
+    knownBy = counted.filter(
       (other) =>
+        other !== player &&
         context.playerResearch.getByPlayer(other).completed(advance) &&
         context.interactions
           .getByPlayers(player, other)
@@ -90,11 +90,11 @@ export const researchCost = (
   return priceOf({
     cost: known?.cost ?? dearest,
     rates: [
-      levelNumbers(context.difficulty).researchPercent,
+      levelOf(player, context.difficulty, context.clients).researchPercent,
       worldSizeOf(context.landMasses).researchPercent,
     ],
     knownBy: knownBy.length,
-    others: others.length,
+    civilizations: counted.length,
     ways: (known?.needsAny ?? []).filter((way) => playerResearch.completed(way))
       .length,
   });

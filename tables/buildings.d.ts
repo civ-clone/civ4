@@ -21,6 +21,7 @@ export interface BuildingEntry {
   };
   greatPeopleUnitClass?: string;
   greatPeopleRateChange?: number;
+  asset?: number;
   commerceChangeDoubleTimes?: {
     culture: number;
   };
@@ -28,6 +29,9 @@ export interface BuildingEntry {
     [name: string]: number;
   };
   buildingClassNeededs?: {
+    [name: string]: number;
+  };
+  flavors?: {
     [name: string]: number;
   };
   maxStartEra?: string;
@@ -46,6 +50,7 @@ export interface BuildingEntry {
   };
   defense?: number;
   bombardDefense?: number;
+  powerRating?: number;
   freePromotion?: string;
   tradeRoutes?: number;
   commerceModifiers?: {

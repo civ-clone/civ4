@@ -50,6 +50,7 @@ export interface LeaderEntry {
   favoriteCivicAttitudeDivisor?: number;
   favoriteCivicAttitudeChangeLimit?: number;
   demandTributeAttitudeThreshold?: string;
+  noGiveHelpAttitudeThreshold?: string;
   techRefuseAttitudeThreshold?: string;
   strategicBonusRefuseAttitudeThreshold?: string;
   happinessBonusRefuseAttitudeThreshold?: string;
@@ -69,6 +70,9 @@ export interface LeaderEntry {
   freedomAppreciation?: number;
   favoriteCivic?: string;
   traits?: {
+    [name: string]: number;
+  };
+  flavors?: {
     [name: string]: number;
   };
   contactRands?: {

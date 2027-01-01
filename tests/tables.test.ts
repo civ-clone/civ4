@@ -6,6 +6,7 @@ import { civics } from '../tables/civics';
 import { civilizations } from '../tables/civilizations';
 import { corporations } from '../tables/corporations';
 import { defines } from '../tables/defines';
+import { difficulties } from '../tables/difficulties';
 import { expect } from 'chai';
 import { improvements } from '../tables/improvements';
 import { leaders } from '../tables/leaders';
@@ -33,6 +34,12 @@ const keysOf = (table: { key: string }[]): string[] =>
       names.filter((name) => !keysOf(known).includes(name)),
     ];
   };
+
+// The entry of `table` called `key`.
+const of = <Entry extends { key: string }>(
+  table: Entry[],
+  key: string
+): Entry => table.find((entry) => entry.key === key)!;
 
 describe('the tables', (): void => {
   it('should hold what Beyond the Sword has', (): void => {
@@ -163,5 +170,27 @@ describe('the tables', (): void => {
     }
 
     expect(keysOf(advances).filter((key) => !known.has(key))).to.eql([]);
+  });
+
+  it('should have the numbers the game has', (): void => {
+    expect(of(advances, 'Writing').cost).to.equal(120);
+    expect(of(units, 'Axeman')).to.deep.include({
+      combat: 5,
+      cost: 35,
+      unitCombatMods: { Melee: 50 },
+    });
+    expect(of(difficulties, 'Deity')).to.deep.include({
+      researchPercent: 130,
+      aiGrowthPercent: 80,
+    });
+    expect(defines.AI_HANDICAP).to.equal('Noble');
+    expect(defines.MIN_CONVERSION_TURNS).to.equal(5);
+  });
+
+  it('should say what the barbarians can’t build', (): void => {
+    const barbarians = of(civilizations, 'BarbarianState');
+
+    expect(barbarians.noUnits).to.include('Settler');
+    expect(barbarians.noBuildings).to.include('Palace');
   });
 });

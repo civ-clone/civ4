@@ -29,14 +29,36 @@ export interface DifficultyEntry {
   barbarianCityCreationProb: number;
   animalBonus?: number;
   barbarianBonus?: number;
+  aiAnimalBonus: number;
+  aiBarbarianBonus: number;
   barbarianDefenders: number;
+  aiDeclareWarProb: number;
+  aiGrowthPercent: number;
+  aiTrainPercent: number;
+  aiWorldTrainPercent: number;
+  aiConstructPercent: number;
+  aiWorldConstructPercent: number;
+  aiCreatePercent: number;
+  aiWorldCreatePercent: number;
+  aiCivicUpkeepPercent: number;
+  aiUnitCostPercent: number;
+  aiUnitSupplyPercent: number;
+  aiUnitUpgradePercent: number;
+  aiInflationPercent: number;
+  aiWarWearinessPercent: number;
   goodies: string[];
   freeTechs?: {
     [name: string]: number;
   };
+  aiWorkRateModifier?: number;
+  aiPerEraModifier?: number;
+  aiStartingDefenseUnits?: number;
   aiFreeTechs?: {
     [name: string]: number;
   };
+  aiStartingExploreUnits?: number;
+  aiStartingWorkerUnits?: number;
+  aiStartingUnitMultiplier?: number;
 }
 export declare const difficulties: DifficultyEntry[];
 export default difficulties;

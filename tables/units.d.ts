@@ -14,6 +14,8 @@ export interface UnitEntry {
   terrainNatives?: {
     [name: string]: number;
   };
+  asset: number;
+  powerRating?: number;
   featureNatives?: {
     [name: string]: number;
   };
@@ -46,6 +48,9 @@ export interface UnitEntry {
   spy?: boolean;
   counterSpy?: boolean;
   invisible?: boolean;
+  flavors?: {
+    [name: string]: number;
+  };
   corporationSpreads?: {
     [name: string]: number;
   };

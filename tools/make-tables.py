@@ -16,7 +16,7 @@ for d in ('Assets','Warlords/Assets','Beyond the Sword/Assets'):
         for x in E.fromstring(re.sub(r'<\?xml[^>]*\?>','',t)).iter('TEXT'):
             e=x.find('English')
             if e is not None: names[x.findtext('Tag')]=(e.text or e.findtext('Text') or '').strip()
-DROP={'Description','ShortDescription','Adjective','UniqueNames','Cities','DerivativeCiv','Texture','EffectType','iEffectProbability','EntityEvent','HotKey','bRenderBelowWater','bMechanized','bUseLSystem','AudioUnitVictoryScript','AudioUnitDefeatScript','iConstAppearance','bMapCentering','bCenterInCity','bPlayable','bAIPlayable','WeLoveTheKing','iValue'}
+DROP={'Description','ShortDescription','Adjective','UniqueNames','Cities','DerivativeCiv','Texture','EffectType','iEffectProbability','EntityEvent','HotKey','bRenderBelowWater','bMechanized','bUseLSystem','AudioUnitVictoryScript','AudioUnitDefeatScript','bMapCentering','bCenterInCity','bPlayable','bAIPlayable','WeLoveTheKing','iValue'}
 YIELDS=['food','production','commerce']; COMMERCES=['gold','research','culture','espionage']
 def plain(s): return re.sub(r'\[[^\]]*\]','',s).split(':')[0].strip()
 def pascal(s):
@@ -79,13 +79,18 @@ for n,t in rows.items():
         for k,v in x.items():
             if k in DROP or k in('Type','_name','_key') or v==-1 and k in('iMinAreaSize','iMaxGlobalInstances','iMaxTeamInstances','iMaxPlayerInstances','iNukeRange','iPlayer'): continue
             if k=='iMaxLatitude' and v==90 or k=='iNukeRange' and v==-1: continue
-            c={'Combat':'combatType','bPrereqBonuses':'needsBonusNearby','Invisible':'invisibleAs','SeeInvisible':'seesInvisibleAs'}.get(k) or camel(k)
+            c={'Combat':'combatType','bPrereqBonuses':'needsBonusNearby','Invisible':'invisibleAs','SeeInvisible':'seesInvisibleAs','iPower':'powerRating'}.get(k) or camel(k)
             assert c not in r,(n,c); r[c]=True if k[0]=='b' and v==1 else tidy(k,v)
+        if n=='civilizations':
+            # A class with nothing in its place is one this civilization can't build.
+            for f,k in (('units','Units'),('buildings','Buildings')):
+                none=[ref(a) for a,b in (x.get(k) or {}).items() if b=='NONE']
+                if none: r['no'+f.capitalize()]=none
         done.append(r)
     for f in {k for r in done for k in r}:
         kinds={type(r[f]).__name__ for r in done if f in r}
         assert len(kinds)==1,(n,f,kinds)
-    ty=n[0].upper()+n[1:]; ty=(ty[:-3]+'y' if ty.endswith('ies') else ty[:-2] if ty.endswith('sses') else ty[:-1] if ty!='Espionage' else ty)+'Entry'
+    ty=n[0].upper()+n[1:]; ty=(ty[:-3]+'y' if ty.endswith('ies') else ty[:-2] if ty.endswith(('sses','nuses')) else ty[:-1] if ty!='Espionage' else ty)+'Entry'
     fields=[]; [fields.append(k) for r in done for k in r if k not in fields]
     body='\n'.join('  %s%s: %s;'%(f,'' if all(f in r for r in done) else '?',shape([r[f] for r in done if f in r])) for f in fields)
     open(os.path.join(out,n+'.ts'),'w').write('// Made by tools/make-tables.py from Beyond the Sword 3.19: change that, not this.\n\nexport interface %s {\n%s\n}\n\nexport const %s: %s[] = %s;\n\nexport default %s;\n'%(ty,body,n,ty,json.dumps(done,ensure_ascii=False,indent=2),n))
@@ -95,6 +100,8 @@ for x in d.iter('Define'):
     i=x.findtext('iDefineIntVal'); f=x.findtext('fDefineFloatVal')
     if i is not None: defs[x.findtext('DefineName')]=int(i)
     elif f is not None: defs[x.findtext('DefineName')]=float(f)
-defs={k:v for k,v in defs.items() if not re.search('CAMERA|RENDER|TEXTURE|FIELD_OF_VIEW|SOUND|SHADOW|GLOW|VERSION|MINIMAP|_SCALE|FONT|FLAG_|ZOOM|PLOT_SIZE|CLOUD|WAVE|SYMBOL|CONTOUR',k)}
+    # And what it names of the tables' own: the level computer players play at, say.
+    elif (x.findtext('DefineTextVal') or '') in key: defs[x.findtext('DefineName')]=key[x.findtext('DefineTextVal')]
+defs={k:v for k,v in defs.items() if not re.search('CAMERA|RENDER|TEXTURE|FIELD_OF_VIEW|SOUND|SHADOW|GLOW|(?<!CON)VERSION|MINIMAP|_SCALE|FONT|FLAG_|ZOOM|PLOT_SIZE|CLOUD|WAVE|SYMBOL|CONTOUR',k)}
 open(os.path.join(out,'defines.ts'),'w').write('// Made by tools/make-tables.py from Beyond the Sword 3.19: change that, not this.\n\nexport const defines = %s;\n\nexport default defines;\n'%json.dumps(defs,indent=2))
 print('tables',len(rows),'entries',sum(map(len,rows.values())),'defines',len(defs),'other enums',sorted(unknown))

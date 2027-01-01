@@ -61,6 +61,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 2,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Annoyed',
         strategicBonusRefuseAttitudeThreshold: 'Cautious',
         happinessBonusRefuseAttitudeThreshold: 'Annoyed',
@@ -82,6 +83,10 @@ exports.leaders = [
         traits: {
             Philosophical: 1,
             Aggressive: 1,
+        },
+        flavors: {
+            Military: 5,
+            Growth: 2,
         },
         contactRands: {
             ReligionPressure: 250,
@@ -223,6 +228,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 4,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Annoyed',
         strategicBonusRefuseAttitudeThreshold: 'Annoyed',
         happinessBonusRefuseAttitudeThreshold: 'Furious',
@@ -244,6 +250,10 @@ exports.leaders = [
         traits: {
             Spiritual: 1,
             Organized: 1,
+        },
+        flavors: {
+            Religion: 5,
+            Science: 2,
         },
         contactRands: {
             ReligionPressure: 100,
@@ -389,6 +399,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 4,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Annoyed',
         strategicBonusRefuseAttitudeThreshold: 'Annoyed',
         happinessBonusRefuseAttitudeThreshold: 'Furious',
@@ -410,6 +421,10 @@ exports.leaders = [
         traits: {
             Imperialistic: 1,
             Industrious: 1,
+        },
+        flavors: {
+            Military: 2,
+            Production: 5,
         },
         contactRands: {
             ReligionPressure: 250,
@@ -554,6 +569,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 2,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Annoyed',
         strategicBonusRefuseAttitudeThreshold: 'Cautious',
         happinessBonusRefuseAttitudeThreshold: 'Annoyed',
@@ -575,6 +591,9 @@ exports.leaders = [
         traits: {
             Expansive: 1,
             Industrious: 1,
+        },
+        flavors: {
+            Military: 10,
         },
         contactRands: {
             ReligionPressure: 500,
@@ -724,6 +743,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 5,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Annoyed',
         strategicBonusRefuseAttitudeThreshold: 'Cautious',
         happinessBonusRefuseAttitudeThreshold: 'Annoyed',
@@ -745,6 +765,10 @@ exports.leaders = [
         traits: {
             Charismatic: 1,
             Aggressive: 1,
+        },
+        flavors: {
+            Military: 5,
+            Growth: 2,
         },
         contactRands: {
             ReligionPressure: 500,
@@ -894,6 +918,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 3,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Annoyed',
         strategicBonusRefuseAttitudeThreshold: 'Cautious',
         happinessBonusRefuseAttitudeThreshold: 'Annoyed',
@@ -914,6 +939,10 @@ exports.leaders = [
         traits: {
             Spiritual: 1,
             Charismatic: 1,
+        },
+        flavors: {
+            Military: 5,
+            Religion: 2,
         },
         contactRands: {
             ReligionPressure: 250,
@@ -1064,6 +1093,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 3,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         strategicBonusRefuseAttitudeThreshold: 'Cautious',
         happinessBonusRefuseAttitudeThreshold: 'Annoyed',
         healthBonusRefuseAttitudeThreshold: 'Furious',
@@ -1085,6 +1115,10 @@ exports.leaders = [
         traits: {
             Creative: 1,
             Imperialistic: 1,
+        },
+        flavors: {
+            Culture: 5,
+            Military: 2,
         },
         contactRands: {
             ReligionPressure: 250,
@@ -1230,6 +1264,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 4,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Annoyed',
         strategicBonusRefuseAttitudeThreshold: 'Annoyed',
         happinessBonusRefuseAttitudeThreshold: 'Furious',
@@ -1252,6 +1287,10 @@ exports.leaders = [
         traits: {
             Imperialistic: 1,
             Protective: 1,
+        },
+        flavors: {
+            Military: 5,
+            Religion: 2,
         },
         contactRands: {
             ReligionPressure: 250,
@@ -1395,6 +1434,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 5,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Annoyed',
         strategicBonusRefuseAttitudeThreshold: 'Annoyed',
         happinessBonusRefuseAttitudeThreshold: 'Furious',
@@ -1416,6 +1456,10 @@ exports.leaders = [
         traits: {
             Charismatic: 1,
             Protective: 1,
+        },
+        flavors: {
+            Military: 5,
+            Gold: 2,
         },
         contactRands: {
             ReligionPressure: 250,
@@ -1564,6 +1608,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 2,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Annoyed',
         strategicBonusRefuseAttitudeThreshold: 'Annoyed',
         happinessBonusRefuseAttitudeThreshold: 'Furious',
@@ -1584,6 +1629,10 @@ exports.leaders = [
         traits: {
             Charismatic: 1,
             Imperialistic: 1,
+        },
+        flavors: {
+            Military: 5,
+            Growth: 2,
         },
         contactRands: {
             ReligionPressure: 250,
@@ -1732,6 +1781,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 2,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Annoyed',
         strategicBonusRefuseAttitudeThreshold: 'Annoyed',
         happinessBonusRefuseAttitudeThreshold: 'Furious',
@@ -1752,6 +1802,10 @@ exports.leaders = [
         traits: {
             Organized: 1,
             Financial: 1,
+        },
+        flavors: {
+            Gold: 5,
+            Growth: 2,
         },
         contactRands: {
             ReligionPressure: 250,
@@ -1899,6 +1953,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 4,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Annoyed',
         strategicBonusRefuseAttitudeThreshold: 'Annoyed',
         happinessBonusRefuseAttitudeThreshold: 'Annoyed',
@@ -1921,6 +1976,10 @@ exports.leaders = [
         traits: {
             Industrious: 1,
             Charismatic: 1,
+        },
+        flavors: {
+            Production: 5,
+            Growth: 2,
         },
         contactRands: {
             ReligionPressure: 500,
@@ -2067,6 +2126,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 4,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Furious',
         strategicBonusRefuseAttitudeThreshold: 'Cautious',
         happinessBonusRefuseAttitudeThreshold: 'Annoyed',
@@ -2088,6 +2148,10 @@ exports.leaders = [
         traits: {
             Philosophical: 1,
             Financial: 1,
+        },
+        flavors: {
+            Gold: 5,
+            Culture: 2,
         },
         contactRands: {
             ReligionPressure: 500,
@@ -2235,6 +2299,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 3,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Furious',
         strategicBonusRefuseAttitudeThreshold: 'Cautious',
         happinessBonusRefuseAttitudeThreshold: 'Furious',
@@ -2256,6 +2321,9 @@ exports.leaders = [
         traits: {
             Philosophical: 1,
             Organized: 1,
+        },
+        flavors: {
+            Production: 10,
         },
         contactRands: {
             ReligionPressure: 250,
@@ -2402,6 +2470,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 6,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         strategicBonusRefuseAttitudeThreshold: 'Annoyed',
         declareWarRefuseAttitudeThreshold: 'Pleased',
         declareWarThemRefuseAttitudeThreshold: 'Annoyed',
@@ -2419,6 +2488,9 @@ exports.leaders = [
         traits: {
             Spiritual: 1,
             Philosophical: 1,
+        },
+        flavors: {
+            Culture: 10,
         },
         contactRands: {
             ReligionPressure: 500,
@@ -2560,6 +2632,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 3,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Annoyed',
         strategicBonusRefuseAttitudeThreshold: 'Cautious',
         happinessBonusRefuseAttitudeThreshold: 'Annoyed',
@@ -2581,6 +2654,9 @@ exports.leaders = [
         traits: {
             Aggressive: 1,
             Imperialistic: 1,
+        },
+        flavors: {
+            Military: 10,
         },
         contactRands: {
             ReligionPressure: 500,
@@ -2727,6 +2803,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 4,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Furious',
         strategicBonusRefuseAttitudeThreshold: 'Cautious',
         happinessBonusRefuseAttitudeThreshold: 'Annoyed',
@@ -2747,6 +2824,10 @@ exports.leaders = [
         traits: {
             Protective: 1,
             Creative: 1,
+        },
+        flavors: {
+            Military: 5,
+            Culture: 2,
         },
         contactRands: {
             ReligionPressure: 250,
@@ -2892,6 +2973,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 4,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Annoyed',
         strategicBonusRefuseAttitudeThreshold: 'Cautious',
         happinessBonusRefuseAttitudeThreshold: 'Annoyed',
@@ -2912,6 +2994,9 @@ exports.leaders = [
         traits: {
             Organized: 1,
             Aggressive: 1,
+        },
+        flavors: {
+            Culture: 10,
         },
         contactRands: {
             ReligionPressure: 250,
@@ -3063,6 +3148,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 2,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Annoyed',
         strategicBonusRefuseAttitudeThreshold: 'Cautious',
         happinessBonusRefuseAttitudeThreshold: 'Annoyed',
@@ -3083,6 +3169,10 @@ exports.leaders = [
         traits: {
             Financial: 1,
             Charismatic: 1,
+        },
+        flavors: {
+            Military: 5,
+            Gold: 2,
         },
         contactRands: {
             ReligionPressure: 250,
@@ -3231,6 +3321,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 2,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Furious',
         strategicBonusRefuseAttitudeThreshold: 'Cautious',
         happinessBonusRefuseAttitudeThreshold: 'Furious',
@@ -3251,6 +3342,10 @@ exports.leaders = [
         traits: {
             Spiritual: 1,
             Creative: 1,
+        },
+        flavors: {
+            Religion: 2,
+            Culture: 5,
         },
         contactRands: {
             ReligionPressure: 250,
@@ -3397,6 +3492,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 4,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Annoyed',
         strategicBonusRefuseAttitudeThreshold: 'Cautious',
         happinessBonusRefuseAttitudeThreshold: 'Furious',
@@ -3417,6 +3513,10 @@ exports.leaders = [
         traits: {
             Industrious: 1,
             Financial: 1,
+        },
+        flavors: {
+            Gold: 5,
+            Production: 2,
         },
         contactRands: {
             ReligionPressure: 250,
@@ -3567,6 +3667,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 3,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Annoyed',
         strategicBonusRefuseAttitudeThreshold: 'Cautious',
         happinessBonusRefuseAttitudeThreshold: 'Annoyed',
@@ -3588,6 +3689,9 @@ exports.leaders = [
         traits: {
             Spiritual: 1,
             Expansive: 1,
+        },
+        flavors: {
+            Religion: 10,
         },
         contactRands: {
             ReligionPressure: 50,
@@ -3737,6 +3841,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 3,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Annoyed',
         strategicBonusRefuseAttitudeThreshold: 'Cautious',
         happinessBonusRefuseAttitudeThreshold: 'Annoyed',
@@ -3758,6 +3863,10 @@ exports.leaders = [
         traits: {
             Imperialistic: 1,
             Expansive: 1,
+        },
+        flavors: {
+            Science: 5,
+            Military: 2,
         },
         contactRands: {
             ReligionPressure: 50,
@@ -3908,6 +4017,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 3,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Annoyed',
         strategicBonusRefuseAttitudeThreshold: 'Cautious',
         happinessBonusRefuseAttitudeThreshold: 'Furious',
@@ -3929,6 +4039,10 @@ exports.leaders = [
         traits: {
             Organized: 1,
             Imperialistic: 1,
+        },
+        flavors: {
+            Military: 5,
+            Production: 2,
         },
         contactRands: {
             ReligionPressure: 500,
@@ -4076,6 +4190,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 4,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Furious',
         strategicBonusRefuseAttitudeThreshold: 'Cautious',
         happinessBonusRefuseAttitudeThreshold: 'Furious',
@@ -4098,6 +4213,10 @@ exports.leaders = [
         traits: {
             Spiritual: 1,
             Imperialistic: 1,
+        },
+        flavors: {
+            Military: 2,
+            Religion: 5,
         },
         contactRands: {
             ReligionPressure: 250,
@@ -4243,6 +4362,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 4,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Furious',
         strategicBonusRefuseAttitudeThreshold: 'Annoyed',
         happinessBonusRefuseAttitudeThreshold: 'Annoyed',
@@ -4264,6 +4384,10 @@ exports.leaders = [
         traits: {
             Aggressive: 1,
             Creative: 1,
+        },
+        flavors: {
+            Military: 5,
+            Culture: 2,
         },
         contactRands: {
             ReligionPressure: 500,
@@ -4408,6 +4532,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 4,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Furious',
         strategicBonusRefuseAttitudeThreshold: 'Cautious',
         happinessBonusRefuseAttitudeThreshold: 'Annoyed',
@@ -4429,6 +4554,10 @@ exports.leaders = [
         traits: {
             Philosophical: 1,
             Charismatic: 1,
+        },
+        flavors: {
+            Science: 5,
+            Growth: 2,
         },
         contactRands: {
             ReligionPressure: 250,
@@ -4580,6 +4709,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 3,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Annoyed',
         strategicBonusRefuseAttitudeThreshold: 'Cautious',
         happinessBonusRefuseAttitudeThreshold: 'Annoyed',
@@ -4601,6 +4731,10 @@ exports.leaders = [
         traits: {
             Industrious: 1,
             Creative: 1,
+        },
+        flavors: {
+            Military: 2,
+            Culture: 5,
         },
         contactRands: {
             ReligionPressure: 250,
@@ -4744,6 +4878,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 4,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Furious',
         strategicBonusRefuseAttitudeThreshold: 'Annoyed',
         mapRefuseAttitudeThreshold: 'Annoyed',
@@ -4763,6 +4898,10 @@ exports.leaders = [
         traits: {
             Spiritual: 1,
             Financial: 1,
+        },
+        flavors: {
+            Religion: 2,
+            Gold: 5,
         },
         contactRands: {
             ReligionPressure: 100,
@@ -4911,6 +5050,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 6,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Annoyed',
         strategicBonusRefuseAttitudeThreshold: 'Cautious',
         happinessBonusRefuseAttitudeThreshold: 'Annoyed',
@@ -4931,6 +5071,10 @@ exports.leaders = [
         traits: {
             Expansive: 1,
             Protective: 1,
+        },
+        flavors: {
+            Production: 2,
+            Growth: 5,
         },
         contactRands: {
             ReligionPressure: 1000,
@@ -5082,6 +5226,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 4,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Annoyed',
         strategicBonusRefuseAttitudeThreshold: 'Cautious',
         happinessBonusRefuseAttitudeThreshold: 'Annoyed',
@@ -5103,6 +5248,10 @@ exports.leaders = [
         traits: {
             Expansive: 1,
             Organized: 1,
+        },
+        flavors: {
+            Military: 5,
+            Culture: 2,
         },
         contactRands: {
             ReligionPressure: 250,
@@ -5252,6 +5401,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 2,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Annoyed',
         strategicBonusRefuseAttitudeThreshold: 'Cautious',
         happinessBonusRefuseAttitudeThreshold: 'Annoyed',
@@ -5272,6 +5422,10 @@ exports.leaders = [
         traits: {
             Aggressive: 1,
             Spiritual: 1,
+        },
+        flavors: {
+            Military: 5,
+            Religion: 2,
         },
         contactRands: {
             ReligionPressure: 500,
@@ -5417,6 +5571,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 5,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Annoyed',
         strategicBonusRefuseAttitudeThreshold: 'Cautious',
         happinessBonusRefuseAttitudeThreshold: 'Annoyed',
@@ -5439,6 +5594,10 @@ exports.leaders = [
         traits: {
             Organized: 1,
             Charismatic: 1,
+        },
+        flavors: {
+            Military: 5,
+            Gold: 2,
         },
         contactRands: {
             ReligionPressure: 500,
@@ -5589,6 +5748,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 5,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Annoyed',
         strategicBonusRefuseAttitudeThreshold: 'Cautious',
         happinessBonusRefuseAttitudeThreshold: 'Furious',
@@ -5609,6 +5769,10 @@ exports.leaders = [
         traits: {
             Financial: 1,
             Expansive: 1,
+        },
+        flavors: {
+            Culture: 5,
+            Growth: 2,
         },
         contactRands: {
             ReligionPressure: 250,
@@ -5757,6 +5921,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 2,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Furious',
         strategicBonusRefuseAttitudeThreshold: 'Cautious',
         happinessBonusRefuseAttitudeThreshold: 'Annoyed',
@@ -5777,6 +5942,10 @@ exports.leaders = [
         traits: {
             Philosophical: 1,
             Creative: 1,
+        },
+        flavors: {
+            Science: 2,
+            Production: 5,
         },
         contactRands: {
             ReligionPressure: 250,
@@ -5927,6 +6096,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 2,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Furious',
         strategicBonusRefuseAttitudeThreshold: 'Cautious',
         happinessBonusRefuseAttitudeThreshold: 'Furious',
@@ -5948,6 +6118,10 @@ exports.leaders = [
         traits: {
             Philosophical: 1,
             Expansive: 1,
+        },
+        flavors: {
+            Science: 5,
+            Growth: 2,
         },
         contactRands: {
             ReligionPressure: 500,
@@ -6099,6 +6273,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 5,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Annoyed',
         strategicBonusRefuseAttitudeThreshold: 'Cautious',
         happinessBonusRefuseAttitudeThreshold: 'Furious',
@@ -6120,6 +6295,10 @@ exports.leaders = [
         traits: {
             Industrious: 1,
             Protective: 1,
+        },
+        flavors: {
+            Production: 5,
+            Growth: 2,
         },
         contactRands: {
             ReligionPressure: 500,
@@ -6264,6 +6443,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 4,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Annoyed',
         strategicBonusRefuseAttitudeThreshold: 'Annoyed',
         happinessBonusRefuseAttitudeThreshold: 'Furious',
@@ -6284,6 +6464,10 @@ exports.leaders = [
         traits: {
             Spiritual: 1,
             Industrious: 1,
+        },
+        flavors: {
+            Culture: 5,
+            Production: 2,
         },
         contactRands: {
             ReligionPressure: 250,
@@ -6430,6 +6614,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 3,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Cautious',
         strategicBonusRefuseAttitudeThreshold: 'Pleased',
         happinessBonusRefuseAttitudeThreshold: 'Pleased',
@@ -6450,6 +6635,9 @@ exports.leaders = [
         traits: {
             Financial: 1,
             Aggressive: 1,
+        },
+        flavors: {
+            Military: 10,
         },
         contactRands: {
             ReligionPressure: 250,
@@ -6596,6 +6784,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 5,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Annoyed',
         strategicBonusRefuseAttitudeThreshold: 'Cautious',
         happinessBonusRefuseAttitudeThreshold: 'Furious',
@@ -6617,6 +6806,10 @@ exports.leaders = [
         traits: {
             Industrious: 1,
             Organized: 1,
+        },
+        flavors: {
+            Production: 5,
+            Gold: 2,
         },
         contactRands: {
             ReligionPressure: 500,
@@ -6760,6 +6953,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 1,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Annoyed',
         strategicBonusRefuseAttitudeThreshold: 'Cautious',
         happinessBonusRefuseAttitudeThreshold: 'Furious',
@@ -6781,6 +6975,10 @@ exports.leaders = [
         traits: {
             Protective: 1,
             Spiritual: 1,
+        },
+        flavors: {
+            Military: 5,
+            Religion: 2,
         },
         contactRands: {
             ReligionPressure: 100,
@@ -6927,6 +7125,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 2,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Cautious',
         strategicBonusRefuseAttitudeThreshold: 'Cautious',
         happinessBonusRefuseAttitudeThreshold: 'Annoyed',
@@ -6948,6 +7147,9 @@ exports.leaders = [
         traits: {
             Aggressive: 1,
             Expansive: 1,
+        },
+        flavors: {
+            Military: 10,
         },
         contactRands: {
             ReligionPressure: 250,
@@ -7092,6 +7294,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 2,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Annoyed',
         strategicBonusRefuseAttitudeThreshold: 'Annoyed',
         happinessBonusRefuseAttitudeThreshold: 'Furious',
@@ -7113,6 +7316,10 @@ exports.leaders = [
         traits: {
             Philosophical: 1,
             Protective: 1,
+        },
+        flavors: {
+            Military: 5,
+            Growth: 2,
         },
         contactRands: {
             ReligionPressure: 500,
@@ -7259,6 +7466,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 6,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Cautious',
         strategicBonusRefuseAttitudeThreshold: 'Cautious',
         happinessBonusRefuseAttitudeThreshold: 'Annoyed',
@@ -7279,6 +7487,10 @@ exports.leaders = [
         traits: {
             Industrious: 1,
             Aggressive: 1,
+        },
+        flavors: {
+            Military: 5,
+            Production: 2,
         },
         contactRands: {
             ReligionPressure: 250,
@@ -7430,6 +7642,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 3,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Annoyed',
         strategicBonusRefuseAttitudeThreshold: 'Annoyed',
         happinessBonusRefuseAttitudeThreshold: 'Furious',
@@ -7451,6 +7664,10 @@ exports.leaders = [
         traits: {
             Imperialistic: 1,
             Philosophical: 1,
+        },
+        flavors: {
+            Culture: 5,
+            Military: 2,
         },
         contactRands: {
             ReligionPressure: 250,
@@ -7600,6 +7817,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 4,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Annoyed',
         strategicBonusRefuseAttitudeThreshold: 'Cautious',
         happinessBonusRefuseAttitudeThreshold: 'Annoyed',
@@ -7622,6 +7840,10 @@ exports.leaders = [
         traits: {
             Expansive: 1,
             Creative: 1,
+        },
+        flavors: {
+            Gold: 5,
+            Culture: 2,
         },
         contactRands: {
             ReligionPressure: 500,
@@ -7769,6 +7991,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 5,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Cautious',
         strategicBonusRefuseAttitudeThreshold: 'Pleased',
         happinessBonusRefuseAttitudeThreshold: 'Cautious',
@@ -7790,6 +8013,10 @@ exports.leaders = [
         traits: {
             Protective: 1,
             Aggressive: 1,
+        },
+        flavors: {
+            Military: 2,
+            Science: 5,
         },
         contactRands: {
             ReligionPressure: 500,
@@ -7931,6 +8158,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 3,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Annoyed',
         strategicBonusRefuseAttitudeThreshold: 'Annoyed',
         happinessBonusRefuseAttitudeThreshold: 'Furious',
@@ -7952,6 +8180,10 @@ exports.leaders = [
         traits: {
             Imperialistic: 1,
             Financial: 1,
+        },
+        flavors: {
+            Gold: 5,
+            Growth: 2,
         },
         contactRands: {
             ReligionPressure: 500,
@@ -8099,6 +8331,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 4,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Annoyed',
         strategicBonusRefuseAttitudeThreshold: 'Cautious',
         happinessBonusRefuseAttitudeThreshold: 'Annoyed',
@@ -8120,6 +8353,10 @@ exports.leaders = [
         traits: {
             Financial: 1,
             Protective: 1,
+        },
+        flavors: {
+            Gold: 5,
+            Science: 2,
         },
         contactRands: {
             ReligionPressure: 250,
@@ -8267,6 +8504,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 4,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Annoyed',
         strategicBonusRefuseAttitudeThreshold: 'Cautious',
         happinessBonusRefuseAttitudeThreshold: 'Furious',
@@ -8288,6 +8526,10 @@ exports.leaders = [
         traits: {
             Expansive: 1,
             Charismatic: 1,
+        },
+        flavors: {
+            Military: 5,
+            Growth: 2,
         },
         contactRands: {
             ReligionPressure: 250,
@@ -8437,6 +8679,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 4,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Furious',
         strategicBonusRefuseAttitudeThreshold: 'Annoyed',
         happinessBonusRefuseAttitudeThreshold: 'Furious',
@@ -8458,6 +8701,10 @@ exports.leaders = [
         traits: {
             Creative: 1,
             Financial: 1,
+        },
+        flavors: {
+            Gold: 5,
+            Science: 2,
         },
         contactRands: {
             ReligionPressure: 250,
@@ -8611,6 +8858,7 @@ exports.leaders = [
         favoriteCivicAttitudeDivisor: 10,
         favoriteCivicAttitudeChangeLimit: 4,
         demandTributeAttitudeThreshold: 'Cautious',
+        noGiveHelpAttitudeThreshold: 'Cautious',
         techRefuseAttitudeThreshold: 'Furious',
         strategicBonusRefuseAttitudeThreshold: 'Annoyed',
         happinessBonusRefuseAttitudeThreshold: 'Furious',
@@ -8632,6 +8880,10 @@ exports.leaders = [
         traits: {
             Creative: 1,
             Organized: 1,
+        },
+        flavors: {
+            Religion: 2,
+            Growth: 5,
         },
         contactRands: {
             ReligionPressure: 100,

@@ -1,4 +1,4 @@
-export interface BonuseEntry {
+export interface BonusEntry {
   key: string;
   name: string;
   bonusClassType: string;
@@ -9,7 +9,9 @@ export interface BonuseEntry {
     food?: number;
     commerce?: number;
   };
+  aiTradeModifier?: number;
   placementOrder?: number;
+  constAppearance?: number;
   minAreaSize?: number;
   rands?: {
     randApp1: number;
@@ -41,5 +43,5 @@ export interface BonuseEntry {
   groupRand?: number;
   techObsolete?: string;
 }
-export declare const bonuses: BonuseEntry[];
+export declare const bonuses: BonusEntry[];
 export default bonuses;

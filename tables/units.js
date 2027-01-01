@@ -21,6 +21,8 @@ exports.units = [
             Plains: 1,
             Desert: 1,
         },
+        asset: 1,
+        powerRating: 1,
     },
     {
         key: 'Bear',
@@ -38,6 +40,8 @@ exports.units = [
         featureNatives: {
             Forest: 1,
         },
+        asset: 1,
+        powerRating: 1,
     },
     {
         key: 'Panther',
@@ -55,6 +59,8 @@ exports.units = [
         featureNatives: {
             Jungle: 1,
         },
+        asset: 1,
+        powerRating: 1,
     },
     {
         key: 'Wolf',
@@ -76,6 +82,8 @@ exports.units = [
         featureNatives: {
             Forest: 1,
         },
+        asset: 1,
+        powerRating: 1,
     },
     {
         key: 'Settler',
@@ -89,6 +97,7 @@ exports.units = [
             Imperialistic: 50,
         },
         moves: 2,
+        asset: 4,
     },
     {
         key: 'Worker',
@@ -125,6 +134,7 @@ exports.units = [
         cost: 60,
         moves: 2,
         workRate: 100,
+        asset: 2,
     },
     {
         key: 'FastWorker',
@@ -161,6 +171,7 @@ exports.units = [
         cost: 60,
         moves: 3,
         workRate: 100,
+        asset: 2,
     },
     {
         key: 'Scout',
@@ -184,6 +195,7 @@ exports.units = [
         xpValueAttack: 4,
         xpValueDefense: 2,
         animalCombat: 100,
+        asset: 1,
     },
     {
         key: 'Explorer',
@@ -204,6 +216,8 @@ exports.units = [
         combatLimit: 100,
         xpValueAttack: 4,
         xpValueDefense: 2,
+        asset: 2,
+        powerRating: 2,
         freePromotions: {
             GuerillaI: 1,
             WoodsmanI: 1,
@@ -221,8 +235,12 @@ exports.units = [
         counterSpy: true,
         invisible: true,
         prereqTech: 'Alphabet',
+        flavors: {
+            Espionage: 1,
+        },
         cost: 40,
         moves: 1,
+        asset: 2,
         freePromotions: {
             Commando: 1,
         },
@@ -239,6 +257,7 @@ exports.units = [
         prereqCorporation: 'CerealMills',
         cost: 100,
         moves: 2,
+        asset: 3,
     },
     {
         key: 'SidsSushiExecutive',
@@ -252,6 +271,7 @@ exports.units = [
         prereqCorporation: 'SidsSushiCo',
         cost: 100,
         moves: 2,
+        asset: 3,
     },
     {
         key: 'StdEthanolExecutive',
@@ -265,6 +285,7 @@ exports.units = [
         prereqCorporation: 'StandardEthanol',
         cost: 100,
         moves: 2,
+        asset: 3,
     },
     {
         key: 'CreateConExecutive',
@@ -278,6 +299,7 @@ exports.units = [
         prereqCorporation: 'CreativeConstructions',
         cost: 100,
         moves: 2,
+        asset: 3,
     },
     {
         key: 'MiningIncExecutive',
@@ -291,6 +313,7 @@ exports.units = [
         prereqCorporation: 'MiningInc',
         cost: 100,
         moves: 2,
+        asset: 3,
     },
     {
         key: 'AlumCoExecutive',
@@ -304,6 +327,7 @@ exports.units = [
         prereqCorporation: 'AluminumCo',
         cost: 100,
         moves: 2,
+        asset: 3,
     },
     {
         key: 'CivJewelsExecutive',
@@ -317,6 +341,7 @@ exports.units = [
         prereqCorporation: 'CivilizedJewelersInc',
         cost: 100,
         moves: 2,
+        asset: 3,
     },
     {
         key: 'JewishMissionary',
@@ -331,6 +356,7 @@ exports.units = [
         prereqBuilding: 'JewishMonastery',
         cost: 40,
         moves: 2,
+        asset: 2,
     },
     {
         key: 'ChristianMissionary',
@@ -345,6 +371,7 @@ exports.units = [
         prereqBuilding: 'ChristianMonastery',
         cost: 40,
         moves: 2,
+        asset: 2,
     },
     {
         key: 'IslamicMissionary',
@@ -359,6 +386,7 @@ exports.units = [
         prereqBuilding: 'IslamicMonastery',
         cost: 40,
         moves: 2,
+        asset: 2,
     },
     {
         key: 'HinduMissionary',
@@ -373,6 +401,7 @@ exports.units = [
         prereqBuilding: 'HinduMonastery',
         cost: 40,
         moves: 2,
+        asset: 2,
     },
     {
         key: 'BuddhistMissionary',
@@ -387,6 +416,7 @@ exports.units = [
         prereqBuilding: 'BuddhistMonastery',
         cost: 40,
         moves: 2,
+        asset: 2,
     },
     {
         key: 'ConfucianMissionary',
@@ -401,6 +431,7 @@ exports.units = [
         prereqBuilding: 'ConfucianMonastery',
         cost: 40,
         moves: 2,
+        asset: 2,
     },
     {
         key: 'TaoistMissionary',
@@ -415,6 +446,7 @@ exports.units = [
         prereqBuilding: 'TaoistMonastery',
         cost: 40,
         moves: 2,
+        asset: 2,
     },
     {
         key: 'Warrior',
@@ -439,6 +471,8 @@ exports.units = [
         cityDefense: 25,
         conscription: 1,
         cultureGarrison: 3,
+        asset: 1,
+        powerRating: 2,
     },
     {
         key: 'Quechua',
@@ -467,6 +501,8 @@ exports.units = [
         },
         conscription: 1,
         cultureGarrison: 3,
+        asset: 1,
+        powerRating: 2,
         freePromotions: {
             CombatI: 1,
         },
@@ -495,6 +531,8 @@ exports.units = [
         cityAttack: 10,
         conscription: 1,
         cultureGarrison: 5,
+        asset: 2,
+        powerRating: 6,
     },
     {
         key: 'Jaguar',
@@ -519,6 +557,8 @@ exports.units = [
         cityAttack: 10,
         conscription: 1,
         cultureGarrison: 5,
+        asset: 2,
+        powerRating: 6,
         freePromotions: {
             WoodsmanI: 1,
         },
@@ -547,6 +587,8 @@ exports.units = [
         cityAttack: 10,
         conscription: 1,
         cultureGarrison: 5,
+        asset: 2,
+        powerRating: 6,
         freePromotions: {
             GuerillaI: 1,
         },
@@ -576,6 +618,8 @@ exports.units = [
         xpValueDefense: 2,
         conscription: 1,
         cultureGarrison: 5,
+        asset: 2,
+        powerRating: 8,
     },
     {
         key: 'Axeman',
@@ -603,6 +647,8 @@ exports.units = [
         },
         conscription: 2,
         cultureGarrison: 4,
+        asset: 2,
+        powerRating: 6,
     },
     {
         key: 'Phalanx',
@@ -633,6 +679,8 @@ exports.units = [
         },
         conscription: 2,
         cultureGarrison: 4,
+        asset: 2,
+        powerRating: 6,
     },
     {
         key: 'Vulture',
@@ -660,6 +708,8 @@ exports.units = [
         },
         conscription: 2,
         cultureGarrison: 4,
+        asset: 2,
+        powerRating: 6,
     },
     {
         key: 'DogSoldier',
@@ -686,6 +736,8 @@ exports.units = [
         },
         conscription: 2,
         cultureGarrison: 4,
+        asset: 2,
+        powerRating: 6,
     },
     {
         key: 'Maceman',
@@ -715,6 +767,8 @@ exports.units = [
         },
         conscription: 3,
         cultureGarrison: 6,
+        asset: 2,
+        powerRating: 9,
     },
     {
         key: 'Samurai',
@@ -745,6 +799,8 @@ exports.units = [
         },
         conscription: 3,
         cultureGarrison: 6,
+        asset: 2,
+        powerRating: 9,
         freePromotions: {
             DrillI: 1,
         },
@@ -778,6 +834,8 @@ exports.units = [
         },
         conscription: 3,
         cultureGarrison: 6,
+        asset: 2,
+        powerRating: 10,
         freePromotions: {
             Amphibious: 1,
         },
@@ -808,6 +866,8 @@ exports.units = [
         },
         conscription: 2,
         cultureGarrison: 4,
+        asset: 2,
+        powerRating: 4,
     },
     {
         key: 'Impi',
@@ -835,6 +895,8 @@ exports.units = [
         },
         conscription: 2,
         cultureGarrison: 4,
+        asset: 2,
+        powerRating: 4,
         freePromotions: {
             Mobility: 1,
         },
@@ -866,6 +928,8 @@ exports.units = [
         },
         conscription: 2,
         cultureGarrison: 4,
+        asset: 2,
+        powerRating: 4,
     },
     {
         key: 'Pikeman',
@@ -894,6 +958,8 @@ exports.units = [
         },
         conscription: 3,
         cultureGarrison: 6,
+        asset: 2,
+        powerRating: 6,
     },
     {
         key: 'Landsknecht',
@@ -923,6 +989,8 @@ exports.units = [
         },
         conscription: 3,
         cultureGarrison: 6,
+        asset: 2,
+        powerRating: 6,
     },
     {
         key: 'Musketman',
@@ -947,6 +1015,8 @@ exports.units = [
         xpValueDefense: 2,
         conscription: 4,
         cultureGarrison: 7,
+        asset: 3,
+        powerRating: 9,
     },
     {
         key: 'Musketeer',
@@ -971,6 +1041,8 @@ exports.units = [
         xpValueDefense: 2,
         conscription: 4,
         cultureGarrison: 7,
+        asset: 3,
+        powerRating: 9,
     },
     {
         key: 'Janissary',
@@ -1000,6 +1072,8 @@ exports.units = [
         },
         conscription: 4,
         cultureGarrison: 7,
+        asset: 3,
+        powerRating: 9,
     },
     {
         key: 'OromoWarrior',
@@ -1026,6 +1100,8 @@ exports.units = [
         firstStrikes: 1,
         conscription: 4,
         cultureGarrison: 7,
+        asset: 3,
+        powerRating: 9,
         freePromotions: {
             DrillI: 1,
             DrillII: 1,
@@ -1057,6 +1133,8 @@ exports.units = [
         },
         conscription: 5,
         cultureGarrison: 8,
+        asset: 3,
+        powerRating: 14,
     },
     {
         key: 'Redcoat',
@@ -1085,6 +1163,8 @@ exports.units = [
         },
         conscription: 5,
         cultureGarrison: 8,
+        asset: 3,
+        powerRating: 14,
     },
     {
         key: 'Grenadier',
@@ -1113,6 +1193,8 @@ exports.units = [
         },
         conscription: 1,
         cultureGarrison: 7,
+        asset: 3,
+        powerRating: 12,
     },
     {
         key: 'AntiTank',
@@ -1141,6 +1223,8 @@ exports.units = [
         },
         conscription: 1,
         cultureGarrison: 8,
+        asset: 3,
+        powerRating: 14,
         freePromotions: {
             Ambush: 1,
         },
@@ -1173,6 +1257,8 @@ exports.units = [
         },
         conscription: 6,
         cultureGarrison: 10,
+        asset: 3,
+        powerRating: 20,
     },
     {
         key: 'SAMInfantry',
@@ -1202,6 +1288,8 @@ exports.units = [
         },
         conscription: 5,
         cultureGarrison: 10,
+        asset: 4,
+        powerRating: 18,
     },
     {
         key: 'MobileSAM',
@@ -1229,6 +1317,8 @@ exports.units = [
         },
         conscription: 1,
         cultureGarrison: 11,
+        asset: 5,
+        powerRating: 22,
     },
     {
         key: 'Marine',
@@ -1255,6 +1345,8 @@ exports.units = [
         },
         conscription: 1,
         cultureGarrison: 12,
+        asset: 4,
+        powerRating: 28,
         freePromotions: {
             Amphibious: 1,
         },
@@ -1286,6 +1378,8 @@ exports.units = [
         },
         conscription: 1,
         cultureGarrison: 12,
+        asset: 4,
+        powerRating: 28,
         freePromotions: {
             Amphibious: 1,
             March: 1,
@@ -1314,6 +1408,8 @@ exports.units = [
         evasionProbability: 25,
         conscription: 1,
         cultureGarrison: 12,
+        asset: 4,
+        powerRating: 30,
     },
     {
         key: 'MechanizedInfantry',
@@ -1337,6 +1433,8 @@ exports.units = [
         interceptionProbability: 20,
         conscription: 7,
         cultureGarrison: 16,
+        asset: 5,
+        powerRating: 32,
         freePromotions: {
             March: 1,
         },
@@ -1366,6 +1464,8 @@ exports.units = [
         cityDefense: 50,
         hillsDefense: 25,
         cultureGarrison: 4,
+        asset: 1,
+        powerRating: 3,
     },
     {
         key: 'Skirmisher',
@@ -1393,6 +1493,8 @@ exports.units = [
         cityDefense: 50,
         hillsDefense: 25,
         cultureGarrison: 4,
+        asset: 1,
+        powerRating: 4,
     },
     {
         key: 'Bowman',
@@ -1422,6 +1524,8 @@ exports.units = [
             Melee: 50,
         },
         cultureGarrison: 4,
+        asset: 1,
+        powerRating: 4,
     },
     {
         key: 'Longbowman',
@@ -1448,6 +1552,8 @@ exports.units = [
         cityDefense: 25,
         hillsDefense: 25,
         cultureGarrison: 6,
+        asset: 2,
+        powerRating: 6,
     },
     {
         key: 'Crossbowman',
@@ -1477,6 +1583,8 @@ exports.units = [
             Melee: 50,
         },
         cultureGarrison: 6,
+        asset: 2,
+        powerRating: 7,
     },
     {
         key: 'ChoKoNu',
@@ -1509,6 +1617,8 @@ exports.units = [
             Melee: 50,
         },
         cultureGarrison: 6,
+        asset: 2,
+        powerRating: 7,
     },
     {
         key: 'Chariot',
@@ -1537,6 +1647,8 @@ exports.units = [
             Axeman: 100,
         },
         cultureGarrison: 4,
+        asset: 2,
+        powerRating: 4,
     },
     {
         key: 'WarChariot',
@@ -1566,6 +1678,8 @@ exports.units = [
             Axeman: 100,
         },
         cultureGarrison: 4,
+        asset: 2,
+        powerRating: 4,
     },
     {
         key: 'Immortal',
@@ -1596,6 +1710,8 @@ exports.units = [
             Archer: 50,
         },
         cultureGarrison: 4,
+        asset: 2,
+        powerRating: 4,
     },
     {
         key: 'HorseArcher',
@@ -1632,6 +1748,8 @@ exports.units = [
             Catapult: 50,
         },
         cultureGarrison: 5,
+        asset: 2,
+        powerRating: 6,
     },
     {
         key: 'NumidianCavalry',
@@ -1671,6 +1789,8 @@ exports.units = [
             Melee: 50,
         },
         cultureGarrison: 5,
+        asset: 2,
+        powerRating: 6,
         freePromotions: {
             FlankingI: 1,
         },
@@ -1711,6 +1831,8 @@ exports.units = [
             Catapult: 50,
         },
         cultureGarrison: 5,
+        asset: 2,
+        powerRating: 6,
     },
     {
         key: 'Knight',
@@ -1744,6 +1866,8 @@ exports.units = [
         collateralDamageLimit: 100,
         collateralDamageMaxUnits: 6,
         cultureGarrison: 6,
+        asset: 3,
+        powerRating: 10,
     },
     {
         key: 'CamelArcher',
@@ -1776,6 +1900,8 @@ exports.units = [
         collateralDamageLimit: 100,
         collateralDamageMaxUnits: 6,
         cultureGarrison: 6,
+        asset: 3,
+        powerRating: 10,
     },
     {
         key: 'Cataphract',
@@ -1808,6 +1934,8 @@ exports.units = [
         collateralDamageLimit: 100,
         collateralDamageMaxUnits: 6,
         cultureGarrison: 6,
+        asset: 3,
+        powerRating: 12,
     },
     {
         key: 'Conquistador',
@@ -1847,6 +1975,8 @@ exports.units = [
             Melee: 50,
         },
         cultureGarrison: 7,
+        asset: 3,
+        powerRating: 12,
     },
     {
         key: 'Cuirassier',
@@ -1883,6 +2013,8 @@ exports.units = [
         collateralDamageLimit: 100,
         collateralDamageMaxUnits: 6,
         cultureGarrison: 7,
+        asset: 3,
+        powerRating: 12,
     },
     {
         key: 'Cavalry',
@@ -1920,6 +2052,8 @@ exports.units = [
             Cannon: 50,
         },
         cultureGarrison: 8,
+        asset: 3,
+        powerRating: 15,
     },
     {
         key: 'Cossack',
@@ -1960,6 +2094,8 @@ exports.units = [
             Mounted: 50,
         },
         cultureGarrison: 8,
+        asset: 3,
+        powerRating: 15,
     },
     {
         key: 'WarElephant',
@@ -1988,6 +2124,8 @@ exports.units = [
             Mounted: 50,
         },
         cultureGarrison: 5,
+        asset: 2,
+        powerRating: 8,
     },
     {
         key: 'BallistaElephant',
@@ -2019,6 +2157,8 @@ exports.units = [
             Mounted: 50,
         },
         cultureGarrison: 5,
+        asset: 2,
+        powerRating: 8,
     },
     {
         key: 'Tank',
@@ -2047,6 +2187,8 @@ exports.units = [
         collateralDamageLimit: 60,
         collateralDamageMaxUnits: 5,
         cultureGarrison: 12,
+        asset: 5,
+        powerRating: 30,
         freePromotions: {
             Blitz: 1,
         },
@@ -2081,6 +2223,8 @@ exports.units = [
             Armor: 50,
         },
         cultureGarrison: 12,
+        asset: 5,
+        powerRating: 30,
         freePromotions: {
             Blitz: 1,
         },
@@ -2111,6 +2255,8 @@ exports.units = [
         collateralDamageLimit: 60,
         collateralDamageMaxUnits: 6,
         cultureGarrison: 16,
+        asset: 6,
+        powerRating: 40,
         freePromotions: {
             Blitz: 1,
         },
@@ -2148,6 +2294,8 @@ exports.units = [
             Armor: 100,
         },
         cultureGarrison: 10,
+        asset: 4,
+        powerRating: 26,
     },
     {
         key: 'Catapult',
@@ -2178,6 +2326,8 @@ exports.units = [
         },
         bombardRate: 8,
         cultureGarrison: 4,
+        asset: 2,
+        powerRating: 5,
     },
     {
         key: 'Hwacha',
@@ -2211,6 +2361,8 @@ exports.units = [
         },
         bombardRate: 8,
         cultureGarrison: 4,
+        asset: 2,
+        powerRating: 5,
     },
     {
         key: 'Trebuchet',
@@ -2242,6 +2394,8 @@ exports.units = [
         },
         bombardRate: 16,
         cultureGarrison: 4,
+        asset: 3,
+        powerRating: 8,
     },
     {
         key: 'Cannon',
@@ -2274,6 +2428,8 @@ exports.units = [
         },
         bombardRate: 12,
         cultureGarrison: 7,
+        asset: 3,
+        powerRating: 12,
     },
     {
         key: 'MachineGun',
@@ -2306,6 +2462,8 @@ exports.units = [
             Siege: 1,
         },
         cultureGarrison: 9,
+        asset: 3,
+        powerRating: 14,
     },
     {
         key: 'Artillery',
@@ -2340,6 +2498,8 @@ exports.units = [
         },
         bombardRate: 16,
         cultureGarrison: 10,
+        asset: 4,
+        powerRating: 18,
     },
     {
         key: 'MobileArtillery',
@@ -2373,6 +2533,8 @@ exports.units = [
         },
         bombardRate: 16,
         cultureGarrison: 12,
+        asset: 5,
+        powerRating: 26,
     },
     {
         key: 'WorkBoat',
@@ -2398,6 +2560,7 @@ exports.units = [
             Ocean: 'Astronomy',
         },
         xpValueDefense: 2,
+        asset: 2,
     },
     {
         key: 'Galley',
@@ -2424,6 +2587,8 @@ exports.units = [
         xpValueDefense: 2,
         domainCargo: 'Land',
         cargo: 2,
+        asset: 2,
+        powerRating: 2,
     },
     {
         key: 'Trireme',
@@ -2457,6 +2622,8 @@ exports.units = [
             Galley: 50,
         },
         domainCargo: 'Land',
+        asset: 2,
+        powerRating: 3,
     },
     {
         key: 'Caravel',
@@ -2483,6 +2650,8 @@ exports.units = [
         specialCargo: 'People',
         domainCargo: 'Land',
         cargo: 1,
+        asset: 2,
+        powerRating: 3,
     },
     {
         key: 'Carrack',
@@ -2508,6 +2677,8 @@ exports.units = [
         xpValueDefense: 2,
         domainCargo: 'Land',
         cargo: 2,
+        asset: 2,
+        powerRating: 3,
     },
     {
         key: 'Galleon',
@@ -2532,6 +2703,8 @@ exports.units = [
         xpValueDefense: 2,
         domainCargo: 'Land',
         cargo: 3,
+        asset: 3,
+        powerRating: 4,
     },
     {
         key: 'EastIndiaman',
@@ -2557,6 +2730,8 @@ exports.units = [
         xpValueDefense: 2,
         domainCargo: 'Land',
         cargo: 4,
+        asset: 3,
+        powerRating: 6,
     },
     {
         key: 'Privateer',
@@ -2582,6 +2757,8 @@ exports.units = [
         xpValueAttack: 4,
         xpValueDefense: 2,
         domainCargo: 'Land',
+        asset: 3,
+        powerRating: 6,
         freePromotions: {
             Sentry: 1,
         },
@@ -2611,6 +2788,8 @@ exports.units = [
         xpValueDefense: 2,
         bombardRate: 8,
         domainCargo: 'Land',
+        asset: 3,
+        powerRating: 8,
     },
     {
         key: 'ShipOfTheLine',
@@ -2643,6 +2822,8 @@ exports.units = [
         },
         bombardRate: 12,
         domainCargo: 'Land',
+        asset: 3,
+        powerRating: 10,
     },
     {
         key: 'Ironclad',
@@ -2672,6 +2853,8 @@ exports.units = [
         xpValueAttack: 4,
         xpValueDefense: 2,
         bombardRate: 12,
+        asset: 3,
+        powerRating: 12,
     },
     {
         key: 'Transport',
@@ -2694,6 +2877,8 @@ exports.units = [
         xpValueDefense: 2,
         domainCargo: 'Land',
         cargo: 4,
+        asset: 3,
+        powerRating: 16,
     },
     {
         key: 'Destroyer',
@@ -2717,6 +2902,8 @@ exports.units = [
         xpValueDefense: 2,
         interceptionProbability: 30,
         bombardRate: 16,
+        asset: 5,
+        powerRating: 30,
     },
     {
         key: 'Battleship',
@@ -2744,6 +2931,8 @@ exports.units = [
         collateralDamageLimit: 60,
         collateralDamageMaxUnits: 5,
         bombardRate: 20,
+        asset: 5,
+        powerRating: 40,
     },
     {
         key: 'MissileCruiser',
@@ -2771,6 +2960,8 @@ exports.units = [
         specialCargo: 'Missile',
         domainCargo: 'Air',
         cargo: 4,
+        asset: 6,
+        powerRating: 14,
     },
     {
         key: 'StealthDestroyer',
@@ -2795,6 +2986,8 @@ exports.units = [
         xpValueAttack: 4,
         xpValueDefense: 2,
         firstStrikes: 2,
+        asset: 5,
+        powerRating: 30,
     },
     {
         key: 'Submarine',
@@ -2823,6 +3016,8 @@ exports.units = [
         specialCargo: 'Missile',
         domainCargo: 'Air',
         cargo: 3,
+        asset: 4,
+        powerRating: 28,
     },
     {
         key: 'AttackSubmarine',
@@ -2858,6 +3053,8 @@ exports.units = [
         specialCargo: 'People',
         domainCargo: 'Land',
         cargo: 1,
+        asset: 5,
+        powerRating: 30,
     },
     {
         key: 'Carrier',
@@ -2881,6 +3078,8 @@ exports.units = [
         specialCargo: 'Fighter',
         domainCargo: 'Air',
         cargo: 3,
+        asset: 5,
+        powerRating: 16,
     },
     {
         key: 'Airship',
@@ -2904,6 +3103,8 @@ exports.units = [
         airCombatLimit: 20,
         xpValueAttack: 4,
         xpValueDefense: 4,
+        asset: 3,
+        powerRating: 4,
     },
     {
         key: 'Fighter',
@@ -2930,6 +3131,8 @@ exports.units = [
         xpValueDefense: 4,
         interceptionProbability: 100,
         bombRate: 8,
+        asset: 3,
+        powerRating: 12,
     },
     {
         key: 'JetFighter',
@@ -2954,6 +3157,8 @@ exports.units = [
         xpValueDefense: 4,
         interceptionProbability: 100,
         bombRate: 12,
+        asset: 4,
+        powerRating: 24,
     },
     {
         key: 'Bomber',
@@ -2985,6 +3190,8 @@ exports.units = [
             Sea: -50,
         },
         bombRate: 16,
+        asset: 4,
+        powerRating: 16,
     },
     {
         key: 'StealthBomber',
@@ -3015,6 +3222,8 @@ exports.units = [
             Sea: -50,
         },
         bombRate: 20,
+        asset: 5,
+        powerRating: 20,
     },
     {
         key: 'GuidedMissile',
@@ -3036,6 +3245,8 @@ exports.units = [
         xpValueDefense: 4,
         evasionProbability: 100,
         bombRate: 16,
+        asset: 2,
+        powerRating: 6,
     },
     {
         key: 'TacticalNuke',
@@ -3056,6 +3267,8 @@ exports.units = [
         nukeRange: 1,
         xpValueDefense: 4,
         evasionProbability: 50,
+        asset: 5,
+        powerRating: 30,
     },
     {
         key: 'ICBM',
@@ -3073,6 +3286,8 @@ exports.units = [
         cost: 500,
         moves: 1,
         nukeRange: 1,
+        asset: 10,
+        powerRating: 40,
     },
     {
         key: 'GreatProphet',
@@ -3093,10 +3308,14 @@ exports.units = [
             TheKongMiao: 1,
             TheDaiMiao: 1,
         },
+        flavors: {
+            Religion: 1,
+        },
         cost: -1,
         moves: 2,
         baseDiscover: 1000,
         discoverMultiplier: 2,
+        asset: 5,
     },
     {
         key: 'GreatArtist',
@@ -3111,11 +3330,15 @@ exports.units = [
         buildings: {
             CivilizedJewelersInc: 1,
         },
+        flavors: {
+            Culture: 1,
+        },
         cost: -1,
         moves: 2,
         baseDiscover: 1000,
         discoverMultiplier: 2,
         greatWorkCulture: 4000,
+        asset: 5,
     },
     {
         key: 'GreatScientist',
@@ -3132,10 +3355,14 @@ exports.units = [
             AluminumCo: 1,
             Academy: 1,
         },
+        flavors: {
+            Science: 1,
+        },
         cost: -1,
         moves: 2,
         baseDiscover: 1500,
         discoverMultiplier: 3,
+        asset: 5,
     },
     {
         key: 'GreatMerchant',
@@ -3152,12 +3379,16 @@ exports.units = [
             CerealMills: 1,
             SidsSushiCo: 1,
         },
+        flavors: {
+            Gold: 1,
+        },
         cost: -1,
         moves: 2,
         baseDiscover: 1000,
         discoverMultiplier: 2,
         baseTrade: 500,
         tradeMultiplier: 200,
+        asset: 5,
     },
     {
         key: 'GreatEngineer',
@@ -3173,12 +3404,16 @@ exports.units = [
             CreativeConstructions: 1,
             MiningInc: 1,
         },
+        flavors: {
+            Production: 1,
+        },
         cost: -1,
         moves: 2,
         baseDiscover: 1000,
         discoverMultiplier: 2,
         baseHurry: 500,
         hurryMultiplier: 20,
+        asset: 5,
     },
     {
         key: 'GreatGeneral',
@@ -3192,8 +3427,12 @@ exports.units = [
         buildings: {
             MilitaryAcademy: 1,
         },
+        flavors: {
+            Military: 1,
+        },
         cost: -1,
         moves: 2,
+        asset: 5,
         leaderPromotion: 'LeadByWarlord',
         leaderExperience: 20,
     },
@@ -3212,9 +3451,13 @@ exports.units = [
         buildings: {
             ScotlandYard: 1,
         },
+        flavors: {
+            Espionage: 1,
+        },
         cost: -1,
         moves: 2,
         espionagePoints: 3000,
+        asset: 5,
     },
 ];
 exports.default = exports.units;
