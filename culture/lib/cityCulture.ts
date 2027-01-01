@@ -14,6 +14,9 @@ export const isAlive = (
   cities.getByPlayer(player).some((city) => !city.destroyed()) ||
   units.getByPlayer(player).length > 0;
 
+/** Who each city is being taken from, while it is: theirs still counts there, even if it's the last they had. */
+export const losing = new WeakMap<City, Player>();
+
 /** Whose culture `city`'s store has: still its last owner's while it's being taken. */
 const keeperOf = (city: City, game: Pick<Game, 'extension'>): Player =>
   game.extension(cityTempers).getByCity(city)?.culturedBy() ?? city.player();
@@ -41,7 +44,11 @@ const culturesIn = (
       .extension(cultureInCities)
       .getByCity(city)
       .map((entry) => entry.player())
-      .filter((player) => player !== keeper && isAlive(player, game)),
+      .filter(
+        (player) =>
+          player !== keeper &&
+          (player === losing.get(city) || isAlive(player, game))
+      ),
   ]
     .map((player): [Player, number] => [player, cultureOf(city, game, player)])
     .filter(([, culture]) => culture > 0);
@@ -82,15 +89,16 @@ const thresholds = cultureLevels.map(
   ({ speedThresholds }) => speedThresholds?.Normal ?? 0
 );
 
-/** How far `culture`, to the hundredth, takes a city, by its place among `cultureLevels`. */
-export const levelFor = (culture: number): number => {
-  const counted = Math.round(culture * 100) / 100;
+/** What a city gathers is counted to the hundredth, which adding it up may be a hair short of. */
+const counted = (culture: number): number => Math.round(culture * 100) / 100;
 
-  return thresholds.reduce(
-    (level, threshold, index) => (counted >= threshold ? index : level),
+/** How far `culture`, to the hundredth, takes a city, by its place among `cultureLevels`. */
+export const levelFor = (culture: number): number =>
+  thresholds.reduce(
+    (level, threshold, index) =>
+      counted(culture) >= threshold ? index : level,
     0
   );
-};
 
 /**
  * What a city's culture has come to, by its place among `cultureLevels`, which is how far its borders reach. While it's in
@@ -104,4 +112,5 @@ export const nextLevelAt = (
   city: City,
   game: Pick<Game, 'extension'>
 ): number | null =>
-  thresholds.find((threshold) => threshold > cultureOf(city, game)) ?? null;
+  thresholds.find((threshold) => threshold > counted(cultureOf(city, game))) ??
+  null;

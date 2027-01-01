@@ -1,7 +1,7 @@
 import { High, Low } from '@civ-clone/core-rule/Priorities';
 import { cultureInCities } from '../../CultureInCity';
-import { mostCulturedIn, shareOf } from '../../lib/cityCulture';
-import { drawBorders, mostPeopleIn } from '../../lib/borders';
+import { losing, mostCulturedIn, shareOf } from '../../lib/cityCulture';
+import { redraw } from '../../lib/redraw';
 import { putToWork } from '../../lib/putToWork';
 import { sendHome, turnOut } from '../../lib/sendHome';
 import Captured from '@civ-clone/core-city/Rules/Captured';
@@ -56,7 +56,7 @@ export const getRules = (
         );
     },
     settle = (city: City): void => {
-      drawBorders(game);
+      redraw(game);
       tellOfTiles(game, city);
       putToWork(city, game);
       sendHome(game);
@@ -70,7 +70,7 @@ export const getRules = (
       new Effect((city: City): void => {
         game.extension(cityTempers).forCity(city);
         begin(city, city.player());
-        drawBorders(game, city);
+        redraw(game, city);
       })
     ),
     new Destroyed(
@@ -86,7 +86,7 @@ export const getRules = (
           tempers.unregister(temper);
         }
 
-        drawBorders(game);
+        redraw(game);
       })
     ),
     // Before all else that goes by whose it has been.
@@ -94,6 +94,7 @@ export const getRules = (
       'civ4-culture:city/captured/hand-over',
       new Priority(500),
       new Effect((city: City, player: Player, loser: Player): void => {
+        losing.set(city, loser);
         handOver(city, player, loser);
         begin(city, player);
         game.extension(cityTempers).forCity(city).setUnrest(0);
@@ -110,11 +111,13 @@ export const getRules = (
           loser: Player,
           cause: unknown = null
         ): void => {
+          const share = shareOf(city, player, game);
+
+          losing.delete(city);
+
           if (city.destroyed()) {
             return;
           }
-
-          const share = shareOf(city, player, game);
 
           if (
             !isRevolt(cause) &&

@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.mayRevolt = exports.holdOn = exports.pullOf = void 0;
 const Revolt_1 = require("@civ-clone/base-territory/Revolt");
 const borders_1 = require("./borders");
+const redraw_1 = require("./redraw");
 const enemies_1 = require("../../diplomacy/lib/enemies");
 const battle_1 = require("../../unit/lib/battle");
 const canGainCity_1 = require("@civ-clone/core-city/lib/canGainCity");
@@ -131,7 +132,7 @@ const mayRevolt = (city, game) => {
         .forCity(city)
         .setUnrest(BASE_REVOLT_OCCUPATION_TURNS +
         Math.floor((pull * REVOLT_OCCUPATION_TURNS_PERCENT) / 100));
-    (0, borders_1.drawBorders)(game);
+    (0, redraw_1.redraw)(game);
     game.engine.emit('city:unrest', city, admired);
 };
 exports.mayRevolt = mayRevolt;

@@ -6,6 +6,8 @@ export declare const isAlive: (
   player: Player,
   { cities, units }: Pick<Game, 'cities' | 'units'>
 ) => boolean;
+/** Who each city is being taken from, while it is: theirs still counts there, even if it's the last they had. */
+export declare const losing: WeakMap<City, Player>;
 /** How much culture `player` has gathered in `city`: its owner, unless it's said. */
 export declare const cultureOf: (
   city: City,

@@ -4,7 +4,7 @@ exports.getRules = void 0;
 const Priorities_1 = require("@civ-clone/core-rule/Priorities");
 const CultureInCity_1 = require("../../CultureInCity");
 const cityCulture_1 = require("../../lib/cityCulture");
-const borders_1 = require("../../lib/borders");
+const redraw_1 = require("../../lib/redraw");
 const putToWork_1 = require("../../lib/putToWork");
 const sendHome_1 = require("../../lib/sendHome");
 const Captured_1 = require("@civ-clone/core-city/Rules/Captured");
@@ -42,7 +42,7 @@ const getRules = (game) => {
             .getNeighbours()
             .forEach((tile) => tiles.atLeast(tile, player, defines_1.defines.FREE_CITY_ADJACENT_CULTURE));
     }, settle = (city) => {
-        (0, borders_1.drawBorders)(game);
+        (0, redraw_1.redraw)(game);
         (0, territory_1.tellOfTiles)(game, city);
         (0, putToWork_1.putToWork)(city, game);
         (0, sendHome_1.sendHome)(game);
@@ -52,7 +52,7 @@ const getRules = (game) => {
         new Created_1.default('civ4-culture:city/created/borders', new Priorities_1.High(), new Effect_1.default((city) => {
             game.extension(CityTemper_1.cityTempers).forCity(city);
             begin(city, city.player());
-            (0, borders_1.drawBorders)(game, city);
+            (0, redraw_1.redraw)(game, city);
         })),
         new Destroyed_1.default('civ4-culture:city/destroyed/borders', new Effect_1.default((city) => {
             const others = game.extension(CultureInCity_1.cultureInCities), tempers = game.extension(CityTemper_1.cityTempers), temper = tempers.getByCity(city);
@@ -60,20 +60,22 @@ const getRules = (game) => {
             if (temper !== null) {
                 tempers.unregister(temper);
             }
-            (0, borders_1.drawBorders)(game);
+            (0, redraw_1.redraw)(game);
         })),
         // Before all else that goes by whose it has been.
         new Captured_1.default('civ4-culture:city/captured/hand-over', new Priority_1.default(500), new Effect_1.default((city, player, loser) => {
+            cityCulture_1.losing.set(city, loser);
             handOver(city, player, loser);
             begin(city, player);
             game.extension(CityTemper_1.cityTempers).forCity(city).setUnrest(0);
         })),
         // Once it's the size it's left at. Nobody who came over by themselves is sorry for it, nor those it's most theirs to.
         new Captured_1.default('civ4-culture:city/captured/unrest', new Priorities_1.Low(), new Effect_1.default((city, player, loser, cause = null) => {
+            const share = (0, cityCulture_1.shareOf)(city, player, game);
+            cityCulture_1.losing.delete(city);
             if (city.destroyed()) {
                 return;
             }
-            const share = (0, cityCulture_1.shareOf)(city, player, game);
             if (!(0, Revolt_1.isRevolt)(cause) &&
                 share < defines_1.defines.OCCUPATION_CULTURE_PERCENT_THRESHOLD) {
                 game

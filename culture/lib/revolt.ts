@@ -3,7 +3,8 @@ import { Game } from '@civ-clone/core-game';
 import Player from '@civ-clone/core-player/Player';
 import { Revolt } from '@civ-clone/base-territory/Revolt';
 import Unit from '@civ-clone/core-unit/Unit';
-import { admiredIn, drawBorders, mostPeopleIn } from './borders';
+import { admiredIn, mostPeopleIn } from './borders';
+import { redraw } from './redraw';
 import { areEnemies } from '../../diplomacy/lib/enemies';
 import { canDefend } from '../../unit/lib/battle';
 import { canGainCity } from '@civ-clone/core-city/lib/canGainCity';
@@ -204,7 +205,7 @@ export const mayRevolt = (city: City, game: Game): void => {
       BASE_REVOLT_OCCUPATION_TURNS +
         Math.floor((pull * REVOLT_OCCUPATION_TURNS_PERCENT) / 100)
     );
-  drawBorders(game);
+  redraw(game);
   game.engine.emit('city:unrest', city, admired);
 };
 
