@@ -25,7 +25,7 @@ const prefix = 'civ4-great-people',
         GREAT_GENERALS_THRESHOLD_INCREASE_TEAM)) /
     100;
 
-/** Great Generals come of what units learn by fighting, each dearer than the last, and twice as much so after the tenth. */
+/** Great Generals come of what units learn by fighting, each dearer than the last, and the more so every ten of them. */
 export const getRules = (
   game: Game
 ): (BattleFought | GreatPersonThreshold | Retreated)[] => [
@@ -34,8 +34,7 @@ export const getRules = (
     numbers: {
       first: GREAT_GENERALS_THRESHOLD,
       step,
-      until: GREAT_GENERALS_THRESHOLD + step * 9,
-      after: step * 2,
+      every: 10,
     },
   }),
   new BattleFought(

@@ -32,11 +32,11 @@ first, then Warlords', then the original game's, as the game does.
 - War doesn't yet weigh on people, but for those who share a religion with who they fight.
 - Leaders differ in what they're good at, but not yet in how the computer plays them. Computer players do nothing yet
   with their great people.
-- What civics do for cottages, corporations, and for how soon people tire of war, is to come, and so is the specialist
-  that Mercantilism brings. Nobody's asked to take up a civic or a religion by somebody else, and computer players
-  don't yet take any up. Everything's prices are those of a game at Normal speed. Who goes first when a player can't
-  pay their units is our own guess at what each is for, as the original's table of that isn't here. A city set to
-  choose for itself while it makes Wealth goes on with that until something else is queued.
+- What civics do for cottages, corporations, and for how soon people tire of war, is to come. Nobody's asked to take up
+  a civic or a religion by somebody else, and computer players don't yet take any up. Everything's prices are those of
+  a game at Normal speed. Who goes first when a player can't pay their units is our own guess at what each is for, as
+  the original's table of that isn't here. A city set to choose for itself while it makes Wealth goes on with that
+  until something else is queued.
 - Nobody's held off land for a while after a city there is taken, a unit that's sent home and has nowhere to go stays
   where it is, and a bombardment doesn't wear down what a city's walls or culture do for it.
 - A Citizen somebody has chosen to leave idle can't be told from one with nothing to do, so goes to work once their
@@ -51,8 +51,8 @@ first, then Warlords', then the original game's, as the game does.
   nobody's. Only those who don't fight go into another player's city, borders open or not, and a route ends there
   rather than going on through.
 - Resources are laid for as many players as the game has by default on a world that size, as nobody has joined yet.
-- No Great General comes of fighting, nobody has a great person or an advance for being first to learn something, and a
-  corporation isn't founded.
+- A corporation isn't founded. What everybody else was finding out of an advance they're beaten to isn't put aside by
+  computer players.
 - What a city has gathered beyond what a great person took stays as it was shared between the kinds, where in the
   original each kind's share begins again from nothing. Which kind is born goes by the points as they're gathered, so
   one of a golden age counts for two. Whatever's found out of an advance stays with it, but what's over of one goes

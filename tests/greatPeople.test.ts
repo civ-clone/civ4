@@ -1,10 +1,14 @@
 import {
   Academy,
   GreatLibrary,
+  GreatWall,
   Mahabodhi,
   MausoleumOfMaussollos,
+  NationalPark,
+  Oracle,
   Parthenon,
   Pyramids,
+  StatueOfLiberty,
   TajMahal,
 } from '../buildings/Buildings';
 import { Grassland } from '../world/Terrains';
@@ -13,6 +17,7 @@ import { Game, defaultGame } from '@civ-clone/core-game';
 import {
   GreatArtist,
   GreatEngineer,
+  GreatGeneral,
   GreatMerchant,
   GreatScientist,
 } from '@civ-clone/core-great-person/Kinds';
@@ -30,7 +35,7 @@ import {
   startGoldenAge,
   turnsLeft,
 } from '@civ-clone/base-golden-age/goldenAge';
-import { adoptCivics, beginAnarchy } from '../civics/lib/revolution';
+import { adoptCivics, beginAnarchy, resettle } from '../civics/lib/revolution';
 import { advanceFor } from '../great-people/lib/discover';
 import { knownAdvance } from '../science/advanceTable';
 import { buildingsFor } from '../great-people/lib/construct';
@@ -38,14 +43,19 @@ import City from '@civ-clone/core-city/City';
 import CityImprovement from '@civ-clone/core-city-improvement/CityImprovement';
 import Client from '@civ-clone/core-client/Client';
 import { DISPOSITIONS } from '@civ-clone/core-save-game/registries';
+import { greatGeneralPointsOf } from '@civ-clone/base-great-general/greatGenerals';
+import { learnOfBattle } from '../great-people/lib/generals';
+import { promotionEntriesOf } from '../promotions/promotionTable';
+import { taughtIn } from '../promotions/Rules/trained';
+import { unitTable } from '../unit/unitTable';
 import Leader from '@civ-clone/core-civilization/Leader';
 import { Peace } from '@civ-clone/library-diplomacy/Declarations';
 import Player from '@civ-clone/core-player/Player';
 import { Production } from '../world/Yields';
-import { Road } from '../improvements/TileImprovements';
+import { ForestPreserve, Road } from '../improvements/TileImprovements';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
 import { TileOwner, holderOf } from '@civ-clone/core-territory/TileOwner';
-import { Warrior } from '../unit/Units';
+import { Axeman, Warrior, Workers } from '../unit/Units';
 import { addLeaders } from '../civilizations/leaderTable';
 import { anarchyFor } from '../civics/lib/civics';
 import { cityTempers } from '../culture/CityTemper';
@@ -514,6 +524,175 @@ describe('a golden age', (): void => {
     expect(anarchyFor(player, game)).to.equal(0);
     expect(adoptCivics(player, ['HereditaryRule'], game)).to.equal(true);
     expect(anarchyFor(player, game)).to.equal(0);
+  });
+});
+
+describe('Great Generals', (): void => {
+  it('should come of what’s learnt by fighting, more for some', async (): Promise<void> => {
+    const { at, build, game, player, rival, town } = await play('Imperialistic'),
+      city = town(player, 1, 1),
+      away = at(5, 3),
+      points = (against: Player, tile = away): number => {
+        const before = greatGeneralPointsOf(player, game);
+
+        learnOfBattle(player, against, 5, tile, game);
+
+        return greatGeneralPointsOf(player, game) - before;
+      };
+
+    expect(points(rival)).to.equal(10);
+    // Only on its owner's own land.
+    build(city, GreatWall);
+    expect([points(rival), points(rival, at(1, 1))]).to.eql([10, 5]);
+    expect(
+      game.units.getByPlayer(player).filter((unit) => unit instanceof GreatGeneral)
+    ).lengthOf(1);
+  });
+
+  it('should be born in a city, each dearer than the last, and never of barbarians', async (): Promise<void> => {
+    const { at, barbarians, game, player, rival, town } = await play(),
+      city = town(player, 1, 1),
+      generals = (): any[] =>
+        game.units
+          .getByPlayer(player)
+          .filter((unit) => unit instanceof GreatGeneral);
+
+    learnOfBattle(player, barbarians, 90, at(5, 3), game);
+    learnOfBattle(barbarians, player, 90, at(5, 3), game);
+    expect(generals()).lengthOf(0);
+    learnOfBattle(player, rival, 30, at(5, 3), game);
+    expect(generals().map((unit) => unit.tile() === city.tile())).to.eql([true]);
+    learnOfBattle(player, rival, 59, at(5, 3), game);
+    expect(generals()).lengthOf(1);
+    learnOfBattle(player, rival, 1, at(5, 3), game);
+    expect(generals()).lengthOf(2);
+    // They've a count of their own.
+    expect(thresholdOf(player, GreatArtist, game)).to.equal(100);
+  });
+
+  it('should come of a battle that’s fought', async (): Promise<void> => {
+    const { at, attack, game, place, player, rival, town } = await play(),
+      unit = place(Axeman, player, 4, 3);
+
+    town(player, 1, 1);
+    place(Warrior, rival, 5, 3);
+    (game as any).rng = Object.assign(() => 0, game.rng);
+    attack(unit, at(5, 3));
+    expect(unit.destroyed()).to.equal(false);
+    expect(greatGeneralPointsOf(player, game)).to.be.greaterThan(0);
+  });
+
+  it('should lead one unit, and teach whoever’s with them', async (): Promise<void> => {
+    const { game, orders, place, player, xp } = await play(),
+      general = place(GreatGeneral as any, player, 3, 3);
+
+    expect(orders(general).LeadUnit === undefined).to.equal(true);
+    place(Workers, player, 3, 3);
+    expect(orders(general).LeadUnit === undefined).to.equal(true);
+
+    const [weak, strong, other] = [Warrior, Axeman, Warrior].map((Type) =>
+      place(Type, player, 3, 3)
+    );
+
+    strong.setDamage(50);
+    expect(orders(general).LeadUnit.choices()[0] === strong).to.equal(true);
+    orders(general).LeadUnit.perform();
+    expect(general.destroyed()).to.equal(true);
+    expect([xp(weak), xp(strong), xp(other)].sort()).to.eql([6, 7, 7]);
+    expect(
+      promotionEntriesOf(strong, game).map(({ key }) => key)
+    ).to.eql(['LeadByWarlord']);
+    expect(strong.damage()).to.equal(25);
+
+    // Nobody is led twice, and it's whoever is chosen.
+    const next = place(GreatGeneral as any, player, 3, 3);
+
+    expect(orders(next).LeadUnit.choices().includes(strong)).to.equal(false);
+    orders(next).LeadUnit.perform(other.id());
+    expect(promotionEntriesOf(other, game)).lengthOf(1);
+  });
+
+  it('should teach those trained where they settle, or found an academy', async (): Promise<void> => {
+    const { game, learn, orders, place, player, town } = await play(),
+      city = town(player, 1, 1),
+      general = place(GreatGeneral as any, player, 1, 1),
+      { entry } = unitTable.find(({ unit }) => unit === Warrior)!,
+      before = taughtIn(city, entry, game);
+
+    expect(orders(general).ConstructBuilding === undefined).to.equal(true);
+    learn(player, 'MilitaryScience');
+    expect(
+      orders(general)
+        .ConstructBuilding.choices()
+        .map(({ name }: any) => name)
+    ).to.eql(['MilitaryAcademy']);
+    orders(general).JoinAsGreatPerson.perform();
+    expect(taughtIn(city, entry, game) - before).to.equal(2);
+  });
+});
+
+describe('the first to learn something', (): void => {
+  it('should have a great person for it, whom nothing’s the dearer for', async (): Promise<void> => {
+    const { game, learn, player, rival, town } = await play(),
+      artists = (by: Player): number =>
+        game.units
+          .getByPlayer(by)
+          .filter((unit) => unit instanceof GreatArtist).length;
+
+    town(player, 1, 1);
+    town(rival, 5, 3);
+    learn(player, 'Music');
+    learn(rival, 'Music');
+    expect([artists(player), artists(rival)]).to.eql([1, 0]);
+    expect(thresholdOf(player, GreatArtist, game)).to.equal(100);
+  });
+
+  it('should have another advance for it, as the Oracle’s builder does', async (): Promise<void> => {
+    const { build, game, learn, rival, town } = await play(),
+      theirs = game.playerResearch.getByPlayer(rival),
+      known = (): number => theirs.complete().length,
+      city = town(rival, 5, 3);
+
+    learn(rival, 'Liberalism');
+    expect(known()).to.equal(2);
+    build(city, Oracle);
+    expect(known()).to.equal(3);
+  });
+});
+
+describe('specialists for nothing', (): void => {
+  it('should be each city’s on the landmass of the Statue of Liberty, and by Mercantilism', async (): Promise<void> => {
+    const { build, game, govern, place, player, rival, town } = await play(),
+      city = town(player, 1, 1),
+      other = town(player, 5, 3),
+      placed = (each: City): number[] => [
+        game.workedTiles.getByCity(each).length - 1,
+        game.specialists.getByCity(each).length,
+      ];
+
+    place(Warrior, player, 1, 1);
+    place(Warrior, player, 5, 3);
+    build(city, StatueOfLiberty);
+    expect([placed(city), placed(other)]).to.eql([
+      [1, 1],
+      [1, 1],
+    ]);
+    govern(player, 'Mercantilism');
+    resettle(player, game);
+    expect(placed(other)).to.eql([1, 2]);
+    other.capture(rival);
+    expect(game.specialists.getByCity(other)).lengthOf(0);
+  });
+
+  it('should be one for each Forest Preserve about a National Park', async (): Promise<void> => {
+    const { at, build, game, player, town } = await play(),
+      city = town(player, 1, 1);
+
+    [at(2, 1), at(1, 2)].forEach((tile) =>
+      game.tileImprovements.register(new ForestPreserve(tile, game.rules))
+    );
+    build(city, NationalPark);
+    expect(game.specialists.getByCity(city)).lengthOf(2);
   });
 });
 
