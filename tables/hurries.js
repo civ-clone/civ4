@@ -4,16 +4,16 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.hurries = void 0;
 exports.hurries = [
     {
-        "key": "Population",
-        "name": "Population",
-        "productionPerPopulation": 30,
-        "anger": true
+        key: 'Population',
+        name: 'Population',
+        productionPerPopulation: 30,
+        anger: true,
     },
     {
-        "key": "Gold",
-        "name": "Gold",
-        "goldPerProduction": 3
-    }
+        key: 'Gold',
+        name: 'Gold',
+        goldPerProduction: 3,
+    },
 ];
 exports.default = exports.hurries;
 //# sourceMappingURL=hurries.js.map
