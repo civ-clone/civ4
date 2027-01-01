@@ -1,11 +1,10 @@
 import Advance from '@civ-clone/core-science/Advance';
-import Contact from '@civ-clone/base-diplomacy-interaction-contact/Contact';
 import { Game } from '@civ-clone/core-game';
-import Negotiation from '@civ-clone/core-diplomacy/Negotiation';
 import PlayerResearch from '@civ-clone/core-science/PlayerResearch';
 import civilizations from '@civ-clone/base-game-end/lib/civilizations';
 import { defines } from '../../tables/defines';
 import { advanceTable, knownAdvance } from '../advanceTable';
+import { hasMet } from '../../diplomacy/lib/hasMet';
 import { levelOf } from '../../difficulty/level';
 import { worldSizeOf } from '../../world/lib/worldSize';
 
@@ -80,13 +79,7 @@ export const researchCost = (
         !(advance as typeof Advance & { repeatable?: boolean }).repeatable &&
         other !== player &&
         context.playerResearch.getByPlayer(other).completed(advance) &&
-        context.interactions
-          .getByPlayers(player, other)
-          .some(
-            (interaction): boolean =>
-              interaction instanceof Contact ||
-              interaction instanceof Negotiation
-          )
+        hasMet(player, other, context)
     );
 
   return priceOf({

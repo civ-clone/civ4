@@ -4,17 +4,19 @@ import BasePathFinder from '@civ-clone/simple-world-path/BasePathFinder';
 import Barbarian from '@civ-clone/base-civilization-barbarian/Barbarian';
 import { Game } from '@civ-clone/core-game';
 import City from '@civ-clone/core-city/City';
-import CityBuild from '@civ-clone/core-city-build/CityBuild';
-import CityGrowth from '@civ-clone/core-city-growth/CityGrowth';
+import { Food, Production } from '../../city/Yields';
 import Civilization from '@civ-clone/core-civilization/Civilization';
 import Generator from '@civ-clone/core-world-generator/Generator';
 import Player from '@civ-clone/core-player/Player';
 import PlayerResearch from '@civ-clone/core-science/PlayerResearch';
+import ProcessYield from '@civ-clone/core-city/Rules/ProcessYield';
+import PlayerWorld from '@civ-clone/core-player-world/PlayerWorld';
 import Promotion from '@civ-clone/core-unit-promotion/Promotion';
 import Terrain from '@civ-clone/core-terrain/Terrain';
 import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
 import World from '@civ-clone/core-world/World';
+import Yield from '@civ-clone/core-yield/Yield';
 import { advanceOf } from '../../science/advanceTable';
 import { buildItems } from '../../buildings/registerAvailableBuildItems';
 import { createRng } from '@civ-clone/core-random/Rng';
@@ -22,10 +24,14 @@ import {
   experienceDependencies,
   experienceOf,
 } from '@civ-clone/base-unit-experience/experience';
+import { reduceYield } from '@civ-clone/core-yield/lib/reduceYields';
 import { grantPromotion } from '@civ-clone/core-unit-promotion/promotions';
 import { register as registerBuildings } from '../../buildings/registerRules';
+import { register as registerCity } from '../../city/registerRules';
 import { register as registerImprovements } from '../../improvements/registerRules';
 import { register as registerPromotions } from '../../promotions/registerRules';
+import { register as registerTradeRates } from '../../trade-rate/registerRules';
+import { register as registerTreasury } from '../../treasury/registerRules';
 import { register as registerUnits } from '../../unit/registerRules';
 import { register as registerWorld } from '../../world/registerRules';
 
@@ -34,6 +40,22 @@ class Arabian extends Civilization {}
 
 const rows = 7,
   columns = 9;
+
+/** Gives `game` the rules, and what there is to build, of everything here. */
+export const withRules = (game: Game): Game => {
+  registerBuildings(game);
+  registerCity(game);
+  registerImprovements(game);
+  registerPromotions(game);
+  registerTradeRates(game);
+  registerTreasury(game);
+  registerUnits(game);
+  registerWorld(game);
+
+  game.availableCityBuildItems.register(...(buildItems as any[]));
+
+  return game;
+};
 
 /** A game on grassland, with the sea down its last column, or on `terrain`'s world of 7 rows of 9. */
 export const play = async (
@@ -58,17 +80,14 @@ export const play = async (
   const game = new Game({ rng: createRng(seed) });
 
   game.pathFinders.register(BasePathFinder);
-  registerBuildings(game);
-  registerImprovements(game);
-  registerPromotions(game);
-  registerUnits(game);
-  registerWorld(game);
+  withRules(game);
 
-  game.availableCityBuildItems.register(...(buildItems as any[]));
-
-  const world = new World(new Plain(), new Game().rules, game.landMasses);
+  // Laid without the game's rules, which would grow and hide things in it, and has them from then on.
+  const { rules } = new Game(),
+    world = new World(new Plain(), rules, game.landMasses);
 
   await world.build();
+  rules.register(...game.rules.entries());
 
   const [player, rival, barbarians] = [0, 1, 2].map((index) => {
     const player = new Player(game.rules);
@@ -76,6 +95,12 @@ export const play = async (
     player.setCivilization(new [Roman, Arabian, Barbarian][index]());
 
     game.players.register(player);
+
+    // It has all been seen.
+    const known = new PlayerWorld(player, world, game.rules);
+
+    known.register(...world.entries());
+    game.playerWorlds.register(known);
     game.playerResearch.register(
       new PlayerResearch(player, game.advances, game.rules)
     );
@@ -98,25 +123,25 @@ export const play = async (
         game.transports
       ),
     /** A city of `by`'s, which can build. */
-    found: (by: Player, x: number, y: number): City => {
-      const city = new City(by, world.get(x, y), `${x}-${y}`, game.rules);
+    found: (by: Player, x: number, y: number): City =>
+      new City(by, world.get(x, y), `${x}-${y}`, game.rules, game.workedTiles),
+    /** What a city makes of something. */
+    makes: (city: City, YieldType: typeof Yield): number =>
+      Number(reduceYield(city.yields(), YieldType).toFixed(6)),
+    /** A turn of each of `cities`: its food is stored and its production goes into what it's building. */
+    turn: (...cities: City[]): void =>
+      cities.forEach((city) => {
+        const yields = city.yields();
 
-      if (!game.cities.entries().includes(city)) {
-        game.cities.register(city);
-      }
-
-      if (!game.cityBuilds.some((build) => build.city() === city)) {
-        game.cityBuilds.register(
-          new CityBuild(city, game.availableCityBuildItems, game.rules)
-        );
-      }
-
-      if (!game.cityGrowth.some((growth) => growth.city() === city)) {
-        game.cityGrowth.register(new CityGrowth(city, game.rules));
-      }
-
-      return city;
-    },
+        [Food, Production].forEach((YieldType) => {
+          game.rules.process(
+            ProcessYield,
+            new YieldType(reduceYield(yields, YieldType)),
+            city,
+            yields
+          );
+        });
+      }),
     learn: (by: Player, ...advances: string[]): void =>
       advances.forEach((advance) =>
         game.playerResearch.getByPlayer(by).addAdvance(advanceOf(advance))

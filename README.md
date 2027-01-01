@@ -1,7 +1,8 @@
 # civ4
 
 Civilization IV's rules for civ-clone: Beyond the Sword, version 3.19. So far it has the tables they are built from, the
-advances, the difficulty levels, and the world with its resources and improvements, and no game can be played with it yet.
+advances, the difficulty levels, the world with its resources and improvements, units and their promotions, buildings and
+cities, and no game can be played with it yet.
 
 `tables` has the numbers of the game's own rules files, made by `tools/make-tables.py` from a player's own copy:
 
@@ -20,7 +21,14 @@ the original game's, as the game does.
 - A Railroad needs Coal or Oil as well as its advance, which waits for cities and their trade.
 - What a city needs to build a unit, upgrades and air battles are to come: until then, aircraft go from tile to tile like
   anything else. Missionaries, executives, spies' missions and Great People wait for their own rules.
-- Cleared woods give a city nothing until there are cities, pillaging gives no gold, and ships at sea can't stop it.
+- Pillaging gives no gold, and ships at sea can't stop it.
+- A wonder somebody else has built first leaves nothing of what went into it, and leaders' traits don't yet speed what
+  they should. Nor does a city have the one specialist of any kind that the Statue of Liberty brings, or the National
+  Park's for its preserves.
+- Cities grow and build, but aren't yet unhappy, unhealthy, in rebellion or worth any culture; they have no trade, no
+  resources, and no upkeep to pay. Nothing stops one working for a while,
+  either. What's been done of a thing that's put aside doesn't wear away, a Granary counts from
+  the day it's built for all that's stored, and any city of one citizen is razed when it's taken.
 - Units aboard a ship that sails don't heal, those on somebody's land as peace is made aren't sent home, and Gunships
   can't get at the Workers in an enemy's city.
 - What's been done of a job is its workers', and goes with the last of them, where in the original it's the tile's. An
