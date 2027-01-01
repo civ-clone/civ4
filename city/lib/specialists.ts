@@ -3,7 +3,9 @@ import {
   workingFor,
   workingIn,
 } from '../../buildings/lib/buildings';
-import { civicsOf, hasCivic } from '../../civics/lib/civics';
+import { holderOf } from '@civ-clone/core-territory/TileOwner';
+import { knownImprovement } from '../../improvements/improvementTable';
+import { civicTotal, civicsOf, hasCivic } from '../../civics/lib/civics';
 import City from '@civ-clone/core-city/City';
 import { Game } from '@civ-clone/core-game';
 import { KnownSpecialist } from '../specialistTable';
@@ -45,6 +47,66 @@ export const freeIn = (
     (total, { entry }) => total + (entry.freeSpecialistCounts?.[key] ?? 0),
     0
   );
+
+/**
+ * How many specialists of whichever kinds its player likes `city` has besides its own people: by civics, by a wonder
+ *  that stands on the same landmass, and by what's about it, as a National Park has one for each Forest Preserve
+ *  nobody from another city is at.
+ */
+export const freeSpecialistsOf = (
+  city: City,
+  game: Pick<
+    Game,
+    | 'cities'
+    | 'cityImprovements'
+    | 'extension'
+    | 'landMasses'
+    | 'playerResearch'
+    | 'tileImprovements'
+    | 'workedTiles'
+  >
+): number => {
+  const player = city.player(),
+    land = game.landMasses.getByTile(city.tile()),
+    about = workingIn(city, game).flatMap(({ entry }) =>
+      Object.entries(entry.improvementFreeSpecialists ?? {})
+    );
+
+  return (
+    civicTotal(player, ({ freeSpecialist }) => freeSpecialist, game) +
+    game.cities
+      .getByPlayer(player)
+      .filter((home) => game.landMasses.getByTile(home.tile()) === land)
+      .flatMap((home) => workingIn(home, game))
+      .reduce(
+        (total, { entry }) => total + (entry.areaFreeSpecialist ?? 0),
+        0
+      ) +
+    (about.length === 0
+      ? 0
+      : city
+          .tiles()
+          .entries()
+          .filter(
+            (tile) =>
+              holderOf(tile) === player &&
+              [undefined, city].includes(
+                game.workedTiles.getByTile(tile)?.city()
+              )
+          )
+          .flatMap((tile) => game.tileImprovements.getByTile(tile))
+          .reduce(
+            (total, improvement) =>
+              total +
+              about
+                .filter(
+                  ([key]) => knownImprovement(improvement)?.entry.key === key
+                )
+                .reduce((sum, [, count]) => sum + count, 0),
+            0
+          ))
+  );
+};
 
 /** What each of `city`'s own people makes besides, whatever kind of specialist they are: by its player's wonders and civics. */
 export const makesBesides = (

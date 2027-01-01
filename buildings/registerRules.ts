@@ -1,3 +1,4 @@
+import freeAdvances from './Rules/City/free-advances';
 import { Game, defaultGame } from '@civ-clone/core-game';
 import {
   capitalDestroyedRules,
@@ -61,6 +62,7 @@ export const register = (game: Game): void => {
       )
     ),
     ...cityCreated(game),
+    ...freeAdvances(game),
     ...createdRules(registries, capital),
     destroyedWithCityRule(registries, `${AREA}:city/destroyed/buildings`),
     ...wonderBuiltRules(game.cityBuilds, game.wonders, game.engine),

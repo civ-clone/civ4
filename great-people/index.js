@@ -18,6 +18,8 @@ __exportStar(require("./Actions"), exports);
 __exportStar(require("./greatPeopleTable"), exports);
 __exportStar(require("./lib/construct"), exports);
 __exportStar(require("./lib/discover"), exports);
+__exportStar(require("./lib/generals"), exports);
+__exportStar(require("./lib/lead"), exports);
 __exportStar(require("./lib/points"), exports);
 __exportStar(require("./registerRules"), exports);
 //# sourceMappingURL=index.js.map

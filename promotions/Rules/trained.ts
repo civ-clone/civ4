@@ -1,3 +1,5 @@
+import { greatPeopleTable } from '../../great-people/greatPeopleTable';
+import { joinedTo } from '@civ-clone/core-great-person/greatPeople';
 import {
   experienceDependencies,
   gainExperience,
@@ -38,7 +40,14 @@ export const taughtIn = (city: City, entry: UnitEntry, game: Game): number =>
         ({ stateReligionFreeExperience }) => stateReligionFreeExperience,
         game
       )
-    : 0);
+    : 0) +
+  // By those who've fought, and settled there to teach.
+  greatPeopleTable.reduce(
+    (total, { kind, settled }) =>
+      total +
+      (settled.experience ?? 0) * (joinedTo(city, game)[kind.name] ?? 0),
+    0
+  );
 
 /** Gives `unit` what it has from `city`, which has made it: no more than `most` says of what that teaches. */
 export const teach = (

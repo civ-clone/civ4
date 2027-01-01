@@ -1,3 +1,4 @@
+import freeSpecialists from './Rules/City/free-specialists';
 import { isCapitalization } from '@civ-clone/base-city-improvement-capitalization/lib/capitalizationRules';
 import { Game, defaultGame } from '@civ-clone/core-game';
 import { Railroad, Road } from '../improvements/TileImprovements';
@@ -108,6 +109,7 @@ export const register = (game: Game): void => {
     ...cityYieldModifier(game),
     ...featureCleared(game),
     ...found(game),
+    ...freeSpecialists(game),
     ...production(game),
     ...specialistLimit(game),
     ...turnStart(game)
