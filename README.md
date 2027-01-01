@@ -18,8 +18,9 @@ the original game's, as the game does.
 
 ## Not yet
 
-- What a city needs to build a unit, upgrades and air battles are to come: until then, aircraft go from tile to tile like
-  anything else. Missionaries, executives, spies' missions and Great People wait for their own rules.
+- Air battles are to come: until then, aircraft go from tile to tile like anything else. Missionaries, executives, spies'
+  missions and Great People wait for their own rules, and nuclear weapons for the Manhattan Project.
+- A unit upgrades on its player's own land but not aboard a ship, where in the original it can there too.
 - Pillaging gives no gold, and ships at sea can't stop it.
 - A wonder somebody else has built first leaves nothing of what went into it, and leaders' traits don't yet speed what
   they should. Nor does a city have the one specialist of any kind that the Statue of Liberty brings, or the National
@@ -37,8 +38,7 @@ the original game's, as the game does.
   can't get at the Workers in an enemy's city.
 - What's been done of a job is its workers', and goes with the last of them, where in the original it's the tile's. An
   order to go somewhere by rail stops a little short of a whole turn's moves.
-- Barbarians' cities build what nobody need have taught them, until barbarians learn. A new capital is chosen by its people
-  and what it makes, not yet its culture, religions or great people, and a city that's given away keeps what it had.
+- A new capital is chosen by its people and what it makes, not yet its culture, religions or great people, and a city that's given away keeps what it had.
 - A city is won back by whoever founded it, whoever's culture it has most of.
 - What needs a religion or a project can't be built yet.
 - Resources are laid for as many players as the game has by default on a world that size, as nobody has joined yet.

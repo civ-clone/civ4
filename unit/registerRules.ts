@@ -1,3 +1,14 @@
+import { getRules as build } from './Rules/City/build';
+import { getRules as buildCost } from './Rules/City/build-cost';
+import {
+  cityHas,
+  deriveBuildRules,
+} from '@civ-clone/base-city-lifecycle/lib/deriveBuildRules';
+import { getRules as upgrade } from './Rules/Unit/upgrade';
+import { resourceTable } from '../resources/resourceTable';
+import { registerUpgradedEmit } from '@civ-clone/base-unit-upgrade/lib/upgradedRules';
+import { replacedBy, trainingRequirements } from './Requirements';
+import { resourcesOf } from '../network/lib/resources';
 import { ActiveUnit, InactiveUnit } from './PlayerActions';
 import { Game, defaultGame } from '@civ-clone/core-game';
 import action, { pillageable } from './Rules/Unit/action';
@@ -63,6 +74,20 @@ export const register = (game: Game): void => {
     }
   );
 
+  game.requirements.add(
+    deriveBuildRules(
+      cityHas(game, (city, Resource) =>
+        resourcesOf(city, game).has(
+          resourceTable.find(({ resource }) => resource === Resource)?.entry
+            .key ?? ''
+        )
+      ),
+      { barbariansToo: true }
+    ),
+    ...trainingRequirements,
+    ...replacedBy
+  );
+
   game.rules.register(
     // First, so that no rule below can be asked about a unit before its traits are declared.
     ...traits(),
@@ -70,6 +95,8 @@ export const register = (game: Game): void => {
     ...lifecycle.activate,
     ...canEnter(game),
     ...canStow(),
+    ...build(game),
+    ...buildCost(game),
     ...combat(game),
     ...lifecycle.created,
     ...defeated(game),
@@ -99,10 +126,13 @@ export const register = (game: Game): void => {
     ...strength(game),
     ...lifecycle.transferred,
     ...unitYield(game),
+    ...upgrade(game),
     ...lifecycle.unsupported,
     ...lifecycle.validateMove,
     ...winsOverBarbarians(game)
   );
+  // Without which no client hears of an upgrade.
+  registerUpgradedEmit(game.rules, game.engine);
 };
 
 register(defaultGame);

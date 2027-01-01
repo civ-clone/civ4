@@ -4,6 +4,7 @@ import { getRules as created } from './Rules/created';
 import { getRules as experience } from './Rules/experience';
 import { promotionTable } from './promotionTable';
 import taken from './Rules/taken';
+import { getRules as trained } from './Rules/trained';
 import { registerExperience } from '@civ-clone/base-unit-experience/experienceRules';
 import { registerPromote } from '@civ-clone/base-unit-action-promote';
 
@@ -20,7 +21,8 @@ export const register = (game: Game): void => {
     ...allowed(game),
     ...created(game),
     ...experience(game),
-    ...taken()
+    ...taken(),
+    ...trained(game)
   );
 };
 

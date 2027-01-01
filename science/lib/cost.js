@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.researchCost = exports.priceOf = void 0;
+exports.researchCost = exports.listPrice = exports.priceOf = void 0;
 const civilizations_1 = require("@civ-clone/base-game-end/lib/civilizations");
 const defines_1 = require("../../tables/defines");
 const advanceTable_1 = require("../advanceTable");
@@ -22,6 +22,22 @@ const priceOf = ({ cost, rates, knownBy, civilizations, ways, }) => {
     return Math.max(1, Math.ceil((price * 100) / quicker));
 };
 exports.priceOf = priceOf;
+const ratesFor = (player, context) => [
+    (0, level_1.levelOf)(player, context.difficulty, context.clients).researchPercent,
+    (0, worldSize_1.worldSizeOf)(context.landMasses).researchPercent,
+];
+/** What `advance` would cost `player` with nobody and nothing to help them to it. */
+const listPrice = (advance, player, context) => {
+    var _a, _b;
+    return (0, exports.priceOf)({
+        cost: (_b = (_a = (0, advanceTable_1.knownAdvance)(advance)) === null || _a === void 0 ? void 0 : _a.cost) !== null && _b !== void 0 ? _b : dearest,
+        rates: ratesFor(player, context),
+        knownBy: 0,
+        civilizations: 1,
+        ways: 0,
+    });
+};
+exports.listPrice = listPrice;
 /** What `advance` costs `playerResearch`'s player now. */
 const researchCost = (advance, playerResearch, context) => {
     var _a, _b;
@@ -35,10 +51,7 @@ const researchCost = (advance, playerResearch, context) => {
         (0, hasMet_1.hasMet)(player, other, context));
     return (0, exports.priceOf)({
         cost: (_a = known === null || known === void 0 ? void 0 : known.cost) !== null && _a !== void 0 ? _a : dearest,
-        rates: [
-            (0, level_1.levelOf)(player, context.difficulty, context.clients).researchPercent,
-            (0, worldSize_1.worldSizeOf)(context.landMasses).researchPercent,
-        ],
+        rates: ratesFor(player, context),
         knownBy: knownBy.length,
         civilizations: counted.length,
         ways: ((_b = known === null || known === void 0 ? void 0 : known.needsAny) !== null && _b !== void 0 ? _b : []).filter((way) => playerResearch.completed(way))

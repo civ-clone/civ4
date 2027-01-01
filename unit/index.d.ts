@@ -1,1 +1,2 @@
+import './registerAvailableBuildItems';
 import './registerRules';
