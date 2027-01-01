@@ -5,6 +5,7 @@ import { waterChanged } from './lib/waterChanged';
 import { Game, defaultGame } from '@civ-clone/core-game';
 import availableRequirements from './Requirements';
 import built from './Rules/TileImprovement/built';
+import cleared from './Rules/Tile/cleared';
 import complete from './Rules/Research/complete';
 import deriveAvailableRules from './Rules/TileImprovement/available';
 import removed from './Rules/TileImprovement/removed';
@@ -22,6 +23,7 @@ export const register = (game: Game): void => {
   game.rules.register(
     ...built(game),
     ...city(game),
+    ...cleared(game),
     ...complete(game),
     ...removed(game),
     ...terrainChanged(game),

@@ -8,7 +8,7 @@ import WorkerType from '@civ-clone/base-unit-type-worker/Worker';
 
 export class Airship extends Air {}
 export class AntiTank extends Land {}
-export class AttackSubmarine extends Naval {}
+export class AttackSubmarine extends NavalTransport {}
 export class Axeman extends Land {}
 export class BallistaElephant extends Land {}
 export class Bear extends Land {}
@@ -75,3 +75,5 @@ export class WarElephant extends Land {}
 export class Wolf extends Land {}
 export class WorkBoat extends Naval {}
 export class Workers extends WorkerType {}
+// Another game's has nothing aboard.
+export class MissileCruiser extends NavalTransport {}

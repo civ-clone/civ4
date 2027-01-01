@@ -17,7 +17,6 @@ export { Ironclad } from '@civ-clone/base-unit-ironclad/Ironclad';
 export { Knight } from '@civ-clone/base-unit-knight/Knight';
 export { Marine } from '@civ-clone/base-unit-marine/Marine';
 export { MechanizedInfantry } from '@civ-clone/base-unit-mechanizedinfantry/MechanizedInfantry';
-export { MissileCruiser } from '@civ-clone/base-unit-missilecruiser/MissileCruiser';
 export { Musketman } from '@civ-clone/base-unit-musketman/Musketman';
 export { Nuclear } from '@civ-clone/base-unit-nuclear/Nuclear';
 export { Paratrooper } from '@civ-clone/base-unit-paratrooper/Paratrooper';

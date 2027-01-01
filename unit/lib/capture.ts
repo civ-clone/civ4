@@ -1,0 +1,87 @@
+import { Game } from '@civ-clone/core-game';
+import Player from '@civ-clone/core-player/Player';
+import Tile from '@civ-clone/core-world/Tile';
+import Unit from '@civ-clone/core-unit/Unit';
+import { Workers } from '../Units';
+import { areEnemies } from '../../diplomacy/lib/enemies';
+import { canDefend } from './battle';
+import { hidesNationality } from './territory';
+import { isBarbarianUnit } from './barbarians';
+import { unitEntry } from '../unitTable';
+
+export type CaptureGame = Pick<
+  Game,
+  'cities' | 'engine' | 'interactions' | 'rules' | 'transports' | 'units'
+>;
+
+/** What was captured on a tile from one player, and what was destroyed: the names of their kinds as they were lost. */
+export interface Haul {
+  from: Player;
+  captured: string[];
+  destroyed: string[];
+}
+
+/** Whether `unit` and `other` fight where they meet: nobody is at peace with a ship they can't tell the owner of. */
+export const fights = (
+  unit: Unit,
+  other: Unit,
+  { interactions }: Pick<CaptureGame, 'interactions'>
+): boolean =>
+  unit.player() !== other.player() &&
+  (hidesNationality(unit) ||
+    hidesNationality(other) ||
+    areEnemies(unit.player(), other.player(), { interactions }));
+
+const othersOn = (tile: Tile, unit: Unit, { units }: CaptureGame): Unit[] =>
+  units
+    .getByTile(tile)
+    .filter((other) => other.player() !== unit.player() && !other.destroyed());
+
+/** Whether nobody on `tile` stops `unit` from walking in: there are only its enemies, and none can defend itself. */
+export const isUndefended = (
+  tile: Tile,
+  unit: Unit,
+  game: CaptureGame
+): boolean =>
+  othersOn(tile, unit, game).every(
+    (other) => fights(unit, other, game) && !canDefend(other)
+  );
+
+/** Whether `unit` ever takes a city: gunships don't, nor do beasts. */
+export const takesCities = (unit: Unit): boolean => {
+  const entry = unitEntry(unit);
+
+  return entry?.noCapture !== true && entry?.animal !== true;
+};
+
+/** `by` has whoever on `tile` can't defend themselves: Settlers and Workers are put to work, and the rest are lost. */
+export const takeAll = (by: Unit, tile: Tile, game: CaptureGame): void => {
+  const player = by.player(),
+    hauls = new Map<Player, Haul>(),
+    keeps = takesCities(by) && !isBarbarianUnit(by);
+
+  othersOn(tile, by, game)
+    .filter((other) => !canDefend(other))
+    .forEach((other): void => {
+      // Gone with what carried it.
+      if (other.destroyed()) {
+        return;
+      }
+
+      const from = other.player(),
+        haul = hauls.get(from) ?? { from, captured: [], destroyed: [] },
+        put = keeps && unitEntry(other)?.capture === 'Worker';
+
+      (put ? haul.captured : haul.destroyed).push(other.sourceClass().name);
+      hauls.set(from, haul);
+      other.destroy(player);
+
+      if (put) {
+        new Workers(null, player, tile, game.rules).moves().set(0);
+      }
+    });
+
+  hauls.forEach((haul): void => {
+    game.engine.emit('units:captured', by, haul, tile);
+  });
+};

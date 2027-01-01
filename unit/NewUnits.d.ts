@@ -5,7 +5,7 @@ import NavalTransport from '@civ-clone/base-unit-type-naval-transport/NavalTrans
 import WorkerType from '@civ-clone/base-unit-type-worker/Worker';
 export declare class Airship extends Air {}
 export declare class AntiTank extends Land {}
-export declare class AttackSubmarine extends Naval {}
+export declare class AttackSubmarine extends NavalTransport {}
 export declare class Axeman extends Land {}
 export declare class BallistaElephant extends Land {}
 export declare class Bear extends Land {}
@@ -72,3 +72,4 @@ export declare class WarElephant extends Land {}
 export declare class Wolf extends Land {}
 export declare class WorkBoat extends Naval {}
 export declare class Workers extends WorkerType {}
+export declare class MissileCruiser extends NavalTransport {}

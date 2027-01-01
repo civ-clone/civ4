@@ -1,0 +1,18 @@
+import { Game } from '@civ-clone/core-game';
+import Player from '@civ-clone/core-player/Player';
+import Tile from '@civ-clone/core-world/Tile';
+import Unit from '@civ-clone/core-unit/Unit';
+/** Whether nobody can tell whose `unit` is, so that nothing it does, or that's done to it, is war. */
+export declare const hidesNationality: (unit: Unit) => boolean;
+/** Whose land `tile` is, if `unit`'s player is at peace with them: to go there, unless it's let in, is to declare war. */
+export declare const partnerOn: (
+  unit: Unit,
+  tile: Tile,
+  { interactions }: Pick<Game, 'interactions'>
+) => Player | null;
+/** Whether `tile` is the land of somebody `player` is at war with. */
+export declare const isEnemyLand: (
+  tile: Tile,
+  player: Player,
+  { interactions }: Pick<Game, 'interactions'>
+) => boolean;

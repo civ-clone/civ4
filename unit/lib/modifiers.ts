@@ -75,7 +75,13 @@ const promotedFor = (
 /** Whether any of `unit`'s promotions has `of`. */
 export const isPromoted = (
   unit: Unit,
-  of: 'alwaysHeal' | 'amphib' | 'blitz' | 'immuneToFirstStrikes' | 'river',
+  of:
+    | 'alwaysHeal'
+    | 'amphib'
+    | 'blitz'
+    | 'enemyRoute'
+    | 'immuneToFirstStrikes'
+    | 'river',
   game: Pick<Game, 'unitImprovements'>
 ): boolean => promotionEntriesOf(unit, game).some((entry) => entry[of]);
 

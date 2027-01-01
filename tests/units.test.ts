@@ -1,4 +1,5 @@
 import '../index';
+import { play } from './lib/play';
 import * as Promotions from '../promotions/Promotions';
 import * as Units from '../unit/Units';
 import {
@@ -78,82 +79,6 @@ const {
   Wolf,
   Workers,
 } = Units as unknown as { [name: string]: typeof Unit };
-
-// Grassland, with the sea down its last column.
-const play = async (seed = 1) => {
-  class Plain extends Generator {
-    constructor() {
-      super(7, 9);
-    }
-
-    generate(): Promise<Terrain[]> {
-      return Promise.resolve(
-        Array(63)
-          .fill(0)
-          .map((_, index) => (index % 9 === 8 ? new Ocean() : new Grassland()))
-      );
-    }
-  }
-
-  const game = new Game({ rng: createRng(seed) });
-
-  registerPromotions(game);
-  registerUnits(game);
-  registerWorld(game);
-
-  const world = new World(new Plain(), new Game().rules, game.landMasses);
-
-  await world.build();
-
-  const [player, rival, barbarians] = [0, 1, 2].map((index) => {
-    const player = new Player(game.rules);
-
-    if (index === 2) {
-      player.setCivilization(new Barbarian());
-    }
-
-    game.players.register(player);
-    game.playerResearch.register(
-      new PlayerResearch(player, game.advances, game.rules)
-    );
-
-    return player;
-  });
-
-  return {
-    game,
-    player,
-    rival,
-    barbarians,
-    at: (x: number, y: number): Tile => world.get(x, y),
-    place: (UnitType: typeof Unit, by: Player, x: number, y: number): Unit =>
-      new (UnitType as unknown as new (...args: unknown[]) => Unit)(
-        null,
-        by,
-        world.get(x, y),
-        game.rules,
-        game.transports
-      ),
-    promote: (unit: Unit, ...types: (typeof Promotion)[]): void =>
-      types.forEach((type) =>
-        grantPromotion(unit, type, 'choice', {
-          ruleRegistry: game.rules,
-          unitImprovementRegistry: game.unitImprovements,
-        })
-      ),
-    attack: (unit: Unit, to: Tile): void =>
-      new AttackAction(
-        unit.tile(),
-        to,
-        unit,
-        game.rules,
-        game.units,
-        game.rng
-      ).perform(),
-    xp: (unit: Unit): number =>
-      experienceOf(unit, experienceDependencies(game)),
-  };
-};
 
 describe('units', (): void => {
   it('should have a class for every unit there is, but for those whose own rules are still to come', (): void => {
@@ -613,13 +538,15 @@ describe('who defends', (): void => {
     }
   });
 
-  it('should be over at once between two that can’t fight', async (): Promise<void> => {
-    const { at, attack, place, player, rival } = await play(),
-      worker = place(Workers, player, 2, 2);
+  it('should be over at once between two that can’t fight', (): void => {
+    const nobody = {
+      strength: 0,
+      firepower: 0,
+      hitPoints: 100,
+      firstStrikes: 0,
+    };
 
-    place(Workers, rival, 3, 2);
-    attack(worker, at(3, 2));
-    expect(worker.destroyed()).to.equal(true);
+    expect(fight(nobody, nobody, () => 0.99).ended).to.equal('defender');
   });
 });
 

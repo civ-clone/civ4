@@ -1,0 +1,145 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.getRules = exports.pillageable = void 0;
+const Action_1 = require("@civ-clone/core-unit/Rules/Action");
+const Types_1 = require("../../Types");
+const Actions_1 = require("../../Actions");
+const actionRules_1 = require("@civ-clone/base-unit-action-rules/lib/actionRules");
+const base_unit_orders_1 = require("@civ-clone/base-unit-orders");
+const battle_1 = require("../../lib/battle");
+const terrainTable_1 = require("../../../world/terrainTable");
+const territory_1 = require("../../lib/territory");
+const improvementTable_1 = require("../../../improvements/improvementTable");
+const Criterion_1 = require("@civ-clone/core-rule/Criterion");
+const advanceTable_1 = require("../../../science/advanceTable");
+const TileOwner_1 = require("@civ-clone/core-territory/TileOwner");
+const aftermath_1 = require("./aftermath");
+const ordersView_1 = require("@civ-clone/base-unit-orders/ordersView");
+const routeOrders_1 = require("../../lib/routeOrders");
+const capture_1 = require("../../lib/capture");
+const unitTable_1 = require("../../unitTable");
+const workerJobs_1 = require("../../workerJobs");
+/** Whether pillaging takes `improvement`. */
+const pillageable = (improvement) => (0, improvementTable_1.knownImprovement)(improvement) !== null || (0, improvementTable_1.knownRoute)(improvement) !== null;
+exports.pillageable = pillageable;
+const getRules = (game) => {
+    const view = (0, ordersView_1.ordersView)(game), { units, asking } = view, builds = (unit, key) => {
+        var _a;
+        const entry = (0, unitTable_1.unitEntry)(unit);
+        return ((_a = entry === null || entry === void 0 ? void 0 : entry.builds) === null || _a === void 0 ? void 0 : _a[key]) === 1;
+    }, defended = (unit, to) => units.getByTile(to).some((other) => (0, battle_1.canDefend)(other));
+    const { rows, routePlanner } = (0, base_unit_orders_1.unitOrders)(game, {
+        partnerOf: (unit, tile) => (0, territory_1.partnerOn)(unit, tile, game),
+        pillageable: exports.pillageable,
+        pillageCriteria: [
+            Action_1.hasMovesLeft,
+            Action_1.isCurrentTile,
+            new Criterion_1.default((unit) => { var _a; return ((_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.pillage) === true; }),
+            // Its player's own roads are safe from it, if not what else they've made.
+            new Criterion_1.default((unit, to) => game.tileImprovements
+                .getByTile(to)
+                .some((improvement) => (0, improvementTable_1.knownImprovement)(improvement) !== null ||
+                ((0, improvementTable_1.knownRoute)(improvement) !== null &&
+                    (0, TileOwner_1.holderOf)(to) !== unit.player()))),
+        ],
+        defends: (unit) => (0, battle_1.canDefend)(unit),
+        unnoticed: (unit, to) => (0, territory_1.hidesNationality)(unit) || units.getByTile(to).every(territory_1.hidesNationality),
+        // Nobody is stopped by an enemy beside them.
+        zoneOfControl: new Criterion_1.default(() => true),
+    }, view);
+    const attackCriteria = [
+        new Criterion_1.default((unit) => (0, aftermath_1.mayAttackAgain)(unit, game)),
+        // Aircraft only strike, and ships only fight ships.
+        new Criterion_1.default((unit) => !(unit instanceof Types_1.Air)),
+        new Criterion_1.default((unit, to) => to.isLand() === unit instanceof Types_1.Land),
+        // Somebody it can still hurt, or nobody who can defend themselves. A city like that is taken instead.
+        new Criterion_1.default((unit, to) => defended(unit, to)
+            ? units
+                .getByTile(to)
+                .some((other) => (0, battle_1.canDefend)(other) && (0, battle_1.canHurt)(unit, other))
+            : game.cities.getByTile(to) === null),
+        // What only wears others down can't from a ship.
+        new Criterion_1.default((unit, to, from = unit.tile()) => {
+            var _a, _b;
+            return !(unit instanceof Types_1.Land) ||
+                from.isLand() ||
+                ((_b = (_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.combatLimit) !== null && _b !== void 0 ? _b : 100) >= 100;
+        }),
+    ], captureCriteria = [new Criterion_1.default((unit) => (0, capture_1.takesCities)(unit))];
+    const jobRows = workerJobs_1.workerJobs.map(({ job: Job, build, improvement }) => {
+        const canBuild = new Criterion_1.default((unit) => builds(unit, build.key)), effect = (unit, to, from = unit.tile()) => new Job(from, to, unit, game.rules, game.turn, game.pendingEffects);
+        if (improvement !== null) {
+            return { improvement, extra: [canBuild], effect };
+        }
+        const { featureType, prereqTech } = build.featureStructs[0];
+        return {
+            name: `clear/${featureType}`,
+            criteria: [
+                Action_1.hasMovesLeft,
+                Action_1.isCurrentTile,
+                canBuild,
+                new Criterion_1.default((unit, to) => game.terrainFeatures
+                    .getByTerrain(to.terrain())
+                    .some((growing) => { var _a; return ((_a = (0, terrainTable_1.featureEntry)(growing)) === null || _a === void 0 ? void 0 : _a.key) === featureType; })),
+                new Criterion_1.default((unit) => game.playerResearch
+                    .getByPlayer(unit.player())
+                    .completed((0, advanceTable_1.advanceOf)(prereqTech))),
+                // Not what's somebody else's, but for an enemy's.
+                new Criterion_1.default((unit, to) => (0, territory_1.partnerOn)(unit, to, game) === null),
+            ],
+            effect,
+        };
+    });
+    return (0, actionRules_1.default)('civ4-unit', 
+    // In the order they're offered: a computer player takes the first, and a menu lists them so.
+    [
+        rows.landAircraft,
+        rows.move,
+        // Onto the land of somebody we're at peace with: war, or turn back.
+        rows.sneakMove,
+        rows.abortMove,
+        (0, base_unit_orders_1.alsoIf)(rows.attack, ...attackCriteria),
+        (0, base_unit_orders_1.alsoIf)(rows.sneakAttack, ...attackCriteria),
+        (0, base_unit_orders_1.alsoIf)(rows.captureCity, ...captureCriteria),
+        (0, base_unit_orders_1.alsoIf)(rows.sneakCaptureCity, ...captureCriteria),
+        {
+            ...rows.pillage,
+            effect: (unit, to, from = unit.tile()) => new Actions_1.Pillage(from, to, unit, game.rules, game.tileImprovements, game.turn, game.pendingEffects),
+        },
+        rows.fortify,
+        rows.sleep,
+        rows.activate,
+        rows.disband,
+        rows.noOrders,
+        rows.foundCity,
+        ...jobRows,
+        rows.embark,
+        rows.disembark,
+        rows.sneakDisembark,
+        rows.abortDisembark,
+        rows.unload,
+        rows.goto,
+        ...[
+            [Actions_1.RoadTo, 'road-to'],
+            [Actions_1.RailroadTo, 'railroad-to'],
+        ].map(([RouteAction, name]) => ({
+            name,
+            criteria: [
+                Action_1.hasMovesLeft,
+                new Criterion_1.default((unit, to, from) => to !== from && !to.isNeighbourOf(from)),
+                new Criterion_1.default((unit) => (0, routeOrders_1.routeOrders)(unit, game.playerResearch).includes(RouteAction)),
+                routePlanner.route(),
+            ],
+            effect: routePlanner.routeEffect(RouteAction),
+        })),
+        rows.explore,
+        rows.automate,
+    ].map(asking), {
+        ruleRegistry: game.rules,
+        cityRegistry: game.cities,
+        unitRegistry: units,
+    });
+};
+exports.getRules = getRules;
+exports.default = exports.getRules;
+//# sourceMappingURL=action.js.map
