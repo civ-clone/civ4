@@ -43,6 +43,7 @@ export const getRules = ({
       (tile: Tile): boolean =>
         !cities.some(
           (city) =>
+            !city.destroyed() &&
             apart(tile, city.tile()).across <= defines.MIN_CITY_RANGE &&
             landMasses.getByTile(tile) === landMasses.getByTile(city.tile())
         )

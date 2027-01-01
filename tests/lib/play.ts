@@ -34,6 +34,7 @@ import { register as registerCivilizations } from '../../civilizations/registerR
 import { register as registerCulture } from '../../culture/registerRules';
 import { register as registerCultureYield } from '@civ-clone/base-yield-culture/registerRules';
 import { register as registerVillages } from '../../villages/registerRules';
+import { register as registerWarWeariness } from '../../war-weariness/registerRules';
 import { register as registerYear } from '../../game-year/registerRules';
 import { register as registerGreatPeople } from '../../great-people/registerRules';
 import { register as registerHappiness } from '../../happiness/registerRules';
@@ -76,6 +77,7 @@ export const withRules = (game: Game): Game => {
   registerTreasury(game);
   registerUnits(game);
   registerVillages(game);
+  registerWarWeariness(game);
   registerWorld(game);
 
   game.advances.register(...advanceTable.map(({ advance }) => advance));

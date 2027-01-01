@@ -4,7 +4,13 @@ import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
 export type CaptureGame = Pick<
   Game,
-  'cities' | 'engine' | 'interactions' | 'rules' | 'transports' | 'units'
+  | 'cities'
+  | 'engine'
+  | 'extension'
+  | 'interactions'
+  | 'rules'
+  | 'transports'
+  | 'units'
 >;
 /** What was captured on a tile from one player, and what was destroyed: the names of their kinds as they were lost. */
 export interface Haul {

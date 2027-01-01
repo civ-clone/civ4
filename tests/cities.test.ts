@@ -555,6 +555,17 @@ describe('where a city goes', (): void => {
     game.extension(tileOwners).claim(at(3, 3), theirs);
     expect(mayFound(player, 3, 3)).to.equal(false);
     expect(mayFound(rival, 3, 3)).to.equal(true);
+
+    // And where there's only what's left of a city, anybody may.
+    const beside = (): boolean => mayFound(rival, 5, 1);
+
+    expect(beside()).to.equal(true);
+
+    const gone = found(rival, 5, 0);
+
+    expect(beside()).to.equal(false);
+    gone.destroy();
+    expect(beside()).to.equal(true);
   });
 
   it('should be cleared, for nothing, and have a road', async (): Promise<void> => {

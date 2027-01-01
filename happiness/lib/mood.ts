@@ -14,6 +14,7 @@ import { knownImprovement } from '../../improvements/improvementTable';
 import { levelOf } from '../../difficulty/level';
 import { resourcesOf } from '../../network/lib/resources';
 import { unitEntry } from '../../unit/unitTable';
+import { warAnger } from '../../war-weariness/lib/anger';
 import { workingIn } from '../../buildings/lib/buildings';
 import { Cause, added, learnt } from '../../city/lib/causes';
 
@@ -53,6 +54,7 @@ export const angerOf = (city: City, game: Game): Cause[] => {
       : ([[defines.NO_MILITARY_PERCENT_ANGER, 'no-garrison']] as Cause[])),
     [cultureAnger(city, game), 'foreign-culture'],
     [religiousAnger(city, game), 'religious-war'],
+    [warAnger(city, game), 'war-weariness'],
     ...civicAnger(city, game),
   ];
 };

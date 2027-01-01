@@ -8,6 +8,8 @@ const territory_1 = require("./territory");
 const barbarians_1 = require("./barbarians");
 const guests_1 = require("./guests");
 const seen_1 = require("@civ-clone/base-unit-seen/lib/seen");
+const defines_1 = require("../../tables/defines");
+const tire_1 = require("../../war-weariness/lib/tire");
 const unitTable_1 = require("../unitTable");
 /** Whether `unit` and `other` fight where they meet: nobody is at peace with a ship they can't tell the owner of. */
 const fights = (unit, other, { interactions }) => unit.player() !== other.player() &&
@@ -64,6 +66,10 @@ const takeAll = (by, tile, game) => {
             .filter((unit) => { var _a; return ((_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.invisible) !== true; })
             .map((unit) => unit.sourceClass().name));
         hauls.set(from, haul);
+        if (!(0, territory_1.hidesNationality)(by) && !(0, territory_1.hidesNationality)(other)) {
+            (0, tire_1.tire)(from, player, tile, defines_1.defines.WW_UNIT_CAPTURED, game);
+            (0, tire_1.tire)(player, from, tile, defines_1.defines.WW_CAPTURED_UNIT, game);
+        }
     });
     lost.forEach((other) => {
         if (!other.destroyed()) {

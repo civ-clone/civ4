@@ -2,13 +2,9 @@ import { Chieftain, Deity } from '../difficulty/Difficulties';
 import { Cottage, Town } from '../improvements/TileImprovements';
 import { Desert, Grassland, Ocean } from '../world/Terrains';
 import { Scout, Settlers, Warrior } from '../unit/Units';
-import AIClient from '@civ-clone/core-ai-client/AIClient';
-import BasePathFinder from '@civ-clone/simple-world-path/BasePathFinder';
 import Client from '@civ-clone/core-client/Client';
 import { Contact } from '@civ-clone/base-diplomacy-interaction-contact/Contact';
 import End from '@civ-clone/core-turn-based-game/Rules/End';
-import EngineStart from '@civ-clone/core-engine/Rules/Start';
-import { Game } from '@civ-clone/core-game';
 import GoodyHut from '@civ-clone/core-goody-hut/GoodyHut';
 import { Gold } from '../city/Yields';
 import { Hill } from '../world/TerrainFeatures';
@@ -22,8 +18,6 @@ import Unit from '@civ-clone/core-unit/Unit';
 import WorkedTile from '@civ-clone/core-city/WorkedTile';
 import World from '@civ-clone/core-world/World';
 import { apart } from '../world/lib/apart';
-import { civilizationTable } from '../civilizations/civilizationTable';
-import { createRng } from '@civ-clone/core-random/Rng';
 import { expect } from 'chai';
 import {
   experienceDependencies,
@@ -34,11 +28,9 @@ import { holderOf } from '@civ-clone/core-territory/TileOwner';
 import { improvements } from '../tables/improvements';
 import { knownAdvance } from '../science/advanceTable';
 import { outcomeOf } from '../villages/Rules/GoodyHut/action';
-import { play, withRules } from './lib/play';
 import { register as registerDiplomacy } from '../diplomacy/registerRules';
-import { register as registerPlayer } from '../player/registerRules';
-import { registerEvents } from '../player/registerEvents';
-import { registerEvents as registerTurnEvents } from '@civ-clone/core-turn-based-game/registerEvents';
+import { play } from './lib/play';
+import { run } from './lib/run';
 import { startingAdvances, startingUnits } from '../player/lib/starting';
 import { startTileFor } from '../world/lib/startTiles';
 
@@ -48,106 +40,36 @@ const names = (types: { name: string }[]): string[] =>
 describe('starting a game', function (): void {
   this.timeout(60000);
 
-  /** A whole game, with `players` of them, of which one's a person, that stops once it's had `turns`. */
-  const run = async (seed: number, players: number, turns: number) => {
-    const game = new Game({ rng: createRng(seed) }),
-      order: string[][] = [],
-      failed: string[] = [],
-      { error } = console,
-      took = async (player: Player): Promise<void> => {
-        if (game.turn.value() > turns) {
-          enough();
-
-          // Whoever's turn it is once the game has had enough of them never ends it.
-          return new Promise(() => {});
-        }
-
-        (order[game.turn.value() - 1] ??= []).push(
-          player.civilization().sourceClass().name
-        );
-      };
-    let enough = (): void => {};
-
-    class Idle extends AIClient {
-      async takeTurn(): Promise<void> {
-        return took(this.player());
-      }
-    }
-
-    class Person extends Client {
-      async takeTurn(): Promise<void> {
-        return took(this.player());
-      }
-    }
-
-    game.pathFinders.register(BasePathFinder);
-    withRules(game);
-    registerDiplomacy(game);
-    registerPlayer(game);
-    registerTurnEvents(game);
-    registerEvents(game);
-
-    civilizationTable.slice(0, players + 3).forEach((known): void => {
-      game.civilizations.register(known.civilization);
-      game.leaders.register(...known.leaders.map(({ leader }) => leader));
-    });
-
-    Object.entries({ height: 40, width: 64 }).forEach(([name, value]) =>
-      game.engine.setOption(name, value)
-    );
-
-    for (let index = 0; index < players; index++) {
-      const player = new Player(game.rules);
-
-      game.players.register(player);
-      game.clients.register(
-        new (index === 0 ? Person : Idle)(player, game.rng)
-      );
-    }
-
-    console.error = (...args: unknown[]): void => {
-      failed.push(
-        ...args.map((arg) => (arg instanceof Error ? arg.stack! : String(arg)))
-      );
-    };
-
-    try {
-      await new Promise<void>((resolve, reject): void => {
-        enough = resolve;
-        setTimeout(() => reject(new Error(failed[0] ?? 'It stopped.')), 50000);
-        game.rules.process(EngineStart);
-      });
-    } finally {
-      console.error = error;
-    }
-
-    return { failed, game, order };
-  };
-
   it('should seat everybody, with what they begin with, and give them turns', async (): Promise<void> => {
     const { failed, game, order } = await run(3, 4, 5);
 
     expect(failed).to.eql([]);
     expect(order.slice(0, 5).map((each) => each.length)).to.eql([
-      4, 4, 4, 4, 4,
+      5, 5, 5, 5, 5,
     ]);
     expect(new Set(order.slice(0, 5).map((each) => each.join())).size).to.equal(
       1
     );
 
-    const starts = game.players.entries().map((player) => {
-      const units = game.units.getByPlayer(player);
+    // The barbarians come last, and begin with nobody.
+    expect(order[0][4]).to.equal('Barbarian');
 
-      expect(names(units.map(({ constructor }) => constructor))).to.include(
-        'Settlers'
-      );
-      expect(units.length).to.equal(2);
-      expect(
-        game.playerResearch.getByPlayer(player).complete().length
-      ).to.be.greaterThan(1);
+    const starts = game.players
+      .entries()
+      .slice(0, 4)
+      .map((player) => {
+        const units = game.units.getByPlayer(player);
 
-      return units[0].tile();
-    });
+        expect(names(units.map(({ constructor }) => constructor))).to.include(
+          'Settlers'
+        );
+        expect(units.length).to.equal(2);
+        expect(
+          game.playerResearch.getByPlayer(player).complete().length
+        ).to.be.greaterThan(1);
+
+        return units[0].tile();
+      });
 
     starts.forEach((tile, index): void => {
       expect(game.goodyHuts.getByTile(tile) === null).to.equal(true);

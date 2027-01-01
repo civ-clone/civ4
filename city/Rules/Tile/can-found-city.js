@@ -19,7 +19,8 @@ const getRules = ({ cities, landMasses, terrainFeatures, }) => [
     })),
     new CanFoundCity_1.default('civ4-city:tile/can-found-city/not-held-by-another', new Effect_1.default((tile, player) => [null, player].includes((0, TileOwner_1.holderOf)(tile)))),
     // Nobody's city is that near, but for one across the water.
-    new CanFoundCity_1.default('civ4-city:tile/can-found-city/distance', new Effect_1.default((tile) => !cities.some((city) => (0, apart_1.apart)(tile, city.tile()).across <= defines_1.defines.MIN_CITY_RANGE &&
+    new CanFoundCity_1.default('civ4-city:tile/can-found-city/distance', new Effect_1.default((tile) => !cities.some((city) => !city.destroyed() &&
+        (0, apart_1.apart)(tile, city.tile()).across <= defines_1.defines.MIN_CITY_RANGE &&
         landMasses.getByTile(tile) === landMasses.getByTile(city.tile())))),
 ];
 exports.getRules = getRules;

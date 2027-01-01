@@ -3,8 +3,12 @@ export interface UnitEntry {
   name: string;
   class: string;
   domain: string;
+  defaultUnitAI: string;
   animal?: boolean;
   noDefensiveBonus?: boolean;
+  unitAIs?: {
+    [name: string]: number;
+  };
   cost?: number;
   moves: number;
   combat?: number;

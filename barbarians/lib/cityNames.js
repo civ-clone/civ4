@@ -1,0 +1,46 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.cityNames = void 0;
+/** What the barbarians call their cities: peoples the empires of their day called that. */
+exports.cityNames = [
+    'Alan',
+    'Alemanni',
+    'Avar',
+    'Bulgar',
+    'Burgundian',
+    'Cimmerian',
+    'Cuman',
+    'Frank',
+    'Gepid',
+    'Goth',
+    'Harappan',
+    'Hephthalite',
+    'Hun',
+    'Hurrian',
+    'Illyrian',
+    'Jute',
+    'Kassite',
+    'Khazar',
+    'Kushan',
+    'Libyan',
+    'Lombard',
+    'Magyar',
+    'Massagetae',
+    'Numidian',
+    'Nubian',
+    'Parthian',
+    'Pecheneg',
+    'Phrygian',
+    'Pict',
+    'Sarmatian',
+    'Saxon',
+    'Scythian',
+    'Thracian',
+    'Uyghur',
+    'Vandal',
+    'Visigoth',
+    'Xiongnu',
+    'Yuezhi',
+];
+exports.default = exports.cityNames;
+//# sourceMappingURL=cityNames.js.map

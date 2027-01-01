@@ -99,6 +99,12 @@ const surveyOf = (
   return survey;
 };
 
+/** How good a place for a city `tile` is by what's around it, before anything's been done to the land: next to nothing for poor ground. */
+export const siteWorth = (
+  tile: Tile,
+  game: Pick<Game, 'terrainFeatures'>
+): number => surveyOf(tile.map() as World, game).sites.get(tile) ?? 0;
+
 /** How far apart people should start, by how much land there is for each of `players` to have a world's share of cities on. */
 export const startingRange = (world: World, players: number): number => {
   const land = world.entries().filter((tile) => tile.isLand()).length,

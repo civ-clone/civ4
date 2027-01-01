@@ -9,11 +9,19 @@ import { hidesNationality } from './territory';
 import { isBarbarianUnit } from './barbarians';
 import { isGuest } from './guests';
 import { isSeenBy } from '@civ-clone/base-unit-seen/lib/seen';
+import { defines } from '../../tables/defines';
+import { tire } from '../../war-weariness/lib/tire';
 import { unitEntry } from '../unitTable';
 
 export type CaptureGame = Pick<
   Game,
-  'cities' | 'engine' | 'interactions' | 'rules' | 'transports' | 'units'
+  | 'cities'
+  | 'engine'
+  | 'extension'
+  | 'interactions'
+  | 'rules'
+  | 'transports'
+  | 'units'
 >;
 
 /** What was captured on a tile from one player, and what was destroyed: the names of their kinds as they were lost. */
@@ -118,6 +126,11 @@ export const takeAll = (by: Unit, tile: Tile, game: CaptureGame): void => {
         .map((unit) => unit.sourceClass().name)
     );
     hauls.set(from, haul);
+
+    if (!hidesNationality(by) && !hidesNationality(other)) {
+      tire(from, player, tile, defines.WW_UNIT_CAPTURED, game);
+      tire(player, from, tile, defines.WW_CAPTURED_UNIT, game);
+    }
   });
 
   lost.forEach((other): void => {
