@@ -108,7 +108,9 @@ const layRivers = (world, terrainFeatureRegistry, randomNumberGenerator) => {
         let corner = source, first = null, wandering = true;
         while (corner !== undefined && !atWater(corner) && !rivered.has(corner)) {
             // It goes on to the lowest ground beside it, but never back the way it first set out.
-            const from = corner, lowest = stepsFrom(from)
+            const from = corner, lowest = shuffled(
+            // So that on level ground it goes no way more than another.
+            stepsFrom(from), randomNumberGenerator)
                 .filter(({ to, way }) => wandering &&
                 !been.includes(to) &&
                 (first === null || way !== opposite[first]))

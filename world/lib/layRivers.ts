@@ -191,7 +191,11 @@ export const layRivers = (
       while (corner !== undefined && !atWater(corner) && !rivered.has(corner)) {
         // It goes on to the lowest ground beside it, but never back the way it first set out.
         const from: Tile = corner,
-          lowest: Step | undefined = stepsFrom(from)
+          lowest: Step | undefined = shuffled(
+            // So that on level ground it goes no way more than another.
+            stepsFrom(from),
+            randomNumberGenerator
+          )
             .filter(
               ({ to, way }) =>
                 wandering &&

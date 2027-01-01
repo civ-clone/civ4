@@ -655,6 +655,31 @@ describe('improvements', (): void => {
     expect(made(c, hill.player)[0]).to.equal(2);
   });
 
+  it('should have farms that change hands go by who has them now', async (): Promise<void> => {
+    const played = await playOn(meadow(14, 9)),
+      { at, learn, own, player, rival } = played,
+      row = [2, 3, 4, 5].map((x) => at(x, 4)),
+      foodFor = (who: Player): number[] =>
+        row.map((tile) => made(tile, who)[0]);
+
+    learn(player, 'Agriculture', 'CivilService');
+    learn(rival, 'Agriculture');
+    runAlong(row[0], 'w', played.game.terrainFeatures);
+
+    const city = own(player, at(12, 0), ...row);
+
+    row.forEach((tile) => build(played, tile, Farm));
+    expect(foodFor(player)).to.eql([3, 3, 3, 3]);
+    expect(foodFor(rival)).to.eql([3, 3, 3, 3]);
+
+    // The water no longer goes on: what's beside the river still has it.
+    city.capture(rival);
+    expect(foodFor(rival)).to.eql([3, 2, 2, 2]);
+
+    city.transfer(player);
+    expect(foodFor(player)).to.eql([3, 3, 3, 3]);
+  });
+
   it('should have a lake that’s new water what’s beside it', async (): Promise<void> => {
     const played = await playOn(meadow()),
       { at, learn, own, player } = played,

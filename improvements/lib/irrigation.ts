@@ -89,10 +89,13 @@ export const hasIrrigation = (game: Irrigated, tile: Tile): boolean =>
   hasFreshWater(tile, game.terrainFeatures) ||
   tile.getNeighbours().some((beside) => isIrrigated(game, beside));
 
-/** The tiles whose water may be other than it was, if `tile` has become a farm, a city, a lake or somebody's, or stopped being one: each farm joined to it, and what's beside them. */
-export const watered = (game: Irrigated, tile: Tile): Tile[] => {
-  const channel = new Set<Tile>([tile]),
-    beside = new Set<Tile>([tile]);
+/**
+ * The tiles whose water may be other than it was, if `tiles` have become a farm, a city, a lake or somebody's, or stopped
+ *  being one: each farm joined to them, and what's beside those.
+ */
+export const watered = (game: Irrigated, ...tiles: Tile[]): Tile[] => {
+  const channel = new Set<Tile>(tiles),
+    beside = new Set<Tile>(tiles);
 
   for (const along of channel) {
     along.getNeighbours().forEach((next) => {

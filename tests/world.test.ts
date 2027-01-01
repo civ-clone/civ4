@@ -363,12 +363,8 @@ describe('world', (): void => {
 
       put(game, near, Hill);
 
-      const rises = [
-        near,
-        near.neighbour('e'),
-        near.neighbour('s'),
-        near.neighbour('se'),
-      ];
+      // Its other two corners are those of the land behind it too, which is far enough from the sea.
+      const rises = [near, near.neighbour('e')];
 
       expect(rises).not.to.include(
         layRivers(shore, game.terrainFeatures, game.rng)[0].source
