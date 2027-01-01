@@ -11,7 +11,16 @@ import Unit from '@civ-clone/core-unit/Unit';
 import { workerJobs } from '../../workerJobs';
 
 export const getRules = (
-  game: StepGame & Pick<Game, 'clients' | 'difficulty' | 'transports'>
+  game: StepGame &
+    Pick<
+      Game,
+      | 'cities'
+      | 'cityImprovements'
+      | 'clients'
+      | 'difficulty'
+      | 'extension'
+      | 'transports'
+    >
 ): MovementCost[] => [
   new MovementCost(
     'civ4-unit:unit/movement-cost/move',

@@ -2,6 +2,8 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.workRateOf = exports.mayClear = exports.jobWork = void 0;
 const territory_1 = require("./territory");
+const civics_1 = require("../../civics/lib/civics");
+const buildings_1 = require("../../buildings/lib/buildings");
 const advanceTable_1 = require("../../science/advanceTable");
 const canHave_1 = require("../../improvements/lib/canHave");
 const isBarbarian_1 = require("@civ-clone/base-civilization-barbarian/isBarbarian");
@@ -31,7 +33,9 @@ const workRateOf = (unit, game) => {
     var _a, _b, _c;
     const player = unit.player(), research = game.playerResearch.getByPlayer(player), percent = (rate, more) => Math.floor((rate * (100 + more)) / 100), rate = percent((_b = (_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.workRate) !== null && _b !== void 0 ? _b : 0, quickening
         .filter(({ advance }) => research.completed(advance))
-        .reduce((total, { entry }) => total + entry.workerSpeedModifier, 0));
+        .reduce((total, { entry }) => total + entry.workerSpeedModifier, 0) +
+        (0, buildings_1.workingFor)(player, game).reduce((total, { entry }) => { var _a; return total + ((_a = entry.workerSpeedModifier) !== null && _a !== void 0 ? _a : 0); }, 0) +
+        (0, civics_1.civicTotal)(player, ({ workerSpeedModifier }) => workerSpeedModifier, game));
     return (0, isHuman_1.default)(player, game.clients) || (0, isBarbarian_1.default)(player)
         ? rate
         : percent(rate, (_c = (0, level_1.levelNumbers)(game.difficulty).aiWorkRateModifier) !== null && _c !== void 0 ? _c : 0);

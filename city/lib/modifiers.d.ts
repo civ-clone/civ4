@@ -13,7 +13,12 @@ export declare const productionModifiers: (
 export declare const commerceModifiers: (
   city: City,
   kind: 'culture' | 'espionage' | 'gold' | 'research',
-  game: Pick<Game, 'cityImprovements' | 'playerResearch'>
+  game: Pick<Game, 'cityImprovements' | 'extension' | 'playerResearch'>
+) => Modifier[];
+/** What adds to all `city`'s commerce, before it's shared out. */
+export declare const tradeModifiers: (
+  city: City,
+  game: Pick<Game, 'cityImprovements' | 'extension'>
 ) => Modifier[];
 /** All of `modifiers` together, as what 100 becomes. */
 export declare const percentOf: (modifiers: Modifier[]) => number;

@@ -18,5 +18,13 @@ export declare const mayClear: (
 /** How much of a job `unit` does in a turn. */
 export declare const workRateOf: (
   unit: Unit,
-  game: Pick<Game, 'clients' | 'difficulty' | 'playerResearch'>
+  game: Pick<
+    Game,
+    | 'cities'
+    | 'cityImprovements'
+    | 'clients'
+    | 'difficulty'
+    | 'extension'
+    | 'playerResearch'
+  >
 ) => number;

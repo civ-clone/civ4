@@ -1,3 +1,6 @@
+import { civicAnger } from '../../civics/lib/anger';
+import { fromCivics } from '../../civics/lib/civics';
+import { worldSizeOf } from '../../world/lib/worldSize';
 import City from '@civ-clone/core-city/City';
 import { Culture } from '../../trade-rate/TradeRates';
 import { Game } from '@civ-clone/core-game';
@@ -12,14 +15,33 @@ import { unitEntry } from '../../unit/unitTable';
 import { workingIn } from '../../buildings/lib/buildings';
 import { Cause, added, learnt } from '../../city/lib/causes';
 
-/** What makes `city`'s people unhappy in proportion to how many they are: in thousandths of them. */
-const angerOf = (city: City, game: Game): Cause[] => {
-  const isGuarded = game.units
+/** How many there are in `city` whom its people feel the safer for. */
+const guardsOf = (city: City, game: Game): number =>
+  game.units
     .getByTile(city.tile())
-    .some(
+    .filter(
       (unit) =>
         unit.player() === city.player() && unitEntry(unit)?.militaryHappiness
-    );
+    ).length;
+
+/** Whether `city` is one of its player's largest, of as many as the world has room for: of two as large, the older is. */
+const isAmongLargest = (city: City, game: Game): boolean => {
+  const sizeOf = (each: City): number => game.cityGrowth.getByCity(each).size(),
+    size = sizeOf(city),
+    all = game.cities.getByPlayer(city.player()),
+    place = all.indexOf(city);
+
+  return (
+    all.filter(
+      (other, index) =>
+        sizeOf(other) > size || (sizeOf(other) === size && index < place)
+    ).length < worldSizeOf(game.landMasses).targetNumCities
+  );
+};
+
+/** What makes `city`'s people unhappy in proportion to how many they are: in thousandths of them. */
+export const angerOf = (city: City, game: Game): Cause[] => {
+  const isGuarded = guardsOf(city, game) > 0;
 
   return [
     // One each, and a little over, which only tells in a city of hundreds.
@@ -28,6 +50,7 @@ const angerOf = (city: City, game: Game): Cause[] => {
       ? []
       : ([[defines.NO_MILITARY_PERCENT_ANGER, 'no-garrison']] as Cause[])),
     [cultureAnger(city, game), 'foreign-culture'],
+    ...civicAnger(city, game),
   ];
 };
 
@@ -57,6 +80,28 @@ export const moodOf = (city: City, game: Game): Cause[] => {
       [levelOf(player, game.difficulty, game.clients).happyBonus, 'difficulty'],
       ...fromTraits(player, ({ happiness }) => happiness).map(
         ([source, amount]): Cause => [amount, source]
+      ),
+      ...fromCivics(
+        player,
+        ({ happyPerMilitaryUnit }) => happyPerMilitaryUnit,
+        game
+      ).map(
+        ([source, amount]): Cause => [amount * guardsOf(city, game), source]
+      ),
+      ...(isAmongLargest(city, game)
+        ? fromCivics(
+            player,
+            ({ largestCityHappiness }) => largestCityHappiness,
+            game
+          ).map(([source, amount]): Cause => [amount, source])
+        : []),
+      ...working.flatMap(({ kind }) =>
+        fromCivics(
+          player,
+          ({ buildingHappinessChanges }) =>
+            buildingHappinessChanges?.[kind.key],
+          game
+        ).map(([source, amount]): Cause => [amount, source])
       ),
       ...learnt(player, 'happiness', game),
       ...bonuses

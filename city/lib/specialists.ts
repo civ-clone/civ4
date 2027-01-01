@@ -3,6 +3,7 @@ import {
   workingFor,
   workingIn,
 } from '../../buildings/lib/buildings';
+import { civicsOf, hasCivic } from '../../civics/lib/civics';
 import City from '@civ-clone/core-city/City';
 import { Game } from '@civ-clone/core-game';
 import { KnownSpecialist } from '../specialistTable';
@@ -16,13 +17,18 @@ export const citizensAs = (
   specialists.getByCity(city).filter((each) => each.constructor === specialist)
     .length;
 
-/** How many there's work for, by its buildings: any number of Citizens. */
+/** How many there's work for, by its buildings: any number of Citizens, and of whoever a civic has room for. */
 export const roomFor = (
   city: City,
   { entry: { key } }: KnownSpecialist,
-  game: Pick<Game, 'cityImprovements' | 'playerResearch'>
+  game: Pick<Game, 'cityImprovements' | 'extension' | 'playerResearch'>
 ): number =>
-  key === 'Citizen'
+  key === 'Citizen' ||
+  hasCivic(
+    city.player(),
+    ({ specialistValids }) => specialistValids?.[key] !== undefined,
+    game
+  )
     ? Infinity
     : workingIn(city, game).reduce(
         (total, { entry }) => total + (entry.specialistCounts?.[key] ?? 0),
@@ -40,7 +46,26 @@ export const freeIn = (
     0
   );
 
-/** What each of a kind makes for `city`, with what its player's wonders add for all of them, as the tables name it. */
+/** What each of `city`'s own people makes besides, whatever kind of specialist they are: by its player's wonders and civics. */
+export const makesBesides = (
+  city: City,
+  game: BuildingsGame & Pick<Game, 'extension'>
+): Record<string, number> => {
+  const made: Record<string, number> = {};
+
+  [
+    ...workingFor(city.player(), game).map(({ entry }) => entry),
+    ...civicsOf(city.player(), game),
+  ].forEach(({ specialistExtraCommerces }) =>
+    Object.entries(specialistExtraCommerces ?? {}).forEach(([kind, amount]) => {
+      made[kind] = (made[kind] ?? 0) + amount;
+    })
+  );
+
+  return made;
+};
+
+/** What each of a kind makes for `city`, with what its player's wonders add for that kind, as the tables name it. */
 export const makes = (
   city: City,
   { entry: { commerces, key, yields } }: KnownSpecialist,
@@ -53,7 +78,6 @@ export const makes = (
       });
 
   workingFor(city.player(), game).forEach(({ entry }) => {
-    add(entry.specialistExtraCommerces);
     entry.specialistYieldChanges
       ?.filter(({ specialistType }) => specialistType === key)
       .forEach(({ yieldChanges }) => add(yieldChanges));

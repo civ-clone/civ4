@@ -26,10 +26,17 @@ const getRules = (game) => [
             .join('-')}`)));
     })),
     new Yield_1.default('civ4-city:city/yield/specialists', new Effect_1.default((city) => specialistTable_1.specialistTable.flatMap((known) => {
-        const count = (0, specialists_1.citizensAs)(city, known, game) + (0, specialists_1.freeIn)(city, known, game);
+        const own = (0, specialists_1.citizensAs)(city, known, game), count = own + (0, specialists_1.freeIn)(city, known, game), made = (0, specialists_1.makes)(city, known, game), besides = own === 0 ? {} : (0, specialists_1.makesBesides)(city, game);
         return count === 0
             ? []
-            : (0, yieldTypes_1.yieldsOf)(Object.fromEntries(Object.entries((0, specialists_1.makes)(city, known, game)).map(([kind, amount]) => [kind, amount * count])), known.specialist.name);
+            : (0, yieldTypes_1.yieldsOf)(Object.fromEntries([...new Set([made, besides].flatMap(Object.keys))].map((kind) => {
+                var _a, _b;
+                return [
+                    kind,
+                    ((_a = made[kind]) !== null && _a !== void 0 ? _a : 0) * count +
+                        ((_b = besides[kind]) !== null && _b !== void 0 ? _b : 0) * own,
+                ];
+            })), known.specialist.name);
     }))),
     // Not the culture, which goes by who built each.
     new Yield_1.default('civ4-city:city/yield/buildings', new Effect_1.default((city) => (0, buildings_1.workingIn)(city, game).flatMap(({ building, entry }) => (0, yieldTypes_1.yieldsOf)({ ...entry.yieldChanges, ...entry.commerceChanges }, building.name)))),

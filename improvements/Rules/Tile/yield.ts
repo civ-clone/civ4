@@ -1,5 +1,6 @@
 import { Amounts, natureOf } from '../../../world/Rules/Tile/yield';
 import { Food, Production, Trade } from '../../../world/Yields';
+import { civicsOf } from '../../../civics/lib/civics';
 import {
   KnownImprovement,
   knownImprovement,
@@ -50,6 +51,13 @@ export const improvementAdds = (
               .completed(advanceOf(prereqTech))
         )
         .map(({ techYields }) => techYields),
+      ...(player === null
+        ? []
+        : civicsOf(player, game).flatMap(({ improvementYieldChanges }) =>
+            (improvementYieldChanges ?? [])
+              .filter(({ improvementType }) => improvementType === entry.key)
+              .map(({ improvementYields }) => improvementYields)
+          )),
       ...(entry.bonusTypeStructs ?? [])
         .filter(({ bonusType }) => bonusType === resource)
         .map(({ yieldChanges }) => yieldChanges),

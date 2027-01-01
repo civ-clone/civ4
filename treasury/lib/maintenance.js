@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.maintenanceOf = exports.furthestApart = void 0;
 const buildings_1 = require("../../buildings/lib/buildings");
+const civics_1 = require("../../civics/lib/civics");
 const Buildings_1 = require("../../buildings/Buildings");
 const apart_1 = require("../../world/lib/apart");
 const capitalChanged_1 = require("@civ-clone/base-city-improvement-rules/lib/capitalChanged");
@@ -26,12 +27,12 @@ const times = (amount, ...percents) => percents.reduce((total, percent) => Math.
  *  cities is the furthest, if that's less.
  */
 const distanceIn = (city, size, game) => {
-    const world = city.tile().map(), furthest = (0, exports.furthestApart)(world), worldSize = (0, worldSize_1.worldSizeOf)(game.landMasses), level = (0, level_1.levelOf)(city.player(), game.difficulty, game.clients), costs = game.cities.getByPlayer(city.player()).map((other) => ({
+    const world = city.tile().map(), furthest = (0, exports.furthestApart)(world), worldSize = (0, worldSize_1.worldSizeOf)(game.landMasses), level = (0, level_1.levelOf)(city.player(), game.difficulty, game.clients), byCivics = (0, civics_1.civicTotal)(city.player(), ({ distanceMaintenanceModifier }) => distanceMaintenanceModifier, game), costs = game.cities.getByPlayer(city.player()).map((other) => ({
         cost: Math.floor(times(Math.floor((100 *
             defines_1.defines.MAX_DISTANCE_CITY_MAINTENANCE *
             (0, apart_1.apart)(city.tile(), other.tile()).distance *
             (size + 7)) /
-            10), worldSize.distanceMaintenancePercent, level.distanceMaintenancePercent) / furthest),
+            10), Math.max(0, 100 + byCivics), worldSize.distanceMaintenancePercent, level.distanceMaintenancePercent) / furthest),
         governs: (0, buildings_1.buildingsIn)(other, game).some(({ entry }) => entry.governmentCenter),
     }));
     return Math.min(Math.max(0, ...costs.map(({ cost }) => cost)), ...costs.filter(({ governs }) => governs).map(({ cost }) => cost));

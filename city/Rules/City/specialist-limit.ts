@@ -9,7 +9,7 @@ import { specialistTable } from '../../specialistTable';
 
 /** A city has as many of each kind of specialist as its buildings have work for, and any number of Citizens. */
 export const getRules = (
-  game: Pick<Game, 'cityImprovements' | 'playerResearch'>
+  game: Pick<Game, 'cityImprovements' | 'extension' | 'playerResearch'>
 ): SpecialistLimit[] =>
   specialistTable
     .filter(({ entry }) => entry.key !== 'Citizen')

@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.getRules = exports.improvementAdds = void 0;
 const yield_1 = require("../../../world/Rules/Tile/yield");
 const Yields_1 = require("../../../world/Yields");
+const civics_1 = require("../../../civics/lib/civics");
 const improvementTable_1 = require("../../improvementTable");
 const Effect_1 = require("@civ-clone/core-rule/Effect");
 const Yield_1 = require("@civ-clone/core-world/Rules/Yield");
@@ -33,6 +34,11 @@ const improvementAdds = (game, tile, { entry }, player) => {
                 .getByPlayer(player)
                 .completed((0, advanceTable_1.advanceOf)(prereqTech)))
             .map(({ techYields }) => techYields),
+        ...(player === null
+            ? []
+            : (0, civics_1.civicsOf)(player, game).flatMap(({ improvementYieldChanges }) => (improvementYieldChanges !== null && improvementYieldChanges !== void 0 ? improvementYieldChanges : [])
+                .filter(({ improvementType }) => improvementType === entry.key)
+                .map(({ improvementYields }) => improvementYields))),
         ...((_d = entry.bonusTypeStructs) !== null && _d !== void 0 ? _d : [])
             .filter(({ bonusType }) => bonusType === resource)
             .map(({ yieldChanges }) => yieldChanges),

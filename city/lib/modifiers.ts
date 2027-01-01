@@ -1,16 +1,23 @@
 import { byTrait, fromTraits } from '../../civilizations/lib/traits';
 import { hasPower } from './power';
 import { resourcesOf } from '../../network/lib/resources';
+import { fromCivics } from '../../civics/lib/civics';
 import Buildable from '@civ-clone/core-city-build/Buildable';
 import City from '@civ-clone/core-city/City';
 import { Game } from '@civ-clone/core-game';
 import Unit from '@civ-clone/core-unit/Unit';
 import { unitEntry } from '../../unit/unitTable';
 import { knownBuilding } from '../../buildings/buildingTable';
-import { workingIn } from '../../buildings/lib/buildings';
+import { buildingsIn, workingIn } from '../../buildings/lib/buildings';
 
 /** What adds to what a city makes of something, and by how many percent. */
 export type Modifier = [source: string, percent: number];
+
+const isCapital = (
+  city: City,
+  { cityImprovements }: Pick<Game, 'cityImprovements'>
+): boolean =>
+  buildingsIn(city, { cityImprovements }).some(({ entry }) => entry.capital);
 
 /** What adds to `city`'s production, of `item` if it's building one. */
 export const productionModifiers = (
@@ -40,6 +47,15 @@ export const productionModifiers = (
           (trait) => trait.maxPlayerBuildingProductionModifier
         )
       : []),
+    // How they're governed, in the capital above all.
+    ...fromCivics(
+      city.player(),
+      ({ capitalYieldModifiers, militaryProductionModifier, yieldModifiers }) =>
+        (yieldModifiers?.production ?? 0) +
+        (isCapital(city, game) ? capitalYieldModifiers?.production ?? 0 : 0) +
+        (unit?.militaryProduction ? militaryProductionModifier ?? 0 : 0),
+      game
+    ),
     // What it's made of comes ready to hand.
     ...Object.entries(building?.entry.bonusProductionModifiers ?? {}).filter(
       ([key]) => resources.has(key)
@@ -70,16 +86,37 @@ export const productionModifiers = (
 export const commerceModifiers = (
   city: City,
   kind: 'culture' | 'espionage' | 'gold' | 'research',
-  game: Pick<Game, 'cityImprovements' | 'playerResearch'>
-): Modifier[] =>
-  workingIn(city, game)
+  game: Pick<Game, 'cityImprovements' | 'extension' | 'playerResearch'>
+): Modifier[] => [
+  ...workingIn(city, game)
     .map(
       ({ building, entry }): Modifier => [
         building.name,
         entry.commerceModifiers?.[kind] ?? 0,
       ]
     )
-    .filter(([, percent]) => percent !== 0);
+    .filter(([, percent]) => percent !== 0),
+  ...(kind === 'gold'
+    ? []
+    : fromCivics(
+        city.player(),
+        ({ commerceModifiers }) => commerceModifiers?.[kind],
+        game
+      )),
+];
+
+/** What adds to all `city`'s commerce, before it's shared out. */
+export const tradeModifiers = (
+  city: City,
+  game: Pick<Game, 'cityImprovements' | 'extension'>
+): Modifier[] =>
+  isCapital(city, game)
+    ? fromCivics(
+        city.player(),
+        ({ capitalYieldModifiers }) => capitalYieldModifiers?.commerce,
+        game
+      )
+    : [];
 
 /** All of `modifiers` together, as what 100 becomes. */
 export const percentOf = (modifiers: Modifier[]): number =>

@@ -8,13 +8,13 @@ export declare const citizensAs: (
   { specialist }: KnownSpecialist,
   { specialists }: Pick<Game, 'specialists'>
 ) => number;
-/** How many there's work for, by its buildings: any number of Citizens. */
+/** How many there's work for, by its buildings: any number of Citizens, and of whoever a civic has room for. */
 export declare const roomFor: (
   city: City,
   {
     entry: { key },
   }: KnownSpecialist,
-  game: Pick<Game, 'cityImprovements' | 'playerResearch'>
+  game: Pick<Game, 'cityImprovements' | 'extension' | 'playerResearch'>
 ) => number;
 /** How many its buildings give it, who are nobody of its own. */
 export declare const freeIn: (
@@ -24,7 +24,12 @@ export declare const freeIn: (
   }: KnownSpecialist,
   game: Pick<Game, 'cityImprovements' | 'playerResearch'>
 ) => number;
-/** What each of a kind makes for `city`, with what its player's wonders add for all of them, as the tables name it. */
+/** What each of `city`'s own people makes besides, whatever kind of specialist they are: by its player's wonders and civics. */
+export declare const makesBesides: (
+  city: City,
+  game: BuildingsGame & Pick<Game, 'extension'>
+) => Record<string, number>;
+/** What each of a kind makes for `city`, with what its player's wonders add for that kind, as the tables name it. */
 export declare const makes: (
   city: City,
   {

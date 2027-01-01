@@ -1,3 +1,4 @@
+import { civicTotal, civicsOf, hasCivic } from '../../civics/lib/civics';
 import City from '@civ-clone/core-city/City';
 import { Game } from '@civ-clone/core-game';
 import { Peace } from '@civ-clone/library-diplomacy/Declarations';
@@ -45,6 +46,7 @@ export const routesIn = (city: City, game: Game): number => {
         (total, { entry }) => total + entry.tradeRoutes!,
         defines.INITIAL_TRADE_ROUTES
       ) +
+      civicTotal(player, ({ tradeRoutes }) => tradeRoutes, game) +
       workingIn(city, game).reduce(
         (total, { entry }) => total + (entry.tradeRoutes ?? 0),
         0
@@ -115,7 +117,12 @@ const workOut = (player: Player, game: Game): Map<City, TradeLink[]> => {
     partners = new Map(
       game.players
         .filter(
-          (other) => other !== player && haveOpenBorders(player, other, game)
+          (other) =>
+            other !== player &&
+            haveOpenBorders(player, other, game) &&
+            ![player, other].some((each) =>
+              hasCivic(each, ({ noForeignTrade }) => noForeignTrade, game)
+            )
         )
         .map((other) => [other, peaceModifier(player, other, game)])
     ),
@@ -204,6 +211,7 @@ const stateOf = (player: Player, game: Game): unknown[] => [
   networkOf(game).groups(player),
   game.playerResearch.getByPlayer(player).complete().length,
   game.interactions.length,
+  ...game.players.entries().flatMap((each) => civicsOf(each, game)),
   ...game.players
     .entries()
     .map((other) => other !== player && haveOpenBorders(player, other, game)),

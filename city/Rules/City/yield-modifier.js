@@ -19,6 +19,10 @@ const getRules = (game) => [
             .filter(([, amount]) => amount !== 0)
             .map(([source, amount]) => new Yields_1.Production(amount, source));
     })),
+    // All of its commerce, before it is.
+    new YieldModifier_1.default('civ4-city:city/yield-modifier/trade', new Priorities_1.High(), new Effect_1.default((city, yields) => (0, modifiers_1.sharesOf)((0, reduceYields_1.reduceYield)(yields, Yields_1.Trade), (0, modifiers_1.tradeModifiers)(city, game))
+        .filter(([, amount]) => amount !== 0)
+        .map(([source, amount]) => new Yields_1.Trade(amount, source)))),
     // After the commerce is shared out, and to a hundredth, as that is.
     new YieldModifier_1.default('civ4-city:city/yield-modifier/commerce', new Priorities_1.Low(), new Effect_1.default((city, yields) => commerceKinds.flatMap((kind) => (0, modifiers_1.sharesOf)(Math.round((0, reduceYields_1.reduceYield)(yields, yieldTypes_1.yieldTypes[kind]) * 100), (0, modifiers_1.commerceModifiers)(city, kind, game))
         .filter(([, hundredths]) => hundredths !== 0)

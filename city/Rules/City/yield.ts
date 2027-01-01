@@ -1,4 +1,4 @@
-import { citizensAs, freeIn, makes } from '../../lib/specialists';
+import { citizensAs, freeIn, makes, makesBesides } from '../../lib/specialists';
 import City from '@civ-clone/core-city/City';
 import Effect from '@civ-clone/core-rule/Effect';
 import { Game } from '@civ-clone/core-game';
@@ -53,14 +53,21 @@ export const getRules = (
     'civ4-city:city/yield/specialists',
     new Effect((city: City): Yield[] =>
       specialistTable.flatMap((known) => {
-        const count = citizensAs(city, known, game) + freeIn(city, known, game);
+        const own = citizensAs(city, known, game),
+          count = own + freeIn(city, known, game),
+          made = makes(city, known, game),
+          besides = own === 0 ? {} : makesBesides(city, game);
 
         return count === 0
           ? []
           : yieldsOf(
               Object.fromEntries(
-                Object.entries(makes(city, known, game)).map(
-                  ([kind, amount]) => [kind, amount * count]
+                [...new Set([made, besides].flatMap(Object.keys))].map(
+                  (kind) => [
+                    kind,
+                    (made[kind] ?? 0) * count +
+                      ((besides as typeof made)[kind] ?? 0) * own,
+                  ]
                 )
               ),
               known.specialist.name
