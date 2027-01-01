@@ -76,6 +76,8 @@ export const researchCost = (
     counted = civilizations(context.players.entries(), context.rules),
     knownBy = counted.filter(
       (other) =>
+        // One learnt again and again is never known, only had so many of.
+        !(advance as typeof Advance & { repeatable?: boolean }).repeatable &&
         other !== player &&
         context.playerResearch.getByPlayer(other).completed(advance) &&
         context.interactions

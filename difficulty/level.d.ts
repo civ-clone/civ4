@@ -10,7 +10,7 @@ export declare const levelNumbers: (
   gameDifficultyRegistry: GameDifficultyRegistry
 ) => DifficultyEntry;
 /**
- * The level `player` itself plays at: the game's for a person, and the same one always for a computer player. What the
+ * The level `player` itself plays at: the game's for a person, and the same one always for a computer player, or for the barbarians. What the
  *  game's level gives the computer players comes on top, in its own row's `ai…` numbers.
  */
 export declare const levelOf: (

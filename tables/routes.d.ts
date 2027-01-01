@@ -1,6 +1,7 @@
 export interface RouteEntry {
   key: string;
   name: string;
+  rank: number;
   movement: number;
   flatMovement: number;
   techMovementChanges?: {

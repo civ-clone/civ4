@@ -196,6 +196,8 @@ describe('science', (): void => {
 
     research.addAdvance(classes.FutureTechnology);
 
+    others[0][1].addAdvance(classes.FutureTechnology);
+
     expect(price(classes.FutureTechnology, research)).to.equal(future);
   });
 

@@ -4,6 +4,7 @@ import GameDifficultyRegistry from '@civ-clone/core-difficulty/GameDifficultyReg
 import { Noble } from './Difficulties';
 import Player from '@civ-clone/core-player/Player';
 import { defines } from '../tables/defines';
+import isBarbarian from '@civ-clone/base-civilization-barbarian/isBarbarian';
 import isHuman from '@civ-clone/base-difficulty/lib/isHuman';
 
 /**
@@ -20,10 +21,13 @@ export const levelNumbers = (
     )
   ];
 
-const computers = difficulties.find(({ key }) => key === defines.AI_HANDICAP)!;
+const rowOf = (level: string): DifficultyEntry =>
+    difficulties.find(({ key }) => key === level)!,
+  computers = rowOf(defines.AI_HANDICAP),
+  barbarians = rowOf(defines.BARBARIAN_HANDICAP);
 
 /**
- * The level `player` itself plays at: the game's for a person, and the same one always for a computer player. What the
+ * The level `player` itself plays at: the game's for a person, and the same one always for a computer player, or for the barbarians. What the
  *  game's level gives the computer players comes on top, in its own row's `ai…` numbers.
  */
 export const levelOf = (
@@ -33,6 +37,8 @@ export const levelOf = (
 ): DifficultyEntry =>
   isHuman(player, clientRegistry)
     ? levelNumbers(gameDifficultyRegistry)
+    : isBarbarian(player)
+    ? barbarians
     : computers;
 
 export default levelNumbers;

@@ -191,6 +191,8 @@ describe('the tables', (): void => {
     const barbarians = of(civilizations, 'BarbarianState');
 
     expect(barbarians.noUnits).to.include('Settler');
+    expect(barbarians.noUnits!.length).to.equal(68);
     expect(barbarians.noBuildings).to.include('Palace');
+    expect(barbarians.noBuildings!.length).to.equal(85);
   });
 });

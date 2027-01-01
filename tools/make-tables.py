@@ -77,6 +77,7 @@ for n,t in rows.items():
     for x in t:
         r={'key':x['_key'],'name':x['_name']}
         for k,v in x.items():
+            if n=='routes' and k=='iValue': r['rank']=v; continue
             if k in DROP or k in('Type','_name','_key') or v==-1 and k in('iMinAreaSize','iMaxGlobalInstances','iMaxTeamInstances','iMaxPlayerInstances','iNukeRange','iPlayer'): continue
             if k=='iMaxLatitude' and v==90 or k=='iNukeRange' and v==-1: continue
             c={'Combat':'combatType','bPrereqBonuses':'needsBonusNearby','Invisible':'invisibleAs','SeeInvisible':'seesInvisibleAs','iPower':'powerRating'}.get(k) or camel(k)
@@ -102,6 +103,6 @@ for x in d.iter('Define'):
     elif f is not None: defs[x.findtext('DefineName')]=float(f)
     # And what it names of the tables' own: the level computer players play at, say.
     elif (x.findtext('DefineTextVal') or '') in key: defs[x.findtext('DefineName')]=key[x.findtext('DefineTextVal')]
-defs={k:v for k,v in defs.items() if not re.search('CAMERA|RENDER|TEXTURE|FIELD_OF_VIEW|SOUND|SHADOW|GLOW|(?<!CON)VERSION|MINIMAP|_SCALE|FONT|FLAG_|ZOOM|PLOT_SIZE|CLOUD|WAVE|SYMBOL|CONTOUR',k)}
+defs={k:v for k,v in defs.items() if not re.search('CAMERA|RENDER|TEXTURE|FIELD_OF_VIEW|SOUND|SHADOW|GLOW|(?<!CON)VERSION|MINIMAP|_SCALE|FONT|FLAG_|ZOOM|PLOT_SIZE|CLOUD|WAVE|SYMBOL|CONTOUR|IDLE_HEIGHT|HEALTH_BAR|_COLOR|^ADVANCED_START',k)}
 open(os.path.join(out,'defines.ts'),'w').write('// Made by tools/make-tables.py from Beyond the Sword 3.19: change that, not this.\n\nexport const defines = %s;\n\nexport default defines;\n'%json.dumps(defs,indent=2))
 print('tables',len(rows),'entries',sum(map(len,rows.values())),'defines',len(defs),'other enums',sorted(unknown))

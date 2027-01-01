@@ -3,6 +3,7 @@
 export interface RouteEntry {
   key: string;
   name: string;
+  rank: number;
   movement: number;
   flatMovement: number;
   techMovementChanges?: { [name: string]: number };
@@ -13,6 +14,7 @@ export const routes: RouteEntry[] = [
   {
     key: 'Road',
     name: 'Road',
+    rank: 1,
     movement: 30,
     flatMovement: 30,
     techMovementChanges: {
@@ -22,6 +24,7 @@ export const routes: RouteEntry[] = [
   {
     key: 'Railroad',
     name: 'Railroad',
+    rank: 2,
     movement: 20,
     flatMovement: 6,
     prereqOrBonuses: [['Coal'], ['Oil']],

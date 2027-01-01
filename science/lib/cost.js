@@ -28,7 +28,10 @@ const researchCost = (advance, playerResearch, context) => {
     var _a, _b;
     const player = playerResearch.player(), known = (0, advanceTable_1.knownAdvance)(advance), 
     // Not whoever an add-on keeps out of the contest, as its city states are.
-    counted = (0, civilizations_1.default)(context.players.entries(), context.rules), knownBy = counted.filter((other) => other !== player &&
+    counted = (0, civilizations_1.default)(context.players.entries(), context.rules), knownBy = counted.filter((other) => 
+    // One learnt again and again is never known, only had so many of.
+    !advance.repeatable &&
+        other !== player &&
         context.playerResearch.getByPlayer(other).completed(advance) &&
         context.interactions
             .getByPlayers(player, other)
