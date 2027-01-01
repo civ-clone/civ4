@@ -491,7 +491,7 @@ describe('improvements', (): void => {
     const played = await playOn(['mggg', ...meadow(4, 5)]),
       { at, learn, own, player, rival } = played;
 
-    learn(player, 'TheWheel', 'Mathematics', 'Railroad');
+    learn(player, 'TheWheel', 'Mathematics');
     own(rival, at(1, 1), at(2, 2));
 
     expect(can(played, at(2, 2), player, Road)).to.equal(true);
@@ -502,7 +502,6 @@ describe('improvements', (): void => {
     build(played, at(2, 2), Road);
     build(played, at(2, 2), Cottage);
     expect(can(played, at(2, 2), player, Road)).to.equal(false);
-    expect(can(played, at(2, 2), player, Railroad)).to.equal(true);
 
     build(played, at(2, 2), Railroad);
     expect(on(played, at(2, 2))).to.eql(['Cottage', 'Railroad']);

@@ -17,9 +17,7 @@ import { yieldTypes } from '../../lib/yieldTypes';
 const commerceKinds = ['gold', 'research', 'culture', 'espionage'] as const;
 
 /** What a city's buildings add to what it makes: to its production, and to each thing its commerce has been shared out to. */
-export const getRules = (
-  game: Pick<Game, 'cityBuilds' | 'cityImprovements' | 'playerResearch'>
-): YieldModifier[] => [
+export const getRules = (game: Game): YieldModifier[] => [
   new YieldModifier(
     'civ4-city:city/yield-modifier/production',
     new Effect((city: City, yields: Yield[], base: Yield[]): Yield[] =>

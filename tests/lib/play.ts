@@ -28,6 +28,8 @@ import { reduceYield } from '@civ-clone/core-yield/lib/reduceYields';
 import { grantPromotion } from '@civ-clone/core-unit-promotion/promotions';
 import { register as registerBuildings } from '../../buildings/registerRules';
 import { register as registerCity } from '../../city/registerRules';
+import { register as registerHappiness } from '../../happiness/registerRules';
+import { register as registerHealth } from '../../health/registerRules';
 import { register as registerImprovements } from '../../improvements/registerRules';
 import { register as registerPromotions } from '../../promotions/registerRules';
 import { register as registerTradeRates } from '../../trade-rate/registerRules';
@@ -45,6 +47,8 @@ const rows = 7,
 export const withRules = (game: Game): Game => {
   registerBuildings(game);
   registerCity(game);
+  registerHappiness(game);
+  registerHealth(game);
   registerImprovements(game);
   registerPromotions(game);
   registerTradeRates(game);

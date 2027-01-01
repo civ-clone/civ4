@@ -1,3 +1,4 @@
+import { isInReach } from '../../../network/lib/resources';
 import { canHave, growingOn } from '../../lib/canHave';
 import { grownUp, knownImprovement, knownRoute } from '../../improvementTable';
 import Advance from '@civ-clone/core-science/Advance';
@@ -67,6 +68,13 @@ export const deriveAvailableRules =
                     (other) =>
                       (knownRoute(other)?.entry.rank ?? -1) < route!.entry.rank
                   )
+              ),
+              // And a railroad needs Coal or Oil beside it.
+              new Criterion(
+                (...[tile, , player]: Arguments): boolean =>
+                  route!.entry.prereqOrBonuses?.some((keys) =>
+                    keys.every((key) => isInReach(key, tile, player, game))
+                  ) ?? true
               ),
             ]
           : [

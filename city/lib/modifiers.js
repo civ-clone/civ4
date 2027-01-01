@@ -1,30 +1,36 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.sharesOf = exports.percentOf = exports.commerceModifiers = exports.productionModifiers = exports.hasPower = void 0;
+exports.sharesOf = exports.percentOf = exports.commerceModifiers = exports.productionModifiers = void 0;
+const power_1 = require("./power");
+const resources_1 = require("../../network/lib/resources");
 const unitTable_1 = require("../../unit/unitTable");
+const buildingTable_1 = require("../../buildings/buildingTable");
 const buildings_1 = require("../../buildings/lib/buildings");
-/** Whether `city` has electricity. */
-const hasPower = (city, game) => (0, buildings_1.workingIn)(city, game).some(({ entry }) => entry.power);
-exports.hasPower = hasPower;
 /** What adds to `city`'s production, of `item` if it's building one. */
 const productionModifiers = (city, item, game) => {
-    const unit = item === null ? null : (0, unitTable_1.unitEntry)(item), power = (0, exports.hasPower)(city, game);
-    return (0, buildings_1.workingIn)(city, game)
-        .map(({ building, entry }) => {
-        var _a, _b, _c, _d, _e, _f, _g;
-        return [
-            building.name,
-            ((_b = (_a = entry.yieldModifiers) === null || _a === void 0 ? void 0 : _a.production) !== null && _b !== void 0 ? _b : 0) +
-                (power ? (_d = (_c = entry.powerYieldModifiers) === null || _c === void 0 ? void 0 : _c.production) !== null && _d !== void 0 ? _d : 0 : 0) +
-                (unit === null
-                    ? 0
-                    : (_f = (_e = entry.domainProductionModifiers) === null || _e === void 0 ? void 0 : _e[unit.domain]) !== null && _f !== void 0 ? _f : 0) +
-                ((unit === null || unit === void 0 ? void 0 : unit.militaryProduction)
-                    ? (_g = entry.militaryProductionModifier) !== null && _g !== void 0 ? _g : 0
-                    : 0),
-        ];
-    })
-        .filter(([, percent]) => percent !== 0);
+    var _a;
+    const resources = (0, resources_1.resourcesOf)(city, game), building = item === null ? null : (0, buildingTable_1.knownBuilding)(item), unit = item === null ? null : (0, unitTable_1.unitEntry)(item), power = (0, power_1.hasPower)(city, game);
+    return [
+        // What it's made of comes ready to hand.
+        ...Object.entries((_a = building === null || building === void 0 ? void 0 : building.entry.bonusProductionModifiers) !== null && _a !== void 0 ? _a : {}).filter(([key]) => resources.has(key)),
+        ...(0, buildings_1.workingIn)(city, game).map(({ building, entry }) => {
+            var _a, _b, _c, _d, _e, _f, _g, _h;
+            return [
+                building.name,
+                ((_b = (_a = entry.yieldModifiers) === null || _a === void 0 ? void 0 : _a.production) !== null && _b !== void 0 ? _b : 0) +
+                    ((_c = entry.bonusYieldModifiers) !== null && _c !== void 0 ? _c : [])
+                        .filter(({ bonusType }) => resources.has(bonusType))
+                        .reduce((total, { yieldModifiers }) => total + yieldModifiers.production, 0) +
+                    (power ? (_e = (_d = entry.powerYieldModifiers) === null || _d === void 0 ? void 0 : _d.production) !== null && _e !== void 0 ? _e : 0 : 0) +
+                    (unit === null
+                        ? 0
+                        : (_g = (_f = entry.domainProductionModifiers) === null || _f === void 0 ? void 0 : _f[unit.domain]) !== null && _g !== void 0 ? _g : 0) +
+                    ((unit === null || unit === void 0 ? void 0 : unit.militaryProduction)
+                        ? (_h = entry.militaryProductionModifier) !== null && _h !== void 0 ? _h : 0
+                        : 0),
+            ];
+        }),
+    ].filter(([, percent]) => percent !== 0);
 };
 exports.productionModifiers = productionModifiers;
 /** The same of what its commerce goes to, as the tables name it. */

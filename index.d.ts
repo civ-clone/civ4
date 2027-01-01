@@ -1,6 +1,8 @@
 import './buildings';
 import './city';
 import './difficulty';
+import './happiness';
+import './health';
 import './improvements';
 import './promotions';
 import './resources';
