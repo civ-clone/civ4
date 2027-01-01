@@ -5,6 +5,7 @@ const Priorities_1 = require("@civ-clone/core-rule/Priorities");
 const CultureInCity_1 = require("../../CultureInCity");
 const cityCulture_1 = require("../../lib/cityCulture");
 const borders_1 = require("../../lib/borders");
+const putToWork_1 = require("../../lib/putToWork");
 const sendHome_1 = require("../../lib/sendHome");
 const Captured_1 = require("@civ-clone/core-city/Rules/Captured");
 const Created_1 = require("@civ-clone/core-city/Rules/Created");
@@ -31,21 +32,26 @@ const getRules = (game) => {
         const temper = game.extension(CityTemper_1.cityTempers).forCity(city);
         temper.setCulturedBy(player);
         temper.note(game.cityGrowth.getByCity(city).size());
+    }, 
+    // However somebody came by a city, a little of their culture is felt there from the first.
+    begin = (city, player) => {
+        const tiles = game.extension(CultureOnTile_1.cultureOnTiles);
+        tiles.atLeast(city.tile(), player, defines_1.defines.FREE_CITY_CULTURE);
+        city
+            .tile()
+            .getNeighbours()
+            .forEach((tile) => tiles.atLeast(tile, player, defines_1.defines.FREE_CITY_ADJACENT_CULTURE));
     }, settle = (city) => {
         (0, borders_1.drawBorders)(game);
         (0, territory_1.tellOfTiles)(game, city);
+        (0, putToWork_1.putToWork)(city, game);
         (0, sendHome_1.sendHome)(game);
     };
     return [
         // First, before its citizen is given a tile to work, which has to be one of its own.
         new Created_1.default('civ4-culture:city/created/borders', new Priorities_1.High(), new Effect_1.default((city) => {
-            const tiles = game.extension(CultureOnTile_1.cultureOnTiles);
             game.extension(CityTemper_1.cityTempers).forCity(city);
-            tiles.atLeast(city.tile(), city.player(), defines_1.defines.FREE_CITY_CULTURE);
-            city
-                .tile()
-                .getNeighbours()
-                .forEach((tile) => tiles.atLeast(tile, city.player(), defines_1.defines.FREE_CITY_ADJACENT_CULTURE));
+            begin(city, city.player());
             (0, borders_1.drawBorders)(game, city);
         })),
         new Destroyed_1.default('civ4-culture:city/destroyed/borders', new Effect_1.default((city) => {
@@ -59,6 +65,7 @@ const getRules = (game) => {
         // Before all else that goes by whose it has been.
         new Captured_1.default('civ4-culture:city/captured/hand-over', new Priority_1.default(500), new Effect_1.default((city, player, loser) => {
             handOver(city, player, loser);
+            begin(city, player);
             game.extension(CityTemper_1.cityTempers).forCity(city).setUnrest(0);
         })),
         // Once it's the size it's left at. Nobody who came over by themselves is sorry for it, nor those it's most theirs to.
@@ -85,11 +92,13 @@ const getRules = (game) => {
             handOver(city, player, loser);
             // What was felt of them close by is given up with it.
             [city.tile(), ...city.tile().getNeighbours()].forEach((tile) => game.extension(CultureOnTile_1.cultureOnTiles).set(tile, loser, 0));
-            game
-                .extension(CultureOnTile_1.cultureOnTiles)
-                .atLeast(city.tile(), player, defines_1.defines.FREE_CITY_CULTURE);
+            begin(city, player);
+            // Nor is anybody sorry to be back with those they're most like.
+            if ((0, cityCulture_1.mostCulturedIn)(city, game) === player) {
+                game.extension(CityTemper_1.cityTempers).forCity(city).setUnrest(0);
+            }
             settle(city);
-            (0, sendHome_1.sendOff)(game.units
+            (0, sendHome_1.turnOut)(game.units
                 .getByTile(city.tile())
                 .filter((unit) => unit.player() === loser), game);
         })),

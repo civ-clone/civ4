@@ -122,7 +122,9 @@ exports.drawBorders = drawBorders;
  *  people would rather belong to.
  */
 const admiredIn = (city, game) => {
-    const reach = reachOfAll(standing(game), game).get(city.tile());
+    const near = standing(game).filter((other) => Math.max(1, (0, apart_1.apart)(other.tile(), city.tile()).distance) <=
+        (0, cityCulture_1.levelOf)(other, game));
+    const reach = reachOfAll(near, game).get(city.tile());
     return reach === undefined ? null : winnerOf(city.tile(), reach, game);
 };
 exports.admiredIn = admiredIn;

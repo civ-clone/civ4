@@ -3,6 +3,7 @@ import { Culture, Food, Gold } from '../city/Yields';
 import { Game, defaultGame } from '@civ-clone/core-game';
 import { Grassland, Ocean } from '../world/Terrains';
 import { Peace, War } from '@civ-clone/library-diplomacy/Declarations';
+import { Road } from '../improvements/TileImprovements';
 import { Tank, Warrior, Workers } from '../unit/Units';
 import { cultureLevels } from '../tables/cultureLevels';
 import {
@@ -39,6 +40,7 @@ import { hydrate } from '@civ-clone/core-save-game/hydrate';
 import { registerClasses } from '@civ-clone/core-save-game/registerClasses';
 import { save } from '@civ-clone/core-save-game/save';
 import { Versailles } from '../buildings/Wonders';
+import { settle } from '../happiness/lib/settle';
 import { yearOf } from '../game-year/Rules/Turn/year';
 
 const play = async (
@@ -354,8 +356,107 @@ describe('a city taken', (): void => {
     build(city, CityWalls, Library);
     city.transfer(player);
     // It was their capital, and is its new player's only city.
-    expect(has(city)).to.eql(['CityWalls', 'Palace']);
+    expect(has(city)).to.eql(['CityWalls', 'Library', 'Palace']);
     expect(has(other)).to.eql(['Palace']);
+    // What's for culture doesn't outlast being taken.
+    build(other, Library);
+    other.capture(player);
+    expect(has(other)).not.to.include('Library');
+  });
+
+  it('should have land to live off, however it came by its new player', async (): Promise<void> => {
+    for (const way of ['capture', 'transfer'] as const) {
+      const { found, place, game, grow, holds, player, rival } = await play(),
+        city = found(rival, 2, 3);
+
+      found(rival, 6, 3);
+      grow(city, 4);
+      city[way](player);
+      place(Warrior, player, 2, 3);
+      settle(city, game);
+
+      if (way === 'capture') {
+        expect(unrestIn(city, game)).to.be.greaterThan(0);
+        game.extension(cityTempers).forCity(city).setUnrest(1);
+        game.rules.process(TurnStart, player);
+      }
+
+      expect(unrestIn(city, game)).to.equal(0);
+      expect(holds(player).length).to.equal(9);
+      expect(city.tilesWorked().entries().length).to.equal(
+        game.cityGrowth.getByCity(city).size() + 1
+      );
+    }
+  });
+
+  it('should be back at work on all its land once it’s calm', async (): Promise<void> => {
+    const { found, game, grow, nextTurn, place, player } = await play(),
+      city = found(player, 2, 3);
+
+    place(Warrior, player, 2, 3);
+    grow(city, 4);
+    nextTurn(player);
+    expect(city.tilesWorked().entries().length).to.equal(5);
+    game.extension(cityTempers).forCity(city).setUnrest(2);
+    drawBorders(game);
+    expect(city.tilesWorked().entries().length).to.equal(1);
+    nextTurn(player);
+    expect(city.tilesWorked().entries().length).to.equal(1);
+    nextTurn(player);
+    expect(city.tilesWorked().entries().length).to.equal(5);
+  });
+
+  it('should be over its unrest when given to those it’s most like', async (): Promise<void> => {
+    const { found, game, player, rival } = await play(),
+      cities = [found(rival, 2, 3), found(rival, 6, 3)];
+
+    cities.forEach((city) =>
+      game.extension(cityTempers).forCity(city).setUnrest(5)
+    );
+    game.extension(cultureInCities).forPlayer(cities[0], player).setCulture(99);
+    cities.forEach((city) => city.transfer(player));
+    expect(cities.map((city) => unrestIn(city, game))).to.eql([0, 5]);
+  });
+
+  it('should be rid of soldiers with nowhere to go', async (): Promise<void> => {
+    const { found, game, place, player, rival } = await play(),
+      city = found(rival, 2, 3),
+      guard = place(Warrior, rival, 2, 3);
+
+    game.interactions.register(new Peace(player, rival, game.rules));
+    game.playerWorlds
+      .entries()[0]
+      .entries()
+      .forEach((each: any) => {
+        const tile = each.tile?.() ?? each;
+
+        if (holderOf(tile) === null) {
+          game.extension(cultureOnTiles).add(tile, player, 99);
+        }
+      });
+    city.transfer(player);
+    expect(guard.destroyed() || guard.tile() !== city.tile()).to.equal(true);
+  });
+
+  it('should count as grown however little it makes', async (): Promise<void> => {
+    const { found, game, gather, player, turn } = await play(),
+      city = found(player, 2, 3),
+      told: unknown[] = [];
+
+    game.engine.on('city:culture-grown', (...args: unknown[]) =>
+      told.push(args)
+    );
+    turn(city);
+    expect(told.length).to.equal(0);
+
+    // Tenths don't quite add up to what they should.
+    for (let count = 0; count < 60; count++) {
+      gather(city, 0.1);
+    }
+
+    game.turn.increment();
+    turn(city);
+    expect([cultureOf(city, game) < 10.001, told.length]).to.eql([true, 1]);
   });
 });
 
@@ -499,7 +600,7 @@ describe('a saved game', (): void => {
               ...all.filter((entry: unknown) => !registry.includes(entry))
             );
           });
-        each.classes.register(Gold, Grassland, TileOwner);
+        each.classes.register(Gold, Grassland, Road, TileOwner);
         registerClasses(each);
 
         return each;

@@ -76,7 +76,7 @@ const goOver = (city, player, game) => {
             unit.destroy(player);
         }
     });
-    (0, sendHome_1.sendOff)(others.filter((unit) => !isEnemy(unit)), game);
+    (0, sendHome_1.turnOut)(others.filter((unit) => !isEnemy(unit)), game);
     const guard = guardOf(city, game);
     if (guard !== null) {
         (0, spawnUnits_1.spawnUnits)(player, city.tile(), Array.from({

@@ -28,7 +28,7 @@ export declare const unrestIn: (
   city: City,
   game: Pick<Game, 'extension'>
 ) => number;
-/** How far `culture` takes a city, by its place among `cultureLevels`. */
+/** How far `culture`, to the hundredth, takes a city, by its place among `cultureLevels`. */
 export declare const levelFor: (culture: number) => number;
 /**
  * What a city's culture has come to, by its place among `cultureLevels`, which is how far its borders reach. While it's in

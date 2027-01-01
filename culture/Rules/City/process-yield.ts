@@ -42,8 +42,7 @@ export const getRules = (
 
       const made = reduceYield(yields, Culture),
         level = levelOf(city, game),
-        // To the hundredth, as it's counted.
-        before = Math.round((cultureOf(city, game) - made) * 100) / 100;
+        before = cultureOf(city, game) - made;
 
       spreadCulture(city, made, game);
 

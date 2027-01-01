@@ -1,3 +1,4 @@
+import City from '@civ-clone/core-city/City';
 import Effect from '@civ-clone/core-rule/Effect';
 import { Game } from '@civ-clone/core-game';
 import { Low } from '@civ-clone/core-rule/Priorities';
@@ -7,6 +8,7 @@ import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
 import { cityTempers } from '../../CityTemper';
 import { drawBorders } from '../../lib/borders';
 import { mayRevolt } from '../../lib/revolt';
+import { putToWork } from '../../lib/putToWork';
 import { sendHome } from '../../lib/sendHome';
 
 export const getRules = (game: Game): TurnStart[] => [
@@ -26,7 +28,8 @@ export const getRules = (game: Game): TurnStart[] => [
     'civ4-culture:player/turn-start/borders',
     new Low(),
     new Effect((player: Player): void => {
-      const tempers = game.extension(cityTempers);
+      const tempers = game.extension(cityTempers),
+        calmed: City[] = [];
 
       game.cities
         .getByPlayer(player)
@@ -38,10 +41,16 @@ export const getRules = (game: Game): TurnStart[] => [
 
           if (temper.unrest() > 0) {
             temper.setUnrest(temper.unrest() - 1);
+
+            if (temper.unrest() === 0) {
+              calmed.push(city);
+            }
           }
         });
 
       drawBorders(game);
+      // Its land is its own again.
+      calmed.forEach((city) => putToWork(city, game));
       sendHome(game);
     })
   ),

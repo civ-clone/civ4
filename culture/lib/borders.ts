@@ -204,7 +204,12 @@ export const drawBorders = (game: BordersGame, founded?: City): void =>
  *  people would rather belong to.
  */
 export const admiredIn = (city: City, game: BordersGame): Player | null => {
-  const reach = reachOfAll(standing(game), game).get(city.tile());
+  const near = standing(game).filter(
+    (other) =>
+      Math.max(1, apart(other.tile(), city.tile()).distance) <=
+      levelOf(other, game)
+  );
+  const reach = reachOfAll(near, game).get(city.tile());
 
   return reach === undefined ? null : winnerOf(city.tile(), reach, game);
 };

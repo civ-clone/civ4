@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.sendHome = exports.sendOff = void 0;
+exports.sendHome = exports.turnOut = exports.sendOff = void 0;
 const UnitImprovements_1 = require("@civ-clone/library-unit/UnitImprovements");
 const Types_1 = require("../../unit/Types");
 const apart_1 = require("../../world/lib/apart");
@@ -21,6 +21,17 @@ const sendOff = (units, game) => (0, withdraw_1.withdrawal)(game, {
         .forEach((improvement) => game.unitImprovements.unregister(improvement)),
 }).withdraw(units);
 exports.sendOff = sendOff;
+/** The same of whoever is in a city that's somebody else's now, who can't stay: those there's nowhere for are lost. */
+const turnOut = (units, game) => {
+    const from = new Map(units.map((unit) => [unit, unit.tile()]));
+    (0, exports.sendOff)(units, game);
+    units
+        .filter((unit) => !unit.destroyed() &&
+        unit.tile() === from.get(unit) &&
+        !game.transports.hasUnit(unit))
+        .forEach((unit) => unit.destroy());
+};
+exports.turnOut = turnOut;
 /** Whoever finds themselves on the land of somebody they're at peace with, who hasn't let them in, goes from it. */
 const sendHome = (game) => {
     const leaving = new Map();

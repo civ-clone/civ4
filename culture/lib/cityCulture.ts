@@ -82,12 +82,15 @@ const thresholds = cultureLevels.map(
   ({ speedThresholds }) => speedThresholds?.Normal ?? 0
 );
 
-/** How far `culture` takes a city, by its place among `cultureLevels`. */
-export const levelFor = (culture: number): number =>
-  thresholds.reduce(
-    (level, threshold, index) => (culture >= threshold ? index : level),
+/** How far `culture`, to the hundredth, takes a city, by its place among `cultureLevels`. */
+export const levelFor = (culture: number): number => {
+  const counted = Math.round(culture * 100) / 100;
+
+  return thresholds.reduce(
+    (level, threshold, index) => (counted >= threshold ? index : level),
     0
   );
+};
 
 /**
  * What a city's culture has come to, by its place among `cultureLevels`, which is how far its borders reach. While it's in

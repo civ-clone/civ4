@@ -39,6 +39,21 @@ export const sendOff = (units: Unit[], game: SendHomeGame): Unit[] =>
         ),
   }).withdraw(units);
 
+/** The same of whoever is in a city that's somebody else's now, who can't stay: those there's nowhere for are lost. */
+export const turnOut = (units: Unit[], game: SendHomeGame): void => {
+  const from = new Map(units.map((unit) => [unit, unit.tile()]));
+
+  sendOff(units, game);
+  units
+    .filter(
+      (unit) =>
+        !unit.destroyed() &&
+        unit.tile() === from.get(unit) &&
+        !game.transports.hasUnit(unit)
+    )
+    .forEach((unit) => unit.destroy());
+};
+
 /** Whoever finds themselves on the land of somebody they're at peace with, who hasn't let them in, goes from it. */
 export const sendHome = (game: SendHomeGame): void => {
   const leaving = new Map<Player, Map<Player, Unit[]>>();

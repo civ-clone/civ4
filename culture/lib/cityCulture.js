@@ -49,8 +49,11 @@ const unrestIn = (city, game) => { var _a, _b; return (_b = (_a = game.extension
 exports.unrestIn = unrestIn;
 // Ours are games at the usual speed.
 const thresholds = cultureLevels_1.cultureLevels.map(({ speedThresholds }) => { var _a; return (_a = speedThresholds === null || speedThresholds === void 0 ? void 0 : speedThresholds.Normal) !== null && _a !== void 0 ? _a : 0; });
-/** How far `culture` takes a city, by its place among `cultureLevels`. */
-const levelFor = (culture) => thresholds.reduce((level, threshold, index) => (culture >= threshold ? index : level), 0);
+/** How far `culture`, to the hundredth, takes a city, by its place among `cultureLevels`. */
+const levelFor = (culture) => {
+    const counted = Math.round(culture * 100) / 100;
+    return thresholds.reduce((level, threshold, index) => (counted >= threshold ? index : level), 0);
+};
 exports.levelFor = levelFor;
 /**
  * What a city's culture has come to, by its place among `cultureLevels`, which is how far its borders reach. While it's in

@@ -18,13 +18,13 @@ import { whileCapturing } from '@civ-clone/base-city-improvement-rules/lib/capit
 
 /**
  * What's left of a city's buildings once it's somebody else's. Each that can outlast it has its own chance to, which a
- *  city that isn't simply `conquered` doesn't put them to; what's for culture never does, and a national wonder only if it
- *  wasn't. Those left become their new owner's own versions, whoever built them.
+ *  city that isn't simply `conquered` doesn't put them to. What's for culture is lost if the city was `taken`, rather than
+ *  given, and a national wonder if it was conquered. Those left become their new owner's own versions, whoever built them.
  */
 const handOver = (
   city: City,
   player: Player,
-  conquered: boolean,
+  { conquered, taken }: { conquered: boolean; taken: boolean },
   game: Game
 ): void => {
   const builders = game.extension(builtBys);
@@ -44,7 +44,7 @@ const handOver = (
           version = limit === 'world' ? known : versionFor(player, kind),
           stays =
             version !== null &&
-            !entry.neverCapture &&
+            !(taken && entry.neverCapture) &&
             !entry.capital &&
             isValidSite(version, city.tile(), game) &&
             // The city is its new owner's by now, and this is the one.
@@ -91,7 +91,11 @@ export const getRules = (game: Game): (Captured | Transferred)[] => [
         handOver(
           city,
           captor,
-          !isRevolt(cause) && mostCulturedIn(city, game) !== captor,
+          {
+            conquered:
+              !isRevolt(cause) && mostCulturedIn(city, game) !== captor,
+            taken: true,
+          },
           game
         )
     )
@@ -100,7 +104,7 @@ export const getRules = (game: Game): (Captured | Transferred)[] => [
     'civ4-buildings:city/transferred/buildings',
     new High(),
     new Effect((city: City, player: Player): void =>
-      handOver(city, player, false, game)
+      handOver(city, player, { conquered: false, taken: false }, game)
     )
   ),
 

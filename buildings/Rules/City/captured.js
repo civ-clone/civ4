@@ -16,10 +16,10 @@ const cityCulture_1 = require("../../../culture/lib/cityCulture");
 const capitalChanged_1 = require("@civ-clone/base-city-improvement-rules/lib/capitalChanged");
 /**
  * What's left of a city's buildings once it's somebody else's. Each that can outlast it has its own chance to, which a
- *  city that isn't simply `conquered` doesn't put them to; what's for culture never does, and a national wonder only if it
- *  wasn't. Those left become their new owner's own versions, whoever built them.
+ *  city that isn't simply `conquered` doesn't put them to. What's for culture is lost if the city was `taken`, rather than
+ *  given, and a national wonder if it was conquered. Those left become their new owner's own versions, whoever built them.
  */
-const handOver = (city, player, conquered, game) => {
+const handOver = (city, player, { conquered, taken }, game) => {
     const builders = game.extension(BuiltBy_1.builtBys);
     (0, capitalChanged_1.whileCapturing)(city, () => game.cityImprovements
         .getByCity(city)
@@ -31,7 +31,7 @@ const handOver = (city, player, conquered, game) => {
             return;
         }
         const { entry, kind, limit } = known, version = limit === 'world' ? known : (0, buildings_1.versionFor)(player, kind), stays = version !== null &&
-            !entry.neverCapture &&
+            !(taken && entry.neverCapture) &&
             !entry.capital &&
             (0, build_1.isValidSite)(version, city.tile(), game) &&
             // The city is its new owner's by now, and this is the one.
@@ -55,8 +55,11 @@ const handOver = (city, player, conquered, game) => {
 const getRules = (game) => [
     new Captured_1.default('civ4-buildings:city/captured/buildings', new High_1.default(), new Effect_1.default((city, captor, loser, cause = null) => 
     // It's most theirs already, or it came of its own accord.
-    handOver(city, captor, !(0, Revolt_1.isRevolt)(cause) && (0, cityCulture_1.mostCulturedIn)(city, game) !== captor, game))),
-    new Transferred_1.default('civ4-buildings:city/transferred/buildings', new High_1.default(), new Effect_1.default((city, player) => handOver(city, player, false, game))),
+    handOver(city, captor, {
+        conquered: !(0, Revolt_1.isRevolt)(cause) && (0, cityCulture_1.mostCulturedIn)(city, game) !== captor,
+        taken: true,
+    }, game))),
+    new Transferred_1.default('civ4-buildings:city/transferred/buildings', new High_1.default(), new Effect_1.default((city, player) => handOver(city, player, { conquered: false, taken: false }, game))),
     // To whoever had none, it's their first.
     new Captured_1.default('civ4-buildings:city/captured/palace', new Low_1.default(), new Effect_1.default((city, captor) => (0, capital_1.default)(captor, game))),
     new Transferred_1.default('civ4-buildings:city/transferred/palace', new Low_1.default(), new Effect_1.default((city, player, loser) => [loser, player].forEach((each) => (0, capital_1.default)(each, game)))),

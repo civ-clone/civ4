@@ -1,8 +1,9 @@
 import { High, Low } from '@civ-clone/core-rule/Priorities';
 import { cultureInCities } from '../../CultureInCity';
-import { cultureOf, shareOf, unrestIn } from '../../lib/cityCulture';
+import { mostCulturedIn, shareOf } from '../../lib/cityCulture';
 import { drawBorders, mostPeopleIn } from '../../lib/borders';
-import { sendHome, sendOff } from '../../lib/sendHome';
+import { putToWork } from '../../lib/putToWork';
+import { sendHome, turnOut } from '../../lib/sendHome';
 import Captured from '@civ-clone/core-city/Rules/Captured';
 import City from '@civ-clone/core-city/City';
 import Created from '@civ-clone/core-city/Rules/Created';
@@ -42,9 +43,22 @@ export const getRules = (
       temper.setCulturedBy(player);
       temper.note(game.cityGrowth.getByCity(city).size());
     },
+    // However somebody came by a city, a little of their culture is felt there from the first.
+    begin = (city: City, player: Player): void => {
+      const tiles = game.extension(cultureOnTiles);
+
+      tiles.atLeast(city.tile(), player, defines.FREE_CITY_CULTURE);
+      city
+        .tile()
+        .getNeighbours()
+        .forEach((tile) =>
+          tiles.atLeast(tile, player, defines.FREE_CITY_ADJACENT_CULTURE)
+        );
+    },
     settle = (city: City): void => {
       drawBorders(game);
       tellOfTiles(game, city);
+      putToWork(city, game);
       sendHome(game);
     };
 
@@ -54,20 +68,8 @@ export const getRules = (
       'civ4-culture:city/created/borders',
       new High(),
       new Effect((city: City): void => {
-        const tiles = game.extension(cultureOnTiles);
-
         game.extension(cityTempers).forCity(city);
-        tiles.atLeast(city.tile(), city.player(), defines.FREE_CITY_CULTURE);
-        city
-          .tile()
-          .getNeighbours()
-          .forEach((tile) =>
-            tiles.atLeast(
-              tile,
-              city.player(),
-              defines.FREE_CITY_ADJACENT_CULTURE
-            )
-          );
+        begin(city, city.player());
         drawBorders(game, city);
       })
     ),
@@ -93,6 +95,7 @@ export const getRules = (
       new Priority(500),
       new Effect((city: City, player: Player, loser: Player): void => {
         handOver(city, player, loser);
+        begin(city, player);
         game.extension(cityTempers).forCity(city).setUnrest(0);
       })
     ),
@@ -148,11 +151,15 @@ export const getRules = (
         [city.tile(), ...city.tile().getNeighbours()].forEach((tile) =>
           game.extension(cultureOnTiles).set(tile, loser, 0)
         );
-        game
-          .extension(cultureOnTiles)
-          .atLeast(city.tile(), player, defines.FREE_CITY_CULTURE);
+        begin(city, player);
+
+        // Nor is anybody sorry to be back with those they're most like.
+        if (mostCulturedIn(city, game) === player) {
+          game.extension(cityTempers).forCity(city).setUnrest(0);
+        }
+
         settle(city);
-        sendOff(
+        turnOut(
           game.units
             .getByTile(city.tile())
             .filter((unit) => unit.player() === loser),

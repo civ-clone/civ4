@@ -25,9 +25,7 @@ const getRules = (game) => [
         if (city.destroyed()) {
             return;
         }
-        const made = (0, reduceYields_1.reduceYield)(yields, Yields_1.Culture), level = (0, cityCulture_1.levelOf)(city, game), 
-        // To the hundredth, as it's counted.
-        before = Math.round(((0, cityCulture_1.cultureOf)(city, game) - made) * 100) / 100;
+        const made = (0, reduceYields_1.reduceYield)(yields, Yields_1.Culture), level = (0, cityCulture_1.levelOf)(city, game), before = (0, cityCulture_1.cultureOf)(city, game) - made;
         (0, borders_1.spreadCulture)(city, made, game);
         if (level > (0, cityCulture_1.levelFor)(Math.max(0, before))) {
             game.engine.emit('city:culture-grown', city, cultureLevels_1.cultureLevels[level].key);

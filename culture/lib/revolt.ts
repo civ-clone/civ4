@@ -16,7 +16,7 @@ import { holderOf } from '@civ-clone/core-territory/TileOwner';
 import isBarbarian from '@civ-clone/base-civilization-barbarian/isBarbarian';
 import { isAlive, unrestIn } from './cityCulture';
 import { knownUnit, unitEntry } from '../../unit/unitTable';
-import { sendOff } from './sendHome';
+import { turnOut } from './sendHome';
 import { spawnUnits } from '@civ-clone/base-player/lib/spawnUnits';
 
 const {
@@ -115,7 +115,7 @@ const goOver = (city: City, player: Player, game: Game): void => {
       unit.destroy(player);
     }
   });
-  sendOff(
+  turnOut(
     others.filter((unit) => !isEnemy(unit)),
     game
   );
