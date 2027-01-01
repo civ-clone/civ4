@@ -33,6 +33,10 @@ const makeNetwork = (game) => {
     const knows = (player, key) => game.playerResearch.getByPlayer(player).completed((0, advanceTable_1.advanceOf)(key)), hasRoute = (tile) => game.tileImprovements
         .getByTile(tile)
         .some((improvement) => (0, improvementTable_1.knownRoute)(improvement) !== null), 
+    // Nothing gets through ice.
+    isIced = (tile) => game.terrainFeatures
+        .getByTerrain(tile.terrain())
+        .some((feature) => { var _a; return (_a = (0, terrainTable_1.featureEntry)(feature)) === null || _a === void 0 ? void 0 : _a.impassable; }), 
     // What carries `player`'s trade on a tile besides its road: open water they can trade over or that's theirs, and
     //  rivers, once they can trade along them or where they're theirs.
     waysOf = (player) => {
@@ -68,6 +72,7 @@ const makeNetwork = (game) => {
                 return ((holder === null
                     ? seen.includes(tile)
                     : holder === player || !(0, enemies_1.areEnemies)(player, holder, game)) &&
+                    !isIced(tile) &&
                     (onRiver || (!(0, onTile_1.isPeak)(tile) && (hasRoute(tile) || open(tile)))));
             };
         },

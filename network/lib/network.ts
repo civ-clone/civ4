@@ -16,7 +16,7 @@ import { Resource } from '@civ-clone/base-trade-network/TradeRoutes';
 import Tile from '@civ-clone/core-world/Tile';
 import { advanceOf } from '../../science/advanceTable';
 import { holderOf } from '@civ-clone/core-territory/TileOwner';
-import { terrainEntry } from '../../world/terrainTable';
+import { featureEntry, terrainEntry } from '../../world/terrainTable';
 import { resourceKnownTo } from '../../resources/lib/resourceOn';
 import { riverJoins } from '../../world/lib/riverJoins';
 import { worldSizeOf } from '../../world/lib/worldSize';
@@ -49,6 +49,11 @@ const makeNetwork = (game: Game): TradeNetwork => {
       game.tileImprovements
         .getByTile(tile)
         .some((improvement) => knownRoute(improvement) !== null),
+    // Nothing gets through ice.
+    isIced = (tile: Tile): boolean =>
+      game.terrainFeatures
+        .getByTerrain(tile.terrain())
+        .some((feature) => featureEntry(feature)?.impassable),
     // What carries `player`'s trade on a tile besides its road: open water they can trade over or that's theirs, and
     //  rivers, once they can trade along them or where they're theirs.
     waysOf = (player: Player) => {
@@ -96,6 +101,7 @@ const makeNetwork = (game: Game): TradeNetwork => {
             (holder === null
               ? seen.includes(tile)
               : holder === player || !areEnemies(player, holder, game)) &&
+            !isIced(tile) &&
             (onRiver || (!isPeak(tile) && (hasRoute(tile) || open(tile))))
           );
         };

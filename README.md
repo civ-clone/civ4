@@ -25,7 +25,7 @@ the original game's, as the game does.
   they should. Nor does a city have the one specialist of any kind that the Statue of Liberty brings, or the National
   Park's for its preserves.
 - What a city's resources bring is worked out from the roads, rivers and waters that join it to them, but ships don't
-  blockade it, and nobody trades a resource away.
+  blockade it, and nobody trades a resource away. Coal and Oil no city is joined to don't do for a Railroad beside them.
 - Cities are unhappy from crowding, buildings and the lack of anybody to guard them. War, religion, another's culture,
   hurrying and civics don't yet weigh on them, leaders' traits and religions don't yet cheer them, and they never
   celebrate.

@@ -13,12 +13,12 @@ import { Coal, Gems, Iron, Marble, Wheat } from '../resources/Resources';
 import { Coast, Grassland, Mountains, Ocean } from '../world/Terrains';
 import { Culture as CultureRate, Tax } from '../trade-rate/TradeRates';
 import { Farm, Mine, Railroad, Road } from '../improvements/TileImprovements';
-import { Forest, Jungle, River } from '../world/TerrainFeatures';
+import { Forest, Jungle, River, SeaIce } from '../world/TerrainFeatures';
 import { GlobeTheatre, NationalPark } from '../buildings/NationalWonders';
 import { HangingGardens, NotreDame } from '../buildings/Wonders';
 import { Happiness, Unhappiness } from '../happiness/Yields';
 import { Health, Unhealthiness } from '../health/Yields';
-import { Production } from '../city/Yields';
+import { Gold, Production } from '../city/Yields';
 import { Settlers, Warrior } from '../unit/Units';
 import City from '@civ-clone/core-city/City';
 import CityImprovement from '@civ-clone/core-city-improvement/CityImprovement';
@@ -146,6 +146,25 @@ describe('trade', (): void => {
     expect(place(Warrior, player, 1, 1).player() === player).to.equal(true);
   });
 
+  it('should not go through ice', async (): Promise<void> => {
+    const { joined, lay, learn, nextTurn, player, town } = await play(1, (x) =>
+        x === 3 || x === 8
+          ? new Coast()
+          : x === 5
+          ? new Mountains()
+          : new Grassland()
+      ),
+      city = town(player, 2, 1),
+      other = town(player, 4, 5);
+
+    learn(player, 'Sailing');
+    expect(joined(city, other)).to.equal(true);
+    lay(SeaIce, 3, 3);
+    lay(SeaIce, 3, 6);
+    nextTurn();
+    expect(joined(city, other)).to.equal(false);
+  });
+
   it('should not go from a road to the sea, but by a city', async (): Promise<void> => {
     const { improve, joined, learn, player, town } = await play(1, (x) =>
         x > 3 ? new Coast() : new Grassland()
@@ -240,6 +259,29 @@ describe('happiness', (): void => {
     expect(mood(larger)).to.eql([4, 8]);
     place(Warrior, player, 5, 4);
     expect(mood(larger)).to.eql([4, 6]);
+  });
+
+  it('should be seen to before anything’s collected, and as a guard comes or goes', async (): Promise<void> => {
+    const { atWork, game, makes, place, player, town } = await play(),
+      city = town(player, 2, 2, 6),
+      guard = place(Warrior, player, 2, 2),
+      treasury = game.playerTreasuries.getByPlayer(player)[0],
+      guarded = atWork(city);
+
+    guard.destroy();
+
+    const alone = atWork(city);
+
+    expect(alone).to.be.lessThan(guarded);
+    place(Warrior, player, 2, 2);
+    expect(atWork(city)).to.equal(guarded);
+
+    // Nobody says it's gone.
+    game.units.unregister(...game.units.getByPlayer(player));
+    game.playerTradeRates.getByPlayer(player).setAll([[Tax, 100]]);
+    game.rules.process(TurnStart, player);
+    expect(atWork(city)).to.equal(alone);
+    expect(treasury.value()).to.equal(makes(city, Gold));
   });
 
   it('should have those who are angry stop, and go back to work once they aren’t', async (): Promise<void> => {
