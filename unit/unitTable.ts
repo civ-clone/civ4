@@ -29,10 +29,14 @@ export const unitTable: KnownUnit[] = units
   .filter(({ key }) => classOf(key) !== undefined)
   .map((entry) => ({ unit: classOf(entry.key)!, entry }));
 
-const entries = new Map<Function, UnitEntry>(
-  unitTable.map(({ unit, entry }) => [unit, entry])
+const known = new Map<Function, KnownUnit>(
+  unitTable.map((entry) => [entry.unit, entry])
 );
 
-/** What the table says of `unit`, or nothing of one that's another game's, or an add-on's. */
+/** `unit` and what the table says of it, or nothing of one that's another game's, or an add-on's. */
+export const knownUnit = (unit: Unit | typeof Unit): KnownUnit | null =>
+  known.get(typeof unit === 'function' ? unit : unit.constructor) ?? null;
+
+/** What the table says of `unit`, or nothing of one it doesn't have. */
 export const unitEntry = (unit: Unit | typeof Unit): UnitEntry | null =>
-  entries.get(typeof unit === 'function' ? unit : unit.constructor) ?? null;
+  knownUnit(unit)?.entry ?? null;

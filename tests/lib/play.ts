@@ -18,6 +18,7 @@ import Unit from '@civ-clone/core-unit/Unit';
 import World from '@civ-clone/core-world/World';
 import Yield from '@civ-clone/core-yield/Yield';
 import { advanceOf } from '../../science/advanceTable';
+import { buildItems as trainedUnits } from '../../unit/registerAvailableBuildItems';
 import { buildItems } from '../../buildings/registerAvailableBuildItems';
 import { createRng } from '@civ-clone/core-random/Rng';
 import {
@@ -60,7 +61,10 @@ export const withRules = (game: Game): Game => {
   registerUnits(game);
   registerWorld(game);
 
-  game.availableCityBuildItems.register(...(buildItems as any[]));
+  game.availableCityBuildItems.register(
+    ...(buildItems as any[]),
+    ...(trainedUnits as any[])
+  );
 
   return game;
 };

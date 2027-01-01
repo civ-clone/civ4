@@ -80,7 +80,7 @@ describe('buildings', (): void => {
     const { builds, found, learn, player } = await play(),
       city = found(player, 2, 2);
 
-    expect(builds(city)).to.eql(['Barracks']);
+    expect(builds(city)).to.eql(['Barracks', 'Settlers', 'Workers', 'Warrior']);
     learn(player, 'Mysticism', 'Masonry');
     expect(builds(city)).to.include.members([
       'Monument',

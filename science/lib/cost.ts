@@ -1,5 +1,6 @@
 import Advance from '@civ-clone/core-science/Advance';
 import { Game } from '@civ-clone/core-game';
+import Player from '@civ-clone/core-player/Player';
 import PlayerResearch from '@civ-clone/core-science/PlayerResearch';
 import civilizations from '@civ-clone/base-game-end/lib/civilizations';
 import { defines } from '../../tables/defines';
@@ -63,6 +64,25 @@ export const priceOf = ({
   return Math.max(1, Math.ceil((price * 100) / quicker));
 };
 
+const ratesFor = (player: Player, context: CostContext): number[] => [
+  levelOf(player, context.difficulty, context.clients).researchPercent,
+  worldSizeOf(context.landMasses).researchPercent,
+];
+
+/** What `advance` would cost `player` with nobody and nothing to help them to it. */
+export const listPrice = (
+  advance: typeof Advance,
+  player: Player,
+  context: CostContext
+): number =>
+  priceOf({
+    cost: knownAdvance(advance)?.cost ?? dearest,
+    rates: ratesFor(player, context),
+    knownBy: 0,
+    civilizations: 1,
+    ways: 0,
+  });
+
 /** What `advance` costs `playerResearch`'s player now. */
 export const researchCost = (
   advance: typeof Advance,
@@ -84,10 +104,7 @@ export const researchCost = (
 
   return priceOf({
     cost: known?.cost ?? dearest,
-    rates: [
-      levelOf(player, context.difficulty, context.clients).researchPercent,
-      worldSizeOf(context.landMasses).researchPercent,
-    ],
+    rates: ratesFor(player, context),
     knownBy: knownBy.length,
     civilizations: counted.length,
     ways: (known?.needsAny ?? []).filter((way) => playerResearch.completed(way))

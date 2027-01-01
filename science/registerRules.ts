@@ -1,6 +1,7 @@
 import { Game, defaultGame } from '@civ-clone/core-game';
 import action from './Rules/Player/action';
 import added from './Rules/Player/added';
+import barbarians from './Rules/Player/barbarians';
 import complete from './Rules/Research/complete';
 import cost from './Rules/Research/cost';
 import { deriveRequirementsRules } from '@civ-clone/base-science-research/lib/requirements';
@@ -15,6 +16,7 @@ export const register = (game: Game): void => {
   game.rules.register(
     ...action(game.playerResearch),
     ...added(game.advances, game.playerResearch, game.rules),
+    ...barbarians(game),
     ...complete(game.engine),
     ...cost(game),
     ...started(game.engine),

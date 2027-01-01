@@ -40,7 +40,10 @@ export const register = (game: Game): void => {
 
   game.rules.register(...build(game), ...buildCost(game));
   game.requirements.add(
-    deriveBuildRules(cityHas(game, () => false)),
+    deriveBuildRules(
+      cityHas(game, () => false),
+      { barbariansToo: true }
+    ),
     ...buildRequirements
   );
   game.rules.register(

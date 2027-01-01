@@ -48,7 +48,6 @@ import Player from '@civ-clone/core-player/Player';
 import Tile from '@civ-clone/core-world/Tile';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
 import SpecialistLimit from '@civ-clone/base-city-lifecycle/Rules/SpecialistLimit';
-import { buildCosts } from '@civ-clone/core-city-build/Rules/BuildCost';
 import { cityWorks } from '../city/CityWorks';
 import { expect } from 'chai';
 import { play as playCities, withRules } from './lib/play';
@@ -58,18 +57,6 @@ import { tileOwners } from '@civ-clone/core-territory/TileOwner';
 const play = async (...args: Parameters<typeof playCities>) => {
   const played = await playCities(...args),
     { at, game } = played;
-
-  // Units have no price of their own yet.
-  game.availableCityBuildItems.register(Settlers as any, Warrior as any);
-  game.rules.register(
-    ...buildCosts(
-      [
-        [Settlers as any, 100],
-        [Warrior as any, 15],
-      ],
-      'test'
-    )
-  );
 
   return {
     ...played,
@@ -193,7 +180,6 @@ describe('a saved game', (): void => {
 
     const saved = JSON.parse(JSON.stringify(save(known(game))));
 
-    loaded.availableCityBuildItems.register(Warrior as any);
     loaded.civilizations.register(
       ...game.players.map(
         (each: Player) => each.civilization().constructor as any

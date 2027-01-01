@@ -1,5 +1,6 @@
 import Advance from '@civ-clone/core-science/Advance';
 import { Game } from '@civ-clone/core-game';
+import Player from '@civ-clone/core-player/Player';
 import PlayerResearch from '@civ-clone/core-science/PlayerResearch';
 /** What a price is read from: the players, whom each has met, what they know, the level and the world. */
 export type CostContext = Pick<
@@ -36,6 +37,12 @@ export declare const priceOf: ({
   civilizations,
   ways,
 }: CostTerms) => number;
+/** What `advance` would cost `player` with nobody and nothing to help them to it. */
+export declare const listPrice: (
+  advance: typeof Advance,
+  player: Player,
+  context: CostContext
+) => number;
 /** What `advance` costs `playerResearch`'s player now. */
 export declare const researchCost: (
   advance: typeof Advance,
