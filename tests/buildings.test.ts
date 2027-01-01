@@ -3,24 +3,31 @@ import {
   CityWalls,
   Courthouse,
   ForbiddenPalace,
+  Forum,
   Granary,
+  HeroicEpic,
   Madrassa,
   Library,
+  Marketplace,
   MoaiStatues,
   NationalEpic,
   Palace,
   Pyramids,
   Theatre,
   University,
+  WestPoint,
 } from '../buildings/Buildings';
 import { Coast, Grassland, Ocean } from '../world/Terrains';
 import { buildingTable, knownBuilding } from '../buildings/buildingTable';
 import AIClient from '@civ-clone/core-ai-client/AIClient';
 import BuildItem from '@civ-clone/core-city-build/BuildItem';
 import City from '@civ-clone/core-city/City';
+import Civilization from '@civ-clone/core-civilization/Civilization';
 import CityImprovement from '@civ-clone/core-city-improvement/CityImprovement';
 import Client from '@civ-clone/core-client/Client';
 import { Deity, Settler } from '../difficulty/Difficulties';
+import Player from '@civ-clone/core-player/Player';
+import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
 import { River } from '../world/TerrainFeatures';
 import { Warrior } from '../unit/Units';
 import { buildItems } from '../buildings/registerAvailableBuildItems';
@@ -78,6 +85,16 @@ describe('buildings', (): void => {
     // Astronomy ends the use of a Monument.
     learn(player, 'Astronomy');
     expect(builds(city)).not.to.include('Monument');
+  });
+
+  it('should not be what nothing can come before yet', (): void => {
+    const names = buildItems.map(({ name }) => name);
+
+    expect(names).not.to.include.any.members([
+      'ApostolicPalace',
+      'BombShelters',
+    ]);
+    expect(names).to.include('Bunker');
   });
 
   it('should be built once in a city', async (): Promise<void> => {
@@ -205,6 +222,28 @@ describe('wonders', (): void => {
     expect(builds(city)).not.to.include('HeroicEpic');
     takeLevel(warrior, dependencies);
     expect(builds(city)).to.include('HeroicEpic');
+    // To have had one is enough.
+    warrior.destroy();
+    expect(builds(city)).to.include('HeroicEpic');
+  });
+
+  it('should need civilizations enough, if they’re for all of them', async (): Promise<void> => {
+    const { builds, found, game, learn, player, rival } = await play(),
+      city = found(player, 2, 2),
+      third = new Player(game.rules),
+      start = (): void => {
+        game.rules.process(TurnStart, player);
+      };
+
+    learn(player, 'MassMedia');
+    start();
+    expect(builds(city)).not.to.include('UnitedNations');
+    third.setCivilization(new (class Third extends Civilization {})());
+    game.players.register(third);
+    expect(builds(city)).to.include('UnitedNations');
+    start();
+    game.players.unregister(third, rival);
+    expect(builds(city)).to.include('UnitedNations');
   });
 
   it('should be one city’s work at a time', async (): Promise<void> => {
@@ -266,6 +305,42 @@ describe('capitals', (): void => {
     build(played, second, Palace);
     expect(has(played, city)).to.eql([]);
     expect(has(played, second)).to.eql(['Palace']);
+  });
+
+  it('should go to the best city left, and be told of in order', async (): Promise<void> => {
+    const played = await play(),
+      { found, game, player, rival } = played,
+      city = found(player, 2, 2),
+      heard: (string | undefined)[][] = [];
+
+    found(player, 0, 0);
+
+    const best = found(player, 5, 2);
+
+    found(player, 0, 4);
+    game.cityGrowth.getByCity(best).grow();
+    game.engine.on(
+      'palace:changed',
+      (of: Player, from: City | null, to: City | null) =>
+        of === player && heard.push([from?.name(), to?.name()])
+    );
+    city.capture(rival);
+    expect(has(played, best)).to.eql(['Palace']);
+    expect(heard).to.eql([
+      ['2-2', undefined],
+      [undefined, '5-2'],
+    ]);
+    // It's all its captor has.
+    expect(has(played, city)).to.eql(['Palace']);
+  });
+
+  it('should be nothing to barbarians', async (): Promise<void> => {
+    const played = await play(),
+      { barbarians, found, player } = played,
+      city = found(player, 2, 2);
+
+    city.capture(barbarians);
+    expect(has(played, city)).to.eql([]);
   });
 
   it('should be moved at once when it’s lost', async (): Promise<void> => {
@@ -345,6 +420,30 @@ describe('a captured city', (): void => {
     // Won back, it loses nothing but what its captor had made theirs.
     city.capture(rival);
     expect(has(played, city)).to.eql(['Granary']);
+
+    const market = found(rival, 5, 0);
+
+    build(played, market, Marketplace);
+    (played.game as any).rng = Object.assign(() => 0, played.game.rng);
+    market.capture(player);
+    expect(has(played, market)).to.eql(['Forum']);
+  });
+
+  it('should keep its national wonders only if it’s won back', async (): Promise<void> => {
+    const played = await play(),
+      { found, game, player, rival } = played,
+      city = found(player, 2, 2);
+
+    found(player, 5, 2);
+    found(rival, 5, 5);
+    (game as any).rng = Object.assign(() => 0, game.rng);
+    city.capture(rival);
+    build(played, city, HeroicEpic, WestPoint);
+    (game as any).rng = Object.assign(() => 0.99, game.rng);
+    build(played, found(player, 0, 0), WestPoint);
+    city.capture(player);
+    // There's one already of the other.
+    expect(has(played, city)).to.eql(['HeroicEpic']);
   });
 });
 

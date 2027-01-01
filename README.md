@@ -25,4 +25,8 @@ the original game's, as the game does.
   can't get at the Workers in an enemy's city.
 - What's been done of a job is its workers', and goes with the last of them, where in the original it's the tile's. An
   order to go somewhere by rail stops a little short of a whole turn's moves.
+- Barbarians' cities build what nobody need have taught them, until barbarians learn. A new capital is chosen by its people
+  and what it makes, not yet its culture, religions or great people, and a city that's given away keeps what it had.
+- A city is won back by whoever founded it, whoever's culture it has most of.
+- What needs a religion or a project can't be built yet.
 - Resources are laid for as many players as the game has by default on a world that size, as nobody has joined yet.

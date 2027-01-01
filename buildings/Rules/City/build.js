@@ -11,8 +11,7 @@ const NationalWonders_1 = require("../../NationalWonders");
 const Yields_1 = require("../../../world/Yields");
 const buildRules_1 = require("@civ-clone/base-wonder/lib/buildRules");
 const defines_1 = require("../../../tables/defines");
-const experience_1 = require("@civ-clone/base-unit-experience/experience");
-const civilizations_1 = require("@civ-clone/base-game-end/lib/civilizations");
+const ever_1 = require("../../lib/ever");
 const latitude_1 = require("../../../world/lib/latitude");
 const build_1 = require("@civ-clone/base-city-improvement-rules/lib/build");
 const oneEach_1 = require("@civ-clone/base-wonder/lib/oneEach");
@@ -100,16 +99,12 @@ const getRules = (game) => [
                 : []),
             ...(entry.levelPrereq !== undefined
                 ? [
-                    rule('veteran', (city) => game.units.getByPlayer(city.player()).some((unit) => 
-                    // A unit begins at level one, with nothing learnt.
-                    (0, experience_1.levelsTakenOf)(unit, (0, experience_1.experienceDependencies)(game)) + 1 >=
-                        entry.levelPrereq)),
+                    rule('veteran', (city) => (0, ever_1.bestLevelEver)(city.player(), game) >= entry.levelPrereq),
                 ]
                 : []),
             ...(entry.teamsPrereq !== undefined
                 ? [
-                    rule('civilizations', () => (0, civilizations_1.default)(game.players.entries(), game.rules).length >=
-                        entry.teamsPrereq),
+                    rule('civilizations', () => (0, ever_1.civilizationsEver)(game) >= entry.teamsPrereq),
                 ]
                 : []),
         ];

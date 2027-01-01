@@ -13,6 +13,8 @@ import {
   wonderDestroyedRules,
 } from '@civ-clone/base-wonder/lib/lifecycleRules';
 import City from '@civ-clone/core-city/City';
+import Effect from '@civ-clone/core-rule/Effect';
+import Lost from '@civ-clone/core-city/Rules/Lost';
 import { Palace } from './Buildings';
 import Player from '@civ-clone/core-player/Player';
 import { Production } from '../world/Yields';
@@ -23,6 +25,8 @@ import captured from './Rules/City/captured';
 import cityCreated from './Rules/City/created';
 import { createdRules } from '@civ-clone/base-city-improvement-rules/lib/created';
 import { destroyedWithCityRule } from '@civ-clone/base-city-improvement-rules/lib/city';
+import turnStart from './Rules/Player/turn-start';
+import unitDestroyed from './Rules/Unit/destroyed';
 import moveCapital from './lib/capital';
 
 const AREA = 'civ4-buildings';
@@ -43,11 +47,20 @@ export const register = (game: Game): void => {
     ...captured(game),
     ...capitalDestroyedRules(registries, capital),
     ...capitalLostRules(registries, capital),
+    // Once that's told. It's only ever lost with its city, as nobody can sell or wreck one.
+    new Lost(
+      `${AREA}:city/lost/move-capital`,
+      new Effect((city: City, player: Player): void =>
+        moveCapital(player, game)
+      )
+    ),
     ...cityCreated(game),
     ...createdRules(registries, capital),
     destroyedWithCityRule(registries, `${AREA}:city/destroyed/buildings`),
     ...wonderBuiltRules(game.cityBuilds, game.wonders, game.engine),
     ...wonderDestroyedRules(game.wonders),
+    ...turnStart(game),
+    ...unitDestroyed(game),
     ...dropBuiltWonderRules(
       AREA,
       Production,
@@ -55,16 +68,6 @@ export const register = (game: Game): void => {
       game.wonders,
       game.cityImprovements
     )
-  );
-
-  // No longer anywhere: only with its city, as nobody can sell or wreck one.
-  game.engine.on(
-    'palace:changed',
-    (player: Player, from: City | null, to: City | null): void => {
-      if (to === null) {
-        moveCapital(player, game);
-      }
-    }
   );
 };
 

@@ -22,7 +22,11 @@ const worthOf = (city: City, { cityGrowth }: CapitalGame): number => {
   );
 
   return (
-    (cityGrowth.getByCity(city)?.size() ?? 1) * 4 +
+    (cityGrowth
+      .entries()
+      .find((growth) => growth.city() === city)
+      ?.size() ?? 1) *
+      4 +
     food +
     production * 3 +
     commerce * 2

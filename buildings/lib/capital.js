@@ -10,7 +10,10 @@ const reduceYields_1 = require("@civ-clone/core-yield/lib/reduceYields");
 const worthOf = (city, { cityGrowth }) => {
     var _a, _b;
     const [food, production, commerce] = (0, reduceYields_1.reduceYields)(city.yields(), Yields_1.Food, Yields_1.Production, Yields_1.Trade);
-    return (((_b = (_a = cityGrowth.getByCity(city)) === null || _a === void 0 ? void 0 : _a.size()) !== null && _b !== void 0 ? _b : 1) * 4 +
+    return (((_b = (_a = cityGrowth
+        .entries()
+        .find((growth) => growth.city() === city)) === null || _a === void 0 ? void 0 : _a.size()) !== null && _b !== void 0 ? _b : 1) *
+        4 +
         food +
         production * 3 +
         commerce * 2);

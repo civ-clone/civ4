@@ -8,17 +8,12 @@ import Criterion from '@civ-clone/core-rule/Criterion';
 import Effect from '@civ-clone/core-rule/Effect';
 import { Game } from '@civ-clone/core-game';
 import { IConstructor } from '@civ-clone/core-registry/Registry';
-import { LandMassRegistry } from '@civ-clone/core-world/LandMassRegistry';
 import { NationalWonder } from '../../NationalWonders';
 import { Production } from '../../../world/Yields';
 import Tile from '@civ-clone/core-world/Tile';
 import { builtOnceRule } from '@civ-clone/base-wonder/lib/buildRules';
 import { defines } from '../../../tables/defines';
-import {
-  experienceDependencies,
-  levelsTakenOf,
-} from '@civ-clone/base-unit-experience/experience';
-import civilizations from '@civ-clone/base-game-end/lib/civilizations';
+import { bestLevelEver, civilizationsEver } from '../../lib/ever';
 import { latitudeOf } from '../../../world/lib/latitude';
 import {
   notBuiltRule,
@@ -165,13 +160,9 @@ export const getRules = (game: Game): ReturnType<typeof oneEachRules> => [
         : []),
       ...(entry.levelPrereq !== undefined
         ? [
-            rule('veteran', (city) =>
-              game.units.getByPlayer(city.player()).some(
-                (unit) =>
-                  // A unit begins at level one, with nothing learnt.
-                  levelsTakenOf(unit, experienceDependencies(game)) + 1 >=
-                  entry.levelPrereq!
-              )
+            rule(
+              'veteran',
+              (city) => bestLevelEver(city.player(), game) >= entry.levelPrereq!
             ),
           ]
         : []),
@@ -179,9 +170,7 @@ export const getRules = (game: Game): ReturnType<typeof oneEachRules> => [
         ? [
             rule(
               'civilizations',
-              () =>
-                civilizations(game.players.entries(), game.rules).length >=
-                entry.teamsPrereq!
+              () => civilizationsEver(game) >= entry.teamsPrereq!
             ),
           ]
         : []),
