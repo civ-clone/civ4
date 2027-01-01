@@ -12,13 +12,14 @@ const CultureInCity_1 = require("../CultureInCity");
 const CultureOnTile_1 = require("../CultureOnTile");
 const defines_1 = require("../../tables/defines");
 const era_1 = require("../../science/lib/era");
+const religions_1 = require("../../religion/lib/religions");
 const TileOwner_1 = require("@civ-clone/core-territory/TileOwner");
 const isBarbarian_1 = require("@civ-clone/base-civilization-barbarian/isBarbarian");
 const cityCulture_1 = require("./cityCulture");
 const unitTable_1 = require("../../unit/unitTable");
 const sendHome_1 = require("./sendHome");
 const spawnUnits_1 = require("@civ-clone/base-player/lib/spawnUnits");
-const { BASE_REVOLT_FREE_UNITS, BASE_REVOLT_OCCUPATION_TURNS, MAX_HIT_POINTS, NUM_WARNING_REVOLTS, REVOLT_FREE_UNITS_PERCENT, REVOLT_OCCUPATION_TURNS_PERCENT, REVOLT_TEST_PROB, REVOLT_TOTAL_CULTURE_MODIFIER, } = defines_1.defines;
+const { BASE_REVOLT_FREE_UNITS, BASE_REVOLT_OCCUPATION_TURNS, MAX_HIT_POINTS, NUM_WARNING_REVOLTS, REVOLT_DEFENSE_STATE_RELIGION_MODIFIER, REVOLT_FREE_UNITS_PERCENT, REVOLT_OCCUPATION_TURNS_PERCENT, REVOLT_OFFENSE_STATE_RELIGION_MODIFIER, REVOLT_TEST_PROB, REVOLT_TOTAL_CULTURE_MODIFIER, } = defines_1.defines;
 /** The era the world is in: what its civilizations' come to on the whole. */
 const worldEra = (game) => {
     const players = game.players.filter((player) => !(0, isBarbarian_1.default)(player) && (0, cityCulture_1.isAlive)(player, game));
@@ -32,9 +33,14 @@ const pullOf = (city, player, game) => {
         .tile()
         .getNeighbours()
         .filter((tile) => (0, TileOwner_1.holderOf)(tile) === player).length, strength = 1 + 2 * (0, borders_1.mostPeopleIn)(city, game) + beside * (worldEra(game) + 1);
-    return Math.floor((strength *
-        Math.max(0, Math.trunc((REVOLT_TOTAL_CULTURE_MODIFIER * (theirs - ours + 1)) / (theirs + 1)) + 100)) /
-        100);
+    // Theirs draws them, if it's here, and their own holds them.
+    return [
+        Math.trunc((REVOLT_TOTAL_CULTURE_MODIFIER * (theirs - ours + 1)) / (theirs + 1)),
+        (0, religions_1.hasStateReligion)(city, game, player)
+            ? REVOLT_OFFENSE_STATE_RELIGION_MODIFIER
+            : 0,
+        (0, religions_1.hasStateReligion)(city, game) ? REVOLT_DEFENSE_STATE_RELIGION_MODIFIER : 0,
+    ].reduce((total, modifier) => Math.floor((total * Math.max(0, modifier + 100)) / 100), strength);
 };
 exports.pullOf = pullOf;
 /** And how firmly whoever is in it holds them, twice as much at war. */

@@ -4,14 +4,13 @@ import { instance as availableCityBuildItemsRegistryInstance } from '@civ-clone/
 
 /**
  * What a city can be asked to build. Not what comes of a great person or a religion's founding, which costs nothing and
- *  isn't built; nor, until there are religions and projects, what needs one of those.
+ *  isn't built; nor, until there are projects, what needs one of those.
  */
 export const buildItems = buildingTable
   .filter(
     ({ entry }) =>
       entry.cost > 0 &&
-      entry.prereqReligion === undefined &&
-      entry.religionType === undefined &&
+      // Nobody has anything to ask of whoever has the Apostolic Palace yet.
       !entry.stateReligion &&
       !projects.some(
         ({ everyoneSpecialBuilding }) =>

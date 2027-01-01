@@ -6,6 +6,7 @@ const buildings_1 = require("../../buildings/lib/buildings");
 const BulidingComplete_1 = require("@civ-clone/core-city-build/Rules/BulidingComplete");
 const Criterion_1 = require("@civ-clone/core-rule/Criterion");
 const Effect_1 = require("@civ-clone/core-rule/Effect");
+const religions_1 = require("../../religion/lib/religions");
 const civics_1 = require("../../civics/lib/civics");
 const Unit_1 = require("@civ-clone/core-unit/Unit");
 const promotions_1 = require("@civ-clone/core-unit-promotion/promotions");
@@ -20,7 +21,10 @@ const taughtIn = (city, entry, game) => (0, buildings_1.workingIn)(city, game).r
         ((_f = (_d = building.unitCombatFreeExperiences) === null || _d === void 0 ? void 0 : _d[(_e = entry.combatType) !== null && _e !== void 0 ? _e : '']) !== null && _f !== void 0 ? _f : 0);
 }, 0) +
     (0, buildings_1.workingFor)(city.player(), game).reduce((total, { entry: building }) => { var _a; return total + ((_a = building.globalExperience) !== null && _a !== void 0 ? _a : 0); }, 0) +
-    (0, civics_1.civicTotal)(city.player(), ({ freeExperience }) => freeExperience, game);
+    (0, civics_1.civicTotal)(city.player(), ({ freeExperience }) => freeExperience, game) +
+    ((0, religions_1.hasStateReligion)(city, game)
+        ? (0, civics_1.civicTotal)(city.player(), ({ stateReligionFreeExperience }) => stateReligionFreeExperience, game)
+        : 0);
 exports.taughtIn = taughtIn;
 /** Gives `unit` what it has from `city`, which has made it: no more than `most` says of what that teaches. */
 const teach = (unit, city, game, most = (experience) => experience) => {

@@ -14,6 +14,7 @@ require("./improvements");
 require("./processes");
 require("./promotions");
 require("./resources");
+require("./religion");
 require("./science");
 require("./trade");
 require("./trade-rate");

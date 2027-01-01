@@ -1,6 +1,7 @@
 import { Build, IBuildCriterion } from '@civ-clone/core-city-build/Rules/Build';
 import { KnownBuilding, buildingTable } from '../../buildingTable';
 import { buildingsIn, countOf, versionFor } from '../../lib/buildings';
+import { hasReligion } from '../../../religion/lib/religions';
 import { isOnRiver } from '../../../world/lib/onTile';
 import City from '@civ-clone/core-city/City';
 import CityImprovement from '@civ-clone/core-city-improvement/CityImprovement';
@@ -121,6 +122,13 @@ export const getRules = (game: Game): ReturnType<typeof oneEachRules> => [
                     !other.city().destroyed() &&
                     (other.building()?.item() as unknown) === building
                 )
+            ),
+          ]
+        : []),
+      ...(entry.prereqReligion !== undefined
+        ? [
+            rule('religion', (city) =>
+              hasReligion(city, entry.prereqReligion!, game)
             ),
           ]
         : []),

@@ -1,3 +1,4 @@
+import { specialBuildings } from '../tables/specialBuildings';
 import * as classes from './Buildings';
 import { BuildingClassEntry, buildingClasses } from '../tables/buildingClasses';
 import { BuildingEntry, buildings } from '../tables/buildings';
@@ -25,9 +26,37 @@ const named: { [key: string]: string } = {
       named[key] ?? key.replace(/^The(?=[A-Z])/, '')
     ];
 
+/** A Temple is a Temple whoever's it is: what goes for all of its sort goes for `entry` too. */
+const withItsSort = (entry: BuildingEntry): BuildingEntry => {
+  const sort = specialBuildings.find(
+    ({ key }) => key === entry.specialBuildingType
+  );
+
+  return sort === undefined
+    ? entry
+    : {
+        ...entry,
+        ...(sort.techPrereq === undefined
+          ? {}
+          : { techTypes: [...(entry.techTypes ?? []), sort.techPrereq] }),
+        ...(sort.obsoleteTech === undefined
+          ? {}
+          : { obsoleteTech: sort.obsoleteTech }),
+        ...(sort.productionTraits === undefined
+          ? {}
+          : {
+              productionTraits: {
+                ...entry.productionTraits,
+                ...sort.productionTraits,
+              },
+            }),
+      };
+};
+
 /** Every building and wonder, in the order the game lists them. */
-export const buildingTable: KnownBuilding[] = buildings.map((entry) => {
-  const kind = buildingClasses.find(({ key }) => key === entry.buildingClass)!;
+export const buildingTable: KnownBuilding[] = buildings.map((row) => {
+  const entry = withItsSort(row),
+    kind = buildingClasses.find(({ key }) => key === entry.buildingClass)!;
 
   return {
     building: classOf(entry.key),

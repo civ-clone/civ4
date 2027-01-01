@@ -13,6 +13,7 @@ import { cultureInCities } from '../CultureInCity';
 import { cultureOnTiles } from '../CultureOnTile';
 import { defines } from '../../tables/defines';
 import { eraIndex } from '../../science/lib/era';
+import { hasStateReligion } from '../../religion/lib/religions';
 import { holderOf } from '@civ-clone/core-territory/TileOwner';
 import isBarbarian from '@civ-clone/base-civilization-barbarian/isBarbarian';
 import { isAlive, unrestIn } from './cityCulture';
@@ -25,8 +26,10 @@ const {
   BASE_REVOLT_OCCUPATION_TURNS,
   MAX_HIT_POINTS,
   NUM_WARNING_REVOLTS,
+  REVOLT_DEFENSE_STATE_RELIGION_MODIFIER,
   REVOLT_FREE_UNITS_PERCENT,
   REVOLT_OCCUPATION_TURNS_PERCENT,
+  REVOLT_OFFENSE_STATE_RELIGION_MODIFIER,
   REVOLT_TEST_PROB,
   REVOLT_TOTAL_CULTURE_MODIFIER,
 } = defines;
@@ -59,15 +62,19 @@ export const pullOf = (city: City, player: Player, game: Game): number => {
       .filter((tile) => holderOf(tile) === player).length,
     strength = 1 + 2 * mostPeopleIn(city, game) + beside * (worldEra(game) + 1);
 
-  return Math.floor(
-    (strength *
-      Math.max(
-        0,
-        Math.trunc(
-          (REVOLT_TOTAL_CULTURE_MODIFIER * (theirs - ours + 1)) / (theirs + 1)
-        ) + 100
-      )) /
-      100
+  // Theirs draws them, if it's here, and their own holds them.
+  return [
+    Math.trunc(
+      (REVOLT_TOTAL_CULTURE_MODIFIER * (theirs - ours + 1)) / (theirs + 1)
+    ),
+    hasStateReligion(city, game, player)
+      ? REVOLT_OFFENSE_STATE_RELIGION_MODIFIER
+      : 0,
+    hasStateReligion(city, game) ? REVOLT_DEFENSE_STATE_RELIGION_MODIFIER : 0,
+  ].reduce(
+    (total, modifier) =>
+      Math.floor((total * Math.max(0, modifier + 100)) / 100),
+    strength
   );
 };
 

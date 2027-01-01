@@ -4,6 +4,7 @@ exports.sharesOf = exports.percentOf = exports.tradeModifiers = exports.commerce
 const traits_1 = require("../../civilizations/lib/traits");
 const power_1 = require("./power");
 const resources_1 = require("../../network/lib/resources");
+const religions_1 = require("../../religion/lib/religions");
 const civics_1 = require("../../civics/lib/civics");
 const unitTable_1 = require("../../unit/unitTable");
 const buildingTable_1 = require("../../buildings/buildingTable");
@@ -28,6 +29,9 @@ const productionModifiers = (city, item, game) => {
                 (isCapital(city, game) ? (_b = capitalYieldModifiers === null || capitalYieldModifiers === void 0 ? void 0 : capitalYieldModifiers.production) !== null && _b !== void 0 ? _b : 0 : 0) +
                 ((unit === null || unit === void 0 ? void 0 : unit.militaryProduction) ? militaryProductionModifier !== null && militaryProductionModifier !== void 0 ? militaryProductionModifier : 0 : 0);
         }, game),
+        ...(building !== null && (0, religions_1.hasStateReligion)(city, game)
+            ? (0, civics_1.fromCivics)(city.player(), ({ stateReligionBuildingProductionModifier }) => stateReligionBuildingProductionModifier, game)
+            : []),
         // What it's made of comes ready to hand.
         ...Object.entries((_b = building === null || building === void 0 ? void 0 : building.entry.bonusProductionModifiers) !== null && _b !== void 0 ? _b : {}).filter(([key]) => resources.has(key)),
         ...(0, buildings_1.workingIn)(city, game).map(({ building, entry }) => {

@@ -39,6 +39,10 @@ class PlayerCivics extends DataObject_1.DataObject {
     fallBackOn(civics) {
         this._civics = [...civics];
     }
+    /** More of it, for something else that's changed. */
+    addAnarchy(turns) {
+        this._anarchy += turns;
+    }
     /** A turn nearer to being free to change again. */
     settle() {
         this._settling = Math.max(0, this._settling - 1);
@@ -61,6 +65,16 @@ class PlayerCivicsRegistry extends EntityRegistry_1.EntityRegistry {
     getByPlayer(player) {
         var _a;
         return (_a = this._byPlayer.get(player)[0]) !== null && _a !== void 0 ? _a : null;
+    }
+    /** The same, beginning with `civics` the first time it's wanted. */
+    forPlayer(player, civics) {
+        const existing = this.getByPlayer(player);
+        if (existing !== null) {
+            return existing;
+        }
+        const own = new PlayerCivics(player, civics);
+        this.register(own);
+        return own;
     }
 }
 exports.PlayerCivicsRegistry = PlayerCivicsRegistry;

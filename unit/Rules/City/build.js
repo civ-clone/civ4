@@ -1,6 +1,11 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getRules = void 0;
+const buildingTable_1 = require("../../../buildings/buildingTable");
+const buildings_1 = require("../../../buildings/lib/buildings");
+const civics_1 = require("../../../civics/lib/civics");
+const religions_1 = require("../../../religion/lib/religions");
+const unitClasses_1 = require("../../../tables/unitClasses");
 const Build_1 = require("@civ-clone/core-city-build/Rules/Build");
 const unitTable_1 = require("../../unitTable");
 const training_1 = require("../../lib/training");
@@ -15,6 +20,34 @@ const getRules = (game) => {
     return [
         rule('own-version', (known, city) => (0, training_1.unitFor)(city.player(), known.entry.class) === known),
         rule('site', (known, city) => (0, training_1.isTrainingGround)(known, city, game)),
+        rule('religion', ({ entry }, city) => entry.prereqReligion === undefined ||
+            (0, religions_1.hasReligion)(city, entry.prereqReligion, game)),
+        rule('building', ({ entry }, city) => {
+            if (entry.prereqBuilding === undefined) {
+                return true;
+            }
+            const needed = (0, buildingTable_1.buildingCalled)(entry.prereqBuilding);
+            // Some civics have no need of it.
+            return ((0, buildings_1.buildingsIn)(city, game).includes(needed) ||
+                (0, civics_1.hasCivic)(city.player(), ({ specialBuildingNotRequireds }) => (specialBuildingNotRequireds === null || specialBuildingNotRequireds === void 0 ? void 0 : specialBuildingNotRequireds[needed.entry.specialBuildingType]) !== undefined, game));
+        }),
+        // No more than so many at a time, with those being trained.
+        rule('limit', (known, city) => {
+            const most = unitClasses_1.unitClasses.find(({ key }) => key === known.entry.class).maxPlayerInstances;
+            return (most === undefined ||
+                game.units
+                    .getByPlayer(city.player())
+                    .filter((unit) => !unit.destroyed() && (0, unitTable_1.knownUnit)(unit) === known)
+                    .length +
+                    game.cityBuilds.filter((other) => {
+                        var _a;
+                        return other.city() !== city &&
+                            other.city().player() === city.player() &&
+                            !other.city().destroyed() &&
+                            ((_a = other.building()) === null || _a === void 0 ? void 0 : _a.item()) === known.unit;
+                    }).length <
+                    most);
+        }),
         rule('not-outdone', (known, city) => !(0, training_1.isOutdone)(known, city, game)),
     ];
 };

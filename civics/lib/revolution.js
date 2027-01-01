@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.adoptCivics = exports.resettle = exports.civicsToAdopt = exports.anarchyToAdopt = void 0;
+exports.adoptCivics = exports.resettle = exports.civicsToAdopt = exports.anarchyToAdopt = exports.beginAnarchy = exports.turnsHeldTo = exports.anarchyForCities = void 0;
 const civics_1 = require("./civics");
 const civics_2 = require("../../tables/civics");
 const PlayerCivics_1 = require("../PlayerCivics");
@@ -25,18 +25,17 @@ const withChanges = (player, keys, game) => (0, civics_1.civicsOf)(player, game)
 });
 /** By how many percent Anarchy is longer than it'd be: a wonder can do away with it. */
 const anarchyModifier = (player, game) => (0, buildings_1.workingFor)(player, game).reduce((total, { entry }) => { var _a; return total + ((_a = entry.anarchyModifier) !== null && _a !== void 0 ? _a : 0); }, 100);
-/** How many turns of Anarchy it takes `player` to change `changed` of their civics. */
-const anarchyOf = (player, changed, game) => {
+/** How many turns of Anarchy a change that takes `base` and more for every so many cities comes to, for `player`. */
+const anarchyForCities = (player, base, game) => {
     const longest = Math.min(defines_1.defines.MAX_ANARCHY_TURNS, 
     // Below nothing in the tables is for a trait that has no say in it, and left out is none at all.
     ...(0, traits_1.traitsOf)(player)
         .map(({ maxAnarchy }) => maxAnarchy !== null && maxAnarchy !== void 0 ? maxAnarchy : 0)
         .filter((turns) => turns >= 0));
-    if (longest === 0 || changed.length === 0) {
+    if (longest === 0) {
         return 0;
     }
-    const turns = Math.floor(((changed.reduce((total, civic) => total + civic.anarchyLength, 0) +
-        defines_1.defines.BASE_CIVIC_ANARCHY_LENGTH +
+    const turns = Math.floor(((base +
         Math.floor((game.cities.getByPlayer(player).length *
             (0, worldSize_1.default)(game.landMasses).numCitiesAnarchyPercent) /
             100)) *
@@ -47,10 +46,27 @@ const anarchyOf = (player, changed, game) => {
         : Math.min(longest, Math.max(1, Math.floor((Math.floor((turns * speed.anarchyPercent) / 100) * startPercent) /
             100)));
 };
+exports.anarchyForCities = anarchyForCities;
+/** For how many turns `player` holds to a change, where it's `turns` for most. */
+const turnsHeldTo = (player, turns, game) => Math.max(1, Math.floor((anarchyModifier(player, game) * turns) / 100));
+exports.turnsHeldTo = turnsHeldTo;
+/** As many more `turns` of Anarchy among `player`'s people. */
+const beginAnarchy = (player, turns, game) => {
+    if (turns > 0) {
+        game
+            .extension(PlayerCivics_1.playerCivics)
+            .forPlayer(player, (0, civics_1.civicsOf)(player, game).map(({ key }) => key))
+            .addAnarchy(turns);
+    }
+};
+exports.beginAnarchy = beginAnarchy;
 /** How many turns of Anarchy there'd be if `player` took up each of `keys`. */
 const anarchyToAdopt = (player, keys, game) => {
-    const now = (0, civics_1.civicsOf)(player, game);
-    return anarchyOf(player, withChanges(player, keys, game).filter((civic) => !now.includes(civic)), game);
+    const now = (0, civics_1.civicsOf)(player, game), changed = withChanges(player, keys, game).filter((civic) => !now.includes(civic));
+    return changed.length === 0
+        ? 0
+        : (0, exports.anarchyForCities)(player, changed.reduce((total, civic) => total + civic.anarchyLength, 0) +
+            defines_1.defines.BASE_CIVIC_ANARCHY_LENGTH, game);
 };
 exports.anarchyToAdopt = anarchyToAdopt;
 /** What `player` could take up now that they don't have: nothing during Anarchy, nor for a while after they last did. */
@@ -83,11 +99,11 @@ const adoptCivics = (player, keys, game) => {
         !chosen.every((civic) => civic !== null && offered.includes(civic))) {
         return false;
     }
-    const anarchy = (0, exports.anarchyToAdopt)(player, keys, game), settling = Math.max(1, Math.floor((anarchyModifier(player, game) * defines_1.defines.MIN_REVOLUTION_TURNS) / 100)) + anarchy, next = withChanges(player, keys, game).map(({ key }) => key), registry = game.extension(PlayerCivics_1.playerCivics), existing = registry.getByPlayer(player), own = existing !== null && existing !== void 0 ? existing : new PlayerCivics_1.default(player, next);
-    if (existing === null) {
-        registry.register(own);
-    }
-    own.change(next, anarchy, settling);
+    const anarchy = (0, exports.anarchyToAdopt)(player, keys, game), settling = (0, exports.turnsHeldTo)(player, defines_1.defines.MIN_REVOLUTION_TURNS, game) + anarchy, next = withChanges(player, keys, game).map(({ key }) => key);
+    game
+        .extension(PlayerCivics_1.playerCivics)
+        .forPlayer(player, next)
+        .change(next, anarchy, settling);
     (0, exports.resettle)(player, game);
     game.engine.emit('player:civics-changed', player, keys, anarchy);
     return true;

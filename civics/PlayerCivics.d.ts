@@ -19,6 +19,8 @@ export declare class PlayerCivics extends DataObject {
   change(civics: string[], anarchy: number, settling: number): void;
   /** Has to make do with `civics`, and is no less free to change them than before. */
   fallBackOn(civics: string[]): void;
+  /** More of it, for something else that's changed. */
+  addAnarchy(turns: number): void;
   /** A turn nearer to being free to change again. */
   settle(): void;
   /** A turn of Anarchy is over: says whether that was the last. */
@@ -28,6 +30,8 @@ export declare class PlayerCivicsRegistry extends EntityRegistry<PlayerCivics> {
   private _byPlayer;
   constructor();
   getByPlayer(player: Player): PlayerCivics | null;
+  /** The same, beginning with `civics` the first time it's wanted. */
+  forPlayer(player: Player, civics: string[]): PlayerCivics;
 }
 /** Saved with the game. Whoever isn't among them hasn't changed anything yet. */
 export declare const playerCivics: import('@civ-clone/core-game/Extension').Extension<PlayerCivicsRegistry>;

@@ -9,6 +9,7 @@ import CityBuild from '@civ-clone/core-city-build/CityBuild';
 import Criterion from '@civ-clone/core-rule/Criterion';
 import Effect from '@civ-clone/core-rule/Effect';
 import { Game } from '@civ-clone/core-game';
+import { hasStateReligion } from '../../religion/lib/religions';
 import { civicTotal } from '../../civics/lib/civics';
 import Unit from '@civ-clone/core-unit/Unit';
 import { UnitEntry } from '../../tables/units';
@@ -30,7 +31,14 @@ export const taughtIn = (city: City, entry: UnitEntry, game: Game): number =>
     (total, { entry: building }) => total + (building.globalExperience ?? 0),
     0
   ) +
-  civicTotal(city.player(), ({ freeExperience }) => freeExperience, game);
+  civicTotal(city.player(), ({ freeExperience }) => freeExperience, game) +
+  (hasStateReligion(city, game)
+    ? civicTotal(
+        city.player(),
+        ({ stateReligionFreeExperience }) => stateReligionFreeExperience,
+        game
+      )
+    : 0);
 
 /** Gives `unit` what it has from `city`, which has made it: no more than `most` says of what that teaches. */
 export const teach = (
