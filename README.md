@@ -3,7 +3,8 @@
 Civilization IV's rules for civ-clone: Beyond the Sword, version 3.19. So far it has the tables they are built from,
 the advances, the difficulty levels, the years, the world with its resources and improvements, units and their
 promotions, buildings and cities, their culture and borders, its civilizations and leaders, the civics they govern by,
-their religions, their great people and golden ages, and no game can be played with it yet.
+their religions, their great people and golden ages, how a game begins and who's met in it, and no game can be played
+with it yet.
 
 `tables` has the numbers of the game's own rules files, made by `tools/make-tables.py` from a player's own copy:
 
@@ -23,7 +24,7 @@ first, then Warlords', then the original game's, as the game does.
   spies' missions, a Great Spy's too, wait for their own rules, and nuclear weapons for the Manhattan Project.
 - A unit upgrades on its player's own land but not aboard a ship, where in the original it can there too.
 - A submarine or stealth ship in a city that's taken is lost, where in the original one that nobody saw stays there.
-- Pillaging gives no gold, and ships at sea can't stop it.
+- Ships at sea can't stop somebody pillaging there.
 - A wonder somebody else has built first leaves nothing of what went into it.
 - What a city's resources bring is worked out from the roads, rivers and waters that join it to them, but ships don't
   blockade it, and nobody trades a resource away. Coal and Oil no city is joined to don't do for a Railroad beside
@@ -31,11 +32,11 @@ first, then Warlords', then the original game's, as the game does.
 - War doesn't yet weigh on people, but for those who share a religion with who they fight.
 - Leaders differ in what they're good at, but not yet in how the computer plays them. Computer players do nothing yet
   with their great people.
-- What civics do for cottages, corporations, and for how soon people tire of war, is to come. Nobody's asked to take up
-  a civic or a religion by somebody else, and computer players don't yet take any up. Everything's prices are those of
-  a game at Normal speed. Who goes first when a player can't pay their units is our own guess at what each is for, as
-  the original's table of that isn't here. A city set to choose for itself while it makes Wealth goes on with that
-  until something else is queued.
+- What civics do for corporations, and for how soon people tire of war, is to come. Nobody's asked to take up a civic
+  or a religion by somebody else, and computer players don't yet take any up. Everything's prices are those of a game
+  at Normal speed. Who goes first when a player can't pay their units is our own guess at what each is for, as the
+  original's table of that isn't here. A city set to choose for itself while it makes Wealth goes on with that until
+  something else is queued.
 - Nobody's held off land for a while after a city there is taken, a unit that's sent home and has nowhere to go stays
   where it is, and a bombardment doesn't wear down what a city's walls or culture do for it.
 - A Citizen somebody has chosen to leave idle can't be told from one with nothing to do, so goes to work once their
@@ -59,3 +60,8 @@ first, then Warlords', then the original game's, as the game does.
 - What a golden age adds begins with the turn after the one it's begun in, so it's a turn longer without Anarchy than
   the original's. The Taj Mahal adds as many turns to one that's on as it would begin with, where the original adds one
   more.
+- Somewhere to start is chosen for what's around it and how far it is from everybody else, but the land there isn't
+  changed to make one start as good as another, and there's no Earth to play on.
+- A village that somebody's borders reach stays there until a unit of theirs goes in. A unit on a hill or a mountain
+  sees a tile further whatever is in the way, and woods and hills hide nothing.
+- A mine that's worked never turns up a resource nobody knew of.
