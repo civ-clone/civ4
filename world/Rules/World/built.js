@@ -12,9 +12,11 @@ const layRivers_1 = require("../../lib/layRivers");
  */
 const getRules = (terrainFeatureRegistry, randomNumberGenerator) => [
     new Shaped_1.default('civ4-world:world/shaped/terrain', new High_1.default(), new Effect_1.default((world) => {
+        (0, shapeWorld_1.fillLakes)(world);
         (0, shapeWorld_1.shapeWater)(world);
         (0, shapeWorld_1.shapeLand)(world, terrainFeatureRegistry, randomNumberGenerator);
         (0, layRivers_1.default)(world, terrainFeatureRegistry, randomNumberGenerator);
+        (0, shapeWorld_1.addLakes)(world, terrainFeatureRegistry, randomNumberGenerator);
         (0, shapeWorld_1.shapeFeatures)(world, terrainFeatureRegistry, randomNumberGenerator);
     })),
 ];

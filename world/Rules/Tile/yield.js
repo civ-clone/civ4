@@ -16,14 +16,14 @@ const kinds = [
 ], changeOf = (kind, change) => { var _a, _b; return (_b = (_a = yields_1.yields.find(({ key }) => key.toLowerCase() === kind)) === null || _a === void 0 ? void 0 : _a[change]) !== null && _b !== void 0 ? _b : 0; };
 /**
  * What `tile` makes before anybody works on it: its ground, a hill's and a lake's changes, what grows there and the river
- *  along it, and the `resource` on it. Never less than nothing. Woods take the commerce of a river from the ground
+ *  by it, and the `resource` on it. Never less than nothing. Woods take the commerce of a river from the ground
  *  beneath them. Nobody works a Peak or a frozen sea, whatever is there.
  */
 const natureOf = (tile, terrainFeatureRegistry, resource = {}) => {
     const terrain = tile.terrain(), ground = (0, terrainTable_1.terrainEntry)(terrain), over = terrainFeatureRegistry
         .getByTerrain(terrain)
         .map(terrainTable_1.featureEntry)
-        .filter((entry) => entry !== null)[0], hill = (0, onTile_1.isHill)(tile, terrainFeatureRegistry), lake = (0, freshWater_1.isLake)(tile), river = (0, onTile_1.isRiverSide)(tile, terrainFeatureRegistry), made = { food: 0, production: 0, commerce: 0 };
+        .filter((entry) => entry !== null)[0], hill = (0, onTile_1.isHill)(tile, terrainFeatureRegistry), lake = (0, freshWater_1.isLake)(tile), river = (0, onTile_1.isOnRiver)(tile, terrainFeatureRegistry), made = { food: 0, production: 0, commerce: 0 };
     if (ground === null || (0, onTile_1.isPeak)(tile) || (over === null || over === void 0 ? void 0 : over.impassable)) {
         return made;
     }

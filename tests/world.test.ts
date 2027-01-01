@@ -15,11 +15,10 @@ import {
   Jungle,
   Oasis,
   River,
-  SeaIce,
 } from '../world/TerrainFeatures';
 import { Food, Production, Trade } from '../world/Yields';
 import { Game, defaultGame } from '@civ-clone/core-game';
-import { featureOn, isPeak, riverBetween } from '../world/lib/onTile';
+import { featureOn, isHill, isPeak, riverBetween } from '../world/lib/onTile';
 import { featureTable, suits, terrainTable } from '../world/terrainTable';
 import { hasFreshWater, isLake } from '../world/lib/freshWater';
 import Generator from '@civ-clone/core-world-generator/Generator';
@@ -32,13 +31,14 @@ import World from '@civ-clone/core-world/World';
 import { createRng } from '@civ-clone/core-random/Rng';
 import { defines } from '../tables/defines';
 import { expect } from 'chai';
+import { Hills } from '@civ-clone/base-terrain-hills/Hills';
 import { hydrate } from '@civ-clone/core-save-game/hydrate';
 import { instance as worldSizes } from '@civ-clone/core-world-generator/WorldSizeRegistry';
 import layRivers, { runAlong } from '../world/lib/layRivers';
 import { register } from '../world/registerRules';
 import { registerClasses } from '@civ-clone/core-save-game/registerClasses';
 import { save } from '@civ-clone/core-save-game/save';
-import { shapeWater } from '../world/lib/shapeWorld';
+import { shapeLand, shapeWater } from '../world/lib/shapeWorld';
 
 const newGame = (seed = 1): Game => {
     const game = new Game({ rng: createRng(seed) });
@@ -57,6 +57,7 @@ const newGame = (seed = 1): Game => {
     m: Mountains,
     o: Ocean,
     c: Coast,
+    h: Hills,
   },
   worldOf = async (game: Game, rows: string[]): Promise<World> => {
     class Drawn extends Generator {
@@ -80,6 +81,16 @@ const newGame = (seed = 1): Game => {
     await world.build();
 
     return world;
+  },
+  // Land of a width and a height with sea all round it.
+  island = (width: number, height: number): string[] => {
+    const sea = 'o'.repeat(width + 12);
+
+    return [
+      ...Array(6).fill(sea),
+      ...Array(height).fill('oooooo' + 'g'.repeat(width) + 'oooooo'),
+      ...Array(6).fill(sea),
+    ];
   },
   put = (game: Game, tile: Tile, ...types: (typeof TerrainFeature)[]): void => {
     game.terrainFeatures.register(
@@ -273,52 +284,164 @@ describe('world', (): void => {
 
   it('should have a river for so much land, each from inland to the water', async (): Promise<void> => {
     const game = newGame(3),
-      row = 'o'.repeat(6) + 'g'.repeat(28) + 'o'.repeat(6),
-      world = await worldOf(game, [
-        ...Array(4).fill('o'.repeat(40)),
-        ...Array(22).fill(row),
-        ...Array(4).fill('o'.repeat(40)),
-      ]);
+      world = await worldOf(game, island(28, 22));
 
     shapeWater(world);
 
     const rivers = layRivers(world, game.terrainFeatures, game.rng),
-      laid = rivers.reduce((total, river) => total + river.length, 0),
+      laid = rivers.reduce((total, { steps }) => total + steps.length, 0),
       wanted = Math.floor((28 * 22) / defines.PLOTS_PER_RIVER_EDGE);
 
     expect(rivers.length).to.be.greaterThan(1);
     expect(laid).to.be.within(wanted, wanted + 30);
 
-    const corners = (tile: Tile): Tile[] => [
-      tile,
-      tile.neighbour('n')!,
-      tile.neighbour('w')!,
-      tile.neighbour('nw')!,
-    ];
+    const atWater = (corner: Tile): boolean =>
+      [
+        corner,
+        corner.neighbour('n')!,
+        corner.neighbour('w')!,
+        corner.neighbour('nw')!,
+      ].some((tile) => tile.isWater());
 
-    rivers.forEach((river) => {
-      // Each step is from where the last one came to, and only the last comes to the water, or to another river.
-      river
-        .slice(0, -1)
-        .forEach(({ to }) =>
-          expect(corners(to).some((tile) => tile.isWater())).to.equal(false)
-        );
+    rivers.forEach(({ source, steps }, index) => {
+      const mouth = steps[steps.length - 1].to;
+
+      // It rises inland, and only its last step comes to the water, or to a river that was there.
       expect(
-        corners(river[river.length - 1].to).some((tile) => tile.isWater()) ||
-          rivers.some(
-            (other) =>
-              other !== river &&
-              other.some(({ to }) => to === river[river.length - 1].to)
-          )
+        [source, ...steps.slice(0, -1).map(({ to }) => to)].some(atWater)
+      ).to.equal(false);
+      expect(
+        atWater(mouth) ||
+          rivers
+            .slice(0, index)
+            .some(
+              (other) =>
+                other.source === mouth ||
+                other.steps.some(({ to }) => to === mouth)
+            )
       ).to.equal(true);
 
-      river.forEach(({ tile, edge }) => {
+      steps.forEach(({ tile, edge }) => {
         expect(tile.isLand() && tile.neighbour(edge)!.isLand()).to.equal(true);
         expect(
           riverBetween(tile, tile.neighbour(edge)!, game.terrainFeatures)
         ).to.equal(true);
       });
     });
+  });
+
+  it('should have rivers rise by high ground first, and none where the sea is too near', async (): Promise<void> => {
+    for (const seed of [1, 2, 3]) {
+      const game = newGame(seed),
+        world = await worldOf(game, island(24, 20)),
+        hill = world.get(18, 14);
+
+      put(game, hill, Hill);
+
+      const [{ source }] = layRivers(world, game.terrainFeatures, game.rng);
+
+      expect([
+        hill,
+        hill.neighbour('e'),
+        hill.neighbour('s'),
+        hill.neighbour('se'),
+      ]).to.include(source);
+
+      // A hill by the shore has none of its own, and nor has a strip with the sea in reach of all of it.
+      const shore = await worldOf(game, island(24, 20)),
+        near = shore.get(18, 7);
+
+      put(game, near, Hill);
+
+      const rises = [
+        near,
+        near.neighbour('e'),
+        near.neighbour('s'),
+        near.neighbour('se'),
+      ];
+
+      expect(rises).not.to.include(
+        layRivers(shore, game.terrainFeatures, game.rng)[0].source
+      );
+
+      const narrow = await worldOf(game, island(24, 2));
+
+      expect(layRivers(narrow, game.terrainFeatures, game.rng)).to.eql([]);
+    }
+  });
+
+  it('should have a river cross the corner it turns at, and not one it only comes near', async (): Promise<void> => {
+    const game = newGame(),
+      world = await worldOf(game, ['gggg', 'gggg', 'gggg', 'gggg']),
+      [turn, across, north, beyond] = [
+        world.get(2, 2),
+        world.get(1, 1),
+        world.get(2, 1),
+        world.get(3, 3),
+      ];
+
+    runAlong(turn, 'w', game.terrainFeatures);
+    expect(riverBetween(turn, across, game.terrainFeatures)).to.equal(false);
+
+    runAlong(turn, 'n', game.terrainFeatures);
+    expect(riverBetween(turn, across, game.terrainFeatures)).to.equal(true);
+    expect(riverBetween(across, turn, game.terrainFeatures)).to.equal(true);
+    expect(riverBetween(turn, beyond, game.terrainFeatures)).to.equal(false);
+
+    // So the tile outside the bend has the river's commerce and its water too.
+    expect([made(game, across), made(game, beyond)]).to.eql([
+      [2, 0, 1],
+      [2, 0, 0],
+    ]);
+    expect(hasFreshWater(across, game.terrainFeatures)).to.equal(true);
+    expect(hasFreshWater(beyond, game.terrainFeatures)).to.equal(false);
+    expect(hasFreshWater(north, game.terrainFeatures)).to.equal(true);
+  });
+
+  it('should have a lake of up to nine tiles, and no fresh water on a Peak', async (): Promise<void> => {
+    const game = newGame(),
+      world = await worldOf(game, [
+        'gggggggggggg',
+        'gooogggoooog',
+        'goooggmooogg',
+        'gooogggooogg',
+        'gggggggggggg',
+      ]);
+
+    expect(isLake(world.get(2, 2))).to.equal(true);
+    expect(isLake(world.get(8, 2))).to.equal(false);
+
+    shapeWater(world);
+    // The middle of a lake is Coast too.
+    expect(world.get(2, 2).terrain()).to.be.instanceOf(Coast);
+
+    const wet = await worldOf(game, ['mg', 'og', 'gg', 'gg', 'gg', 'gg']);
+
+    expect(
+      [wet.get(0, 0), wet.get(1, 0)].map((tile) =>
+        hasFreshWater(tile, game.terrainFeatures)
+      )
+    ).to.eql([false, true]);
+  });
+
+  it('should have a hill stand on the ground around it', async (): Promise<void> => {
+    const game = newGame(),
+      world = await worldOf(game, [
+        'pppppppddddddd',
+        'pphppppddddhdd',
+        'pppppppddddddd',
+        'pppppppddddddd',
+        'pppppppddddddd',
+      ]);
+
+    shapeLand(world, game.terrainFeatures, game.rng);
+
+    expect(
+      [world.get(2, 1), world.get(11, 1)].map(
+        (tile) => tile.terrain().constructor.name
+      )
+    ).to.eql(['Plains', 'Desert']);
+    expect(isHill(world.get(2, 1), game.terrainFeatures)).to.equal(true);
   });
 
   it('should make a random world with something of everything', async (): Promise<void> => {
@@ -337,7 +460,7 @@ describe('world', (): void => {
       )
     ).to.equal(true);
     expect(land.length / tiles.length).to.be.within(0.15, 0.45);
-    [Hill, Forest, Jungle, River, SeaIce, FloodPlains].forEach((FeatureType) =>
+    [Hill, Forest, Jungle, River, FloodPlains].forEach((FeatureType) =>
       expect(count(FeatureType), FeatureType.name).to.be.greaterThan(0)
     );
     expect(tiles.some(isPeak)).to.equal(true);
@@ -363,6 +486,30 @@ describe('world', (): void => {
         );
       }
     });
+
+    // Rivers about as the game has them, for the land there is, and its few lakes.
+    const edges =
+      tiles.reduce(
+        (total, tile) =>
+          total +
+          (featureOn(tile, River, game.terrainFeatures)?.edges().length ?? 0),
+        0
+      ) / 2;
+
+    expect(edges / (land.length / defines.PLOTS_PER_RIVER_EDGE)).to.be.within(
+      0.6,
+      1.4
+    );
+    expect(tiles.filter(isLake).length / land.length).to.be.lessThan(0.03);
+
+    // An Oasis is only ever in dry desert.
+    tiles
+      .filter((tile) => featureOn(tile, Oasis, game.terrainFeatures))
+      .forEach((tile) => {
+        expect(tile.terrain()).to.be.instanceOf(Desert);
+        expect(tile.isCoast()).to.equal(false);
+        expect(featureOn(tile, River, game.terrainFeatures)).to.equal(null);
+      });
 
     // Some hills are wooded, which no other game here has.
     expect(

@@ -1,6 +1,6 @@
 import { Food, Production, Trade } from '../../Yields';
 import { featureEntry, terrainEntry } from '../../terrainTable';
-import { isHill, isPeak, isRiverSide } from '../../lib/onTile';
+import { isHill, isPeak, isOnRiver } from '../../lib/onTile';
 import Effect from '@civ-clone/core-rule/Effect';
 import { Game } from '@civ-clone/core-game';
 import Player from '@civ-clone/core-player/Player';
@@ -27,7 +27,7 @@ const kinds: [Kind, new (value: number, provider?: string) => Yield][] = [
 
 /**
  * What `tile` makes before anybody works on it: its ground, a hill's and a lake's changes, what grows there and the river
- *  along it, and the `resource` on it. Never less than nothing. Woods take the commerce of a river from the ground
+ *  by it, and the `resource` on it. Never less than nothing. Woods take the commerce of a river from the ground
  *  beneath them. Nobody works a Peak or a frozen sea, whatever is there.
  */
 export const natureOf = (
@@ -43,7 +43,7 @@ export const natureOf = (
       .filter((entry) => entry !== null)[0],
     hill = isHill(tile, terrainFeatureRegistry),
     lake = isLake(tile),
-    river = isRiverSide(tile, terrainFeatureRegistry),
+    river = isOnRiver(tile, terrainFeatureRegistry),
     made = { food: 0, production: 0, commerce: 0 };
 
   if (ground === null || isPeak(tile) || over?.impassable) {

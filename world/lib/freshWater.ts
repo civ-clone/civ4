@@ -1,39 +1,22 @@
 import { Oasis } from '../TerrainFeatures';
 import { TerrainFeatureRegistry } from '@civ-clone/core-terrain-feature/TerrainFeatureRegistry';
 import Tile from '@civ-clone/core-world/Tile';
+import waterBodyHasAtLeast from '@civ-clone/base-barbarians/lib/waterBody';
 import { defines } from '../../tables/defines';
-import { featureOn, isPeak, isRiverSide } from './onTile';
+import { featureOn, isPeak, isOnRiver } from './onTile';
 
-/** Whether `tile` is water in a body no larger than a lake's. Counted only as far as it takes to tell. */
-export const isLake = (tile: Tile): boolean => {
-  if (!tile.isWater()) {
-    return false;
-  }
+/** Whether `tile` is water in a body no larger than a lake's. */
+export const isLake = (tile: Tile): boolean =>
+  tile.isWater() && !waterBodyHasAtLeast(tile, defines.LAKE_MAX_AREA_SIZE + 1);
 
-  const body = new Set<Tile>([tile]);
-
-  for (const water of body) {
-    if (body.size > defines.LAKE_MAX_AREA_SIZE) {
-      return false;
-    }
-
-    water
-      .getNeighbours()
-      .filter((beside) => beside.isWater())
-      .forEach((beside) => body.add(beside));
-  }
-
-  return body.size <= defines.LAKE_MAX_AREA_SIZE;
-};
-
-/** Whether `tile` is land with fresh water: a river along it, or a lake or an oasis on it or beside it. */
+/** Whether `tile` is land with fresh water: a river by it, or a lake or an oasis on it or beside it. */
 export const hasFreshWater = (
   tile: Tile,
   terrainFeatureRegistry: TerrainFeatureRegistry
 ): boolean =>
   tile.isLand() &&
   !isPeak(tile) &&
-  (isRiverSide(tile, terrainFeatureRegistry) ||
+  (isOnRiver(tile, terrainFeatureRegistry) ||
     [tile, ...tile.getNeighbours()].some(
       (beside) =>
         isLake(beside) ||

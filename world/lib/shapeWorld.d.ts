@@ -1,9 +1,15 @@
 import { TerrainFeatureRegistry } from '@civ-clone/core-terrain-feature/TerrainFeatureRegistry';
 import World from '@civ-clone/core-world/World';
-/** The chance that a hill beside woods is wooded itself, and how much of the sea is ice in the rows at the top and bottom. A guess. */
-export declare const WOODED_HILLS = 0.4,
-  ICE_ROWS = 0.06,
-  ICE = 0.5;
+/** The chance that a hill beside woods is wooded itself. A guess. */
+export declare const WOODED_HILLS = 0.4;
+/** Fills in the generator's lakes, as it makes far more than the game has: `addLakes` adds those. */
+export declare const fillLakes: (world: World) => void;
+/** Makes a lake of some of the land away from any other water, as often as the game does. */
+export declare const addLakes: (
+  world: World,
+  terrainFeatureRegistry: TerrainFeatureRegistry,
+  randomNumberGenerator: () => number
+) => void;
 /** Has the sea beside the land Coast, and a lake all Coast: any the generator made Ocean. */
 export declare const shapeWater: (world: World) => void;
 /**
@@ -15,7 +21,10 @@ export declare const shapeLand: (
   terrainFeatureRegistry: TerrainFeatureRegistry,
   randomNumberGenerator: () => number
 ) => void;
-/** What the rivers and the cold bring, once the rivers are there: Flood Plains, Oases and ice on the sea. */
+/**
+ * What the rivers bring once they're there, and the want of them: Flood Plains and Oases. There's no ice on the sea, as the
+ *  game puts none on a world that goes round both ways, as these do: it would close seas off.
+ */
 export declare const shapeFeatures: (
   world: World,
   terrainFeatureRegistry: TerrainFeatureRegistry,

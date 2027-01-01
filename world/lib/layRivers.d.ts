@@ -8,16 +8,22 @@ interface Step {
   tile: Tile;
   edge: Direction;
 }
+/** A river, from where it rises. */
+export interface Course {
+  source: Tile;
+  steps: Step[];
+}
 /**
- * Lays `world`'s rivers, as the game says how many: an edge for so many tiles of land, each river rising no nearer than
- *  so far from the sea and from another river. They rise by a Peak where they can, by a Hill otherwise, and anywhere
- *  after that. One runs ever nearer the sea, or as near, until it's there or meets another. Returns each river's steps.
+ * Lays `world`'s rivers. Where they rise is the game's: first by every hill and Peak with no fresh water or sea too near,
+ *  then by some of the other land away from the sea, and then, for a continent that hasn't had an edge for so many of
+ *  its tiles, nearer than that. Each goes the easiest way to the sea until it's there, or comes to a lake or another
+ *  river. Returns each of them.
  */
 export declare const layRivers: (
   world: World,
   terrainFeatureRegistry: TerrainFeatureRegistry,
   randomNumberGenerator: () => number
-) => Step[][];
+) => Course[];
 /** Has a river run along `tile`'s `edge`: on both sides of it. */
 export declare const runAlong: (
   tile: Tile,

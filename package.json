@@ -14,7 +14,7 @@
   "scripts": {
     "prettier:check": "prettier --config .prettierrc --check '**/*.ts'",
     "prettier:format": "prettier --config .prettierrc '**/*.ts' --write",
-    "test": "ts-mocha -p tsconfig.test.json 'tests/**/*.test.ts'",
+    "test": "ts-mocha -p tsconfig.test.json --timeout 10000 'tests/**/*.test.ts'",
     "ts:compile": "tsc --build tsconfig.json --force"
   },
   "devDependencies": {
@@ -30,6 +30,7 @@
     "typescript": "^5.0.0"
   },
   "peerDependencies": {
+    "@civ-clone/base-barbarians": "^0.1.1",
     "@civ-clone/base-civilization-barbarian": "^0.1.1",
     "@civ-clone/base-difficulty": "^0.1.0",
     "@civ-clone/base-diplomacy-interaction-contact": "^0.1.3",

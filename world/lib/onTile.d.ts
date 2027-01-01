@@ -17,9 +17,17 @@ export declare const isRiverSide: (
   tile: Tile,
   terrainFeatureRegistry: TerrainFeatureRegistry
 ) => boolean;
-/** Whether a river runs between `from` and `to`, two tiles beside each other: one that's crossed to go from one to the other. */
+/**
+ * Whether a river is crossed to go from `from` to `to`, a tile beside it or at its corner. Across a corner, it's crossed
+ *  if there's no way round by either of the tiles between without crossing it, or the water it comes to.
+ */
 export declare const riverBetween: (
   from: Tile,
   to: Tile,
+  terrainFeatureRegistry: TerrainFeatureRegistry
+) => boolean;
+/** Whether `tile` is on a river: it runs along one of its edges, or turns at one of its corners, so that it's crossed to go on from there. */
+export declare const isOnRiver: (
+  tile: Tile,
   terrainFeatureRegistry: TerrainFeatureRegistry
 ) => boolean;

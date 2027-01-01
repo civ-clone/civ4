@@ -13,8 +13,8 @@ const Swamp_1 = require("@civ-clone/base-terrain-swamp/Swamp");
 exports.randomWorld = {
     id: 'civ4-random',
     evenly: true,
-    // About what the game's own Low, Medium and High sea levels leave, highest first. A guess, as its map scripts set them.
-    land: [0.22, 0.29, 0.36],
+    // What the game's usual map script leaves above High, Medium and Low seas.
+    land: [0.16, 0.22, 0.3],
     poles: false,
     rivers: false,
     youngIsRough: true,

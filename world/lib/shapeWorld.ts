@@ -7,15 +7,9 @@ import {
   Plains,
   Tundra,
 } from '../Terrains';
-import {
-  FloodPlains,
-  Forest,
-  Hill,
-  Jungle,
-  Oasis,
-  SeaIce,
-} from '../TerrainFeatures';
-import { isHill, isRiverSide } from './onTile';
+import { FloodPlains, Forest, Hill, Jungle, Oasis } from '../TerrainFeatures';
+import { isLake } from './freshWater';
+import { isHill, isOnRiver } from './onTile';
 import { Forest as Forests } from '@civ-clone/base-terrain-forest/Forest';
 import { Hills } from '@civ-clone/base-terrain-hills/Hills';
 import { Jungle as Jungles } from '@civ-clone/base-terrain-jungle/Jungle';
@@ -25,12 +19,11 @@ import TerrainFeature from '@civ-clone/core-terrain-feature/TerrainFeature';
 import { TerrainFeatureRegistry } from '@civ-clone/core-terrain-feature/TerrainFeatureRegistry';
 import Tile from '@civ-clone/core-world/Tile';
 import World from '@civ-clone/core-world/World';
+import { defines } from '../../tables/defines';
 import { featureTable, suits } from '../terrainTable';
 
-/** The chance that a hill beside woods is wooded itself, and how much of the sea is ice in the rows at the top and bottom. A guess. */
-export const WOODED_HILLS = 0.4,
-  ICE_ROWS = 0.06,
-  ICE = 0.5;
+/** The chance that a hill beside woods is wooded itself. A guess. */
+export const WOODED_HILLS = 0.4;
 
 const change = (tile: Tile, TerrainType: new () => Terrain): void => {
   tile.setTerrain(new TerrainType());
@@ -42,13 +35,39 @@ const appearance = (FeatureType: typeof TerrainFeature): number =>
   (featureTable.find(({ feature }) => feature === FeatureType)?.entry
     .appearance ?? 0) / 10000;
 
+/** Fills in the generator's lakes, as it makes far more than the game has: `addLakes` adds those. */
+export const fillLakes = (world: World): void =>
+  (world.entries() as Tile[])
+    .filter(isLake)
+    .forEach((tile) => change(tile, Grassland));
+
+/** Makes a lake of some of the land away from any other water, as often as the game does. */
+export const addLakes = (
+  world: World,
+  terrainFeatureRegistry: TerrainFeatureRegistry,
+  randomNumberGenerator: () => number
+): void =>
+  (world.entries() as Tile[]).forEach((tile) => {
+    if (
+      tile.isLand() &&
+      !tile.isCoast() &&
+      !isOnRiver(tile, terrainFeatureRegistry) &&
+      randomNumberGenerator() * defines.LAKE_PLOT_RAND < 1
+    ) {
+      terrainFeatureRegistry.unregister(
+        ...terrainFeatureRegistry.getByTerrain(tile.terrain())
+      );
+      change(tile, Coast);
+    }
+  });
+
 /** Has the sea beside the land Coast, and a lake all Coast: any the generator made Ocean. */
 export const shapeWater = (world: World): void =>
   world
     .filter(
       (tile: Tile): boolean =>
         tile.terrain() instanceof Ocean &&
-        tile.getNeighbours().some((beside) => beside.isLand())
+        (tile.getNeighbours().some((beside) => beside.isLand()) || isLake(tile))
     )
     .forEach((tile: Tile): void => change(tile, Coast));
 
@@ -132,31 +151,22 @@ export const shapeLand = (
   });
 };
 
-/** What the rivers and the cold bring, once the rivers are there: Flood Plains, Oases and ice on the sea. */
+/**
+ * What the rivers bring once they're there, and the want of them: Flood Plains and Oases. There's no ice on the sea, as the
+ *  game puts none on a world that goes round both ways, as these do: it would close seas off.
+ */
 export const shapeFeatures = (
   world: World,
   terrainFeatureRegistry: TerrainFeatureRegistry,
   randomNumberGenerator: () => number
 ): void => {
   const oases = new Set<Tile>(),
-    rows = Math.max(1, Math.round(world.height() * ICE_ROWS)),
     add = (tile: Tile, FeatureType: typeof TerrainFeature): void => {
       terrainFeatureRegistry.register(new FeatureType(tile.terrain()));
       tile.clearYieldCache(null);
     };
 
   world.forEach((tile: Tile): void => {
-    if (tile.isWater()) {
-      if (
-        Math.min(tile.y(), world.height() - 1 - tile.y()) < rows &&
-        randomNumberGenerator() < ICE
-      ) {
-        add(tile, SeaIce);
-      }
-
-      return;
-    }
-
     if (
       !(tile.terrain() instanceof Desert) ||
       isHill(tile, terrainFeatureRegistry)
@@ -164,7 +174,7 @@ export const shapeFeatures = (
       return;
     }
 
-    if (isRiverSide(tile, terrainFeatureRegistry)) {
+    if (isOnRiver(tile, terrainFeatureRegistry)) {
       add(tile, FloodPlains);
 
       return;

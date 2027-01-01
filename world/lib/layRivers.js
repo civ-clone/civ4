@@ -30,77 +30,116 @@ const around = (corner) => [
     corner.neighbour('w'),
     corner.neighbour('nw'),
 ].filter((tile) => tile !== null);
-/** How many steps each corner is from a source in `from`, as far as `most`. */
-const stepsAway = (from, most = Infinity) => {
-    const away = new Map([...from].map((corner) => [corner, 0]));
-    for (const [corner, distance] of away) {
-        if (distance < most) {
-            stepsFrom(corner)
-                .filter(({ to }) => !away.has(to))
-                .forEach(({ to }) => away.set(to, distance + 1));
+const shuffled = (items, random) => items
+    .map((item) => [random(), item])
+    .sort(([a], [b]) => a - b)
+    .map(([, item]) => item);
+// How much harder it is for water to pass a corner for what's around it, and for no reason at all, so that it winds.
+const HILL = 2, PEAK = 5, WINDING = 4;
+/**
+ * The way down to the sea from each corner: the step that costs least to go on by, over low ground rather than high. So
+ *  rivers from either side of a valley come together in it.
+ */
+const waysDown = (corners, terrainFeatureRegistry, randomNumberGenerator) => {
+    var _a;
+    const cost = new Map(corners.map((corner) => [
+        corner,
+        around(corner).reduce((total, tile) => total +
+            ((0, onTile_1.isPeak)(tile)
+                ? PEAK
+                : (0, onTile_1.isHill)(tile, terrainFeatureRegistry)
+                    ? HILL
+                    : 0), 1 + Math.floor(randomNumberGenerator() * WINDING)),
+    ])), down = new Map(), settled = new Set(), 
+    // Those reached for each cost so far, as every cost is a small whole number.
+    reached = [
+        corners.filter((corner) => around(corner).some((tile) => tile.isWater() && !(0, freshWater_1.isLake)(tile))),
+    ], least = new Map(reached[0].map((corner) => [corner, 0]));
+    for (let total = 0; total < reached.length; total++) {
+        for (const corner of (_a = reached[total]) !== null && _a !== void 0 ? _a : []) {
+            if (settled.has(corner)) {
+                continue;
+            }
+            settled.add(corner);
+            stepsFrom(corner).forEach(({ to, tile, edge }) => {
+                var _a, _b;
+                const further = total + cost.get(to);
+                if (further < ((_a = least.get(to)) !== null && _a !== void 0 ? _a : Infinity)) {
+                    least.set(to, further);
+                    down.set(to, { to: corner, tile, edge });
+                    ((_b = reached[further]) !== null && _b !== void 0 ? _b : (reached[further] = [])).push(to);
+                }
+            });
         }
     }
-    return away;
+    return down;
 };
 /**
- * Lays `world`'s rivers, as the game says how many: an edge for so many tiles of land, each river rising no nearer than
- *  so far from the sea and from another river. They rise by a Peak where they can, by a Hill otherwise, and anywhere
- *  after that. One runs ever nearer the sea, or as near, until it's there or meets another. Returns each river's steps.
+ * Lays `world`'s rivers. Where they rise is the game's: first by every hill and Peak with no fresh water or sea too near,
+ *  then by some of the other land away from the sea, and then, for a continent that hasn't had an edge for so many of
+ *  its tiles, nearer than that. Each goes the easiest way to the sea until it's there, or comes to a lake or another
+ *  river. Returns each of them.
  */
 const layRivers = (world, terrainFeatureRegistry, randomNumberGenerator) => {
     if (world.topologyId() !== 'square') {
         return [];
     }
-    const corners = world.entries(), land = corners.filter((tile) => tile.isLand()).length, wanted = Math.floor(land / defines_1.defines.PLOTS_PER_RIVER_EDGE), 
-    // Corners at the water's edge, where a river ends, a lake's among them, and how far every other is from them.
-    shore = new Set(corners.filter((corner) => around(corner).some((tile) => tile.isWater()))), toWater = stepsAway(shore), fromSea = stepsAway([...shore].filter((corner) => around(corner).some((tile) => tile.isWater() && !(0, freshWater_1.isLake)(tile))), defines_1.defines.RIVER_SOURCE_MIN_SEAWATER_RANGE), rivered = new Set(), rivers = [], shuffled = (items) => items
-        .map((item) => [randomNumberGenerator(), item])
-        .sort(([a], [b]) => a - b)
-        .map(([, item]) => item), inland = corners.filter((corner) => !fromSea.has(corner) && !shore.has(corner)), height = (corner) => around(corner).some(onTile_1.isPeak)
-        ? 2
-        : around(corner).some((tile) => (0, onTile_1.isHill)(tile, terrainFeatureRegistry))
-            ? 1
-            : 0, sources = shuffled(inland)
-        .map((corner) => [height(corner), corner])
-        .sort(([a], [b]) => b - a)
-        .map(([, corner]) => corner);
-    let laid = 0;
-    for (const source of sources) {
-        if (laid >= wanted) {
-            break;
-        }
-        if (rivered.size > 0 &&
-            [
-                ...stepsAway([source], defines_1.defines.RIVER_SOURCE_MIN_RIVER_RANGE).keys(),
-            ].some((corner) => rivered.has(corner))) {
-            continue;
-        }
-        const river = [], crossed = new Set([source]);
+    const tiles = world.entries(), down = waysDown(tiles, terrainFeatureRegistry, randomNumberGenerator), rivered = new Set(), rivers = [], atWater = (corner) => around(corner).some((tile) => tile.isWater()), continents = new Map(), near = (tile, range, is) => tile.getSurroundingArea(range).entries().some(is), fresh = (tile) => (0, freshWater_1.hasFreshWater)(tile, terrainFeatureRegistry), high = (tile) => (0, onTile_1.isPeak)(tile) || (0, onTile_1.isHill)(tile, terrainFeatureRegistry), short = (tile) => {
+        const { edges, tiles } = continents.get(tile);
+        return edges < Math.floor(tiles / defines_1.defines.PLOTS_PER_RIVER_EDGE) + 1;
+    }, 
+    // Each corner of `tile`, by the tile it's named for.
+    cornersOf = (tile) => [
+        tile,
+        tile.neighbour('e'),
+        tile.neighbour('s'),
+        tile.neighbour('se'),
+    ].filter((corner) => corner !== null), rise = (tile) => {
+        const inland = cornersOf(tile).filter((corner) => !atWater(corner)), source = inland[Math.floor(randomNumberGenerator() * inland.length)], river = [];
         let corner = source;
-        while (!shore.has(corner) && !rivered.has(corner)) {
-            const onward = stepsFrom(corner).filter(({ to }) => {
-                var _a, _b;
-                return !crossed.has(to) &&
-                    ((_a = toWater.get(to)) !== null && _a !== void 0 ? _a : Infinity) <= ((_b = toWater.get(corner)) !== null && _b !== void 0 ? _b : Infinity);
-            }), step = onward[Math.floor(randomNumberGenerator() * onward.length)];
+        while (corner !== undefined && !atWater(corner) && !rivered.has(corner)) {
+            const step = down.get(corner);
             if (step === undefined) {
-                break;
+                return;
             }
             river.push(step);
-            crossed.add(step.to);
             corner = step.to;
         }
-        // It came to nothing: turned in on itself.
-        if (!shore.has(corner) && !rivered.has(corner)) {
-            continue;
+        if (river.length === 0) {
+            return;
         }
-        crossed.forEach((crossing) => rivered.add(crossing));
-        river.forEach(({ tile, edge }) => {
-            (0, exports.runAlong)(tile, edge, terrainFeatureRegistry);
-        });
-        rivers.push(river);
-        laid += river.length;
-    }
+        [source, ...river.map(({ to }) => to)].forEach((crossing) => rivered.add(crossing));
+        river.forEach(({ tile, edge }) => (0, exports.runAlong)(tile, edge, terrainFeatureRegistry));
+        rivers.push({ source, steps: river });
+        continents.get(tile).edges += river.length;
+    };
+    tiles.forEach((start) => {
+        if (start.isWater() || continents.has(start)) {
+            return;
+        }
+        const continent = { tiles: 0, edges: 0 }, land = new Set([start]);
+        for (const tile of land) {
+            continents.set(tile, continent);
+            tile
+                .getNeighbours()
+                .filter((beside) => beside.isLand())
+                .forEach((beside) => land.add(beside));
+        }
+        continent.tiles = land.size;
+    });
+    const land = tiles.filter((tile) => tile.isLand());
+    [
+        [1, high],
+        [1, (tile) => !tile.isCoast() && randomNumberGenerator() * 8 < 1],
+        [2, (tile) => high(tile) && short(tile)],
+        [2, short],
+    ].forEach(([nearer, mayRise]) => shuffled(land, randomNumberGenerator).forEach((tile) => {
+        if (mayRise(tile) &&
+            !near(tile, defines_1.defines.RIVER_SOURCE_MIN_SEAWATER_RANGE / nearer, (other) => other.isWater()) &&
+            !near(tile, defines_1.defines.RIVER_SOURCE_MIN_RIVER_RANGE / nearer, fresh)) {
+            rise(tile);
+        }
+    }));
     return rivers;
 };
 exports.layRivers = layRivers;

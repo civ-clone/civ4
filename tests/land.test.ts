@@ -213,6 +213,53 @@ describe('resources', (): void => {
     );
   });
 
+  it('should lay some on one continent, while there’s room', async (): Promise<void> => {
+    const sea = 'o'.repeat(40),
+      row = 'ooo' + 'g'.repeat(14) + 'oooooo' + 'g'.repeat(14) + 'ooo',
+      lands = new Map<string, number[]>();
+
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const played = await playOn(
+          [
+            ...Array(3).fill(sea),
+            ...Array(12).fill(row),
+            ...Array(3).fill(sea),
+          ],
+          seed
+        ),
+        { game, world } = played,
+        land = (world.entries() as Tile[]).filter((tile) => tile.isLand());
+
+      land
+        .filter((tile, index) => index % 2 === 0)
+        .forEach((tile) => put(played, tile, Hill));
+
+      placeResources(world, game.terrainFeatures, game.rng);
+
+      resourceTable.forEach(({ entry, resource }) => {
+        const found = land.filter(
+          (tile) =>
+            resourceOn(tile, game.terrainFeatures)?.resource === resource
+        );
+
+        if (found.length > 1) {
+          lands.set(entry.key, [
+            ...(lands.get(entry.key) ?? []),
+            new Set(found.map((tile) => tile.x() < 20)).size,
+          ]);
+        }
+      });
+    }
+
+    // Each finds room for all it wants on one about half the time here, and by chance hardly ever would.
+    const food = ['Corn', 'Cow', 'Pig'].flatMap((key) => lands.get(key)!);
+
+    expect(food.length).to.equal(18);
+    expect(food.filter((count) => count === 1).length).to.be.greaterThan(4);
+    // Iron is on any.
+    expect(lands.get('Iron')).to.eql(Array(6).fill(2));
+  });
+
   it('should lay each where the game lets it be, and not beside another', async (): Promise<void> => {
     const wide = 60,
       rows = [
@@ -278,16 +325,6 @@ describe('resources', (): void => {
         );
     });
 
-    // Gold is on one continent, as it's worth trading for.
-    const land = new Set(
-      laid
-        .filter(
-          (tile) => resourceOn(tile, game.terrainFeatures)!.resource === Gold
-        )
-        .map((tile) => (tile.x() < 38 ? 'west' : 'east'))
-    );
-
-    expect(land.size).to.be.lessThan(2);
     // And a whale is never where no city could reach it.
     expect(
       laid

@@ -1,4 +1,10 @@
-import { shapeFeatures, shapeLand, shapeWater } from '../../lib/shapeWorld';
+import {
+  addLakes,
+  fillLakes,
+  shapeFeatures,
+  shapeLand,
+  shapeWater,
+} from '../../lib/shapeWorld';
 import Effect from '@civ-clone/core-rule/Effect';
 import High from '@civ-clone/core-rule/Priorities/High';
 import Shaped from '@civ-clone/core-world/Rules/Shaped';
@@ -18,9 +24,11 @@ export const getRules = (
     'civ4-world:world/shaped/terrain',
     new High(),
     new Effect((world: World): void => {
+      fillLakes(world);
       shapeWater(world);
       shapeLand(world, terrainFeatureRegistry, randomNumberGenerator);
       layRivers(world, terrainFeatureRegistry, randomNumberGenerator);
+      addLakes(world, terrainFeatureRegistry, randomNumberGenerator);
       shapeFeatures(world, terrainFeatureRegistry, randomNumberGenerator);
     })
   ),
