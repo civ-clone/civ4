@@ -133,15 +133,6 @@ describe('trade routes', (): void => {
     agree(rival, player);
     game.interactions.register(new War(player, rival, game.rules));
     expect(links(city)).to.eql([]);
-    // They've stopped, without making peace.
-    game.interactions.register(new Ceasefire(player, rival, game.rules));
-    expect(links(city)).to.eql([['3-1', 1]]);
-
-    for (let turns = 0; turns < 40; turns++) {
-      game.turn.increment();
-    }
-
-    expect(links(city)).to.eql([['3-1', 1]]);
     game.interactions.register(new Peace(player, rival, game.rules));
     expect(links(city)).to.eql([['3-1', 1]]);
 
@@ -150,6 +141,25 @@ describe('trade routes', (): void => {
     }
 
     expect(links(city)).to.eql([['3-1', 2]]);
+  });
+
+  it('should be worth less abroad for as long as a war has only stopped', async (): Promise<void> => {
+    const { agree, game, links, player, rival, road, town } = await play(),
+      city = town(player, 1, 1);
+
+    town(rival, 3, 1);
+    road([2, 1]);
+    agree(player, rival);
+    agree(rival, player);
+    game.interactions.register(new War(player, rival, game.rules));
+    game.interactions.register(new Ceasefire(player, rival, game.rules));
+    expect(links(city)).to.eql([['3-1', 1]]);
+
+    for (let turns = 0; turns < 40; turns++) {
+      game.turn.increment();
+    }
+
+    expect(links(city)).to.eql([['3-1', 1]]);
   });
 });
 
@@ -276,7 +286,8 @@ describe('a strike', (): void => {
     // It isn't forgotten: the next time is as bad as if it had never stopped.
     expect(turnsOnStrike(player, game)).to.equal(2);
     expect(unpaid.length).to.equal(1);
-    treasury.set(-100);
+    place(Warrior, player, 3, 3);
+    treasury.set(0);
     startTurn();
     expect(turnsOnStrike(player, game)).to.equal(3);
     expect(unpaid.length).to.equal(2);
