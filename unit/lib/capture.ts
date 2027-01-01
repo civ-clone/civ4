@@ -48,7 +48,7 @@ const othersOn = (
         isSeenBy(other, unit.player(), rules)
     );
 
-/** Those found once a city is taken: its harbour is searched, and only a spy gets away. */
+/** Those found once a city is taken: its harbour is searched, unseen ships and all, and only a spy gets away. */
 const foundIn = (tile: Tile, by: Unit, game: CaptureGame): Unit[] =>
   game.cities.getByTile(tile) === null
     ? othersOn(tile, by, game)
@@ -60,6 +60,15 @@ const foundIn = (tile: Tile, by: Unit, game: CaptureGame): Unit[] =>
             unitEntry(other)?.invisible !== true &&
             fights(by, other, game)
         );
+
+/** Who `ship` carries. */
+export const aboard = (
+  ship: Unit,
+  { transports }: Pick<CaptureGame, 'transports'>
+): Unit[] =>
+  transports
+    .getByTransport(ship as never)
+    .map((manifest) => manifest.unit() as unknown as Unit);
 
 /** Whether nobody on `tile` stops `unit` from walking in: there are only its enemies, and none can defend itself. */
 export const isUndefended = (
@@ -78,25 +87,27 @@ export const takesCities = (unit: Unit): boolean => {
   return entry?.noCapture !== true && entry?.animal !== true;
 };
 
-/** `by` has whoever on `tile` can't defend themselves: Settlers and Workers are put to work, and the rest are lost. */
+/**
+ * `by` has whoever on `tile` can't defend themselves: Settlers and Workers are put to work, and the rest are lost. So is
+ *  everybody aboard a ship that's lost, soldiers too.
+ */
 export const takeAll = (by: Unit, tile: Tile, game: CaptureGame): void => {
   const player = by.player(),
     hauls = new Map<Player, Haul>(),
     keeps = takesCities(by) && !isBarbarianUnit(by);
 
   foundIn(tile, by, game)
-    .filter((other) => !canDefend(other))
+    // Whoever is aboard goes the way of their ship.
+    .filter((other) => !canDefend(other) && !game.transports.hasUnit(other))
     .forEach((other): void => {
-      // Gone with what carried it.
-      if (other.destroyed()) {
-        return;
-      }
-
       const from = other.player(),
         haul = hauls.get(from) ?? { from, captured: [], destroyed: [] },
         put = keeps && unitEntry(other)?.capture === 'Worker';
 
       (put ? haul.captured : haul.destroyed).push(other.sourceClass().name);
+      haul.destroyed.push(
+        ...aboard(other, game).map((unit) => unit.sourceClass().name)
+      );
       hauls.set(from, haul);
       other.destroy(player);
 

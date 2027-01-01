@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.takeAll = exports.takesCities = exports.isUndefended = exports.fights = void 0;
+exports.takeAll = exports.takesCities = exports.isUndefended = exports.aboard = exports.fights = void 0;
 const Units_1 = require("../Units");
 const enemies_1 = require("../../diplomacy/lib/enemies");
 const battle_1 = require("./battle");
@@ -20,7 +20,7 @@ const othersOn = (tile, unit, { rules, units }) => units
     .filter((other) => other.player() !== unit.player() &&
     !other.destroyed() &&
     (0, seen_1.isSeenBy)(other, unit.player(), rules));
-/** Those found once a city is taken: its harbour is searched, and only a spy gets away. */
+/** Those found once a city is taken: its harbour is searched, unseen ships and all, and only a spy gets away. */
 const foundIn = (tile, by, game) => game.cities.getByTile(tile) === null
     ? othersOn(tile, by, game)
     : game.units
@@ -31,6 +31,11 @@ const foundIn = (tile, by, game) => game.cities.getByTile(tile) === null
             ((_a = (0, unitTable_1.unitEntry)(other)) === null || _a === void 0 ? void 0 : _a.invisible) !== true &&
             (0, exports.fights)(by, other, game);
     });
+/** Who `ship` carries. */
+const aboard = (ship, { transports }) => transports
+    .getByTransport(ship)
+    .map((manifest) => manifest.unit());
+exports.aboard = aboard;
 /** Whether nobody on `tile` stops `unit` from walking in: there are only its enemies, and none can defend itself. */
 const isUndefended = (tile, unit, game) => othersOn(tile, unit, game).every((other) => (0, exports.fights)(unit, other, game) && !(0, battle_1.canDefend)(other));
 exports.isUndefended = isUndefended;
@@ -40,19 +45,20 @@ const takesCities = (unit) => {
     return (entry === null || entry === void 0 ? void 0 : entry.noCapture) !== true && (entry === null || entry === void 0 ? void 0 : entry.animal) !== true;
 };
 exports.takesCities = takesCities;
-/** `by` has whoever on `tile` can't defend themselves: Settlers and Workers are put to work, and the rest are lost. */
+/**
+ * `by` has whoever on `tile` can't defend themselves: Settlers and Workers are put to work, and the rest are lost. So is
+ *  everybody aboard a ship that's lost, soldiers too.
+ */
 const takeAll = (by, tile, game) => {
     const player = by.player(), hauls = new Map(), keeps = (0, exports.takesCities)(by) && !(0, barbarians_1.isBarbarianUnit)(by);
     foundIn(tile, by, game)
-        .filter((other) => !(0, battle_1.canDefend)(other))
+        // Whoever is aboard goes the way of their ship.
+        .filter((other) => !(0, battle_1.canDefend)(other) && !game.transports.hasUnit(other))
         .forEach((other) => {
         var _a, _b;
-        // Gone with what carried it.
-        if (other.destroyed()) {
-            return;
-        }
         const from = other.player(), haul = (_a = hauls.get(from)) !== null && _a !== void 0 ? _a : { from, captured: [], destroyed: [] }, put = keeps && ((_b = (0, unitTable_1.unitEntry)(other)) === null || _b === void 0 ? void 0 : _b.capture) === 'Worker';
         (put ? haul.captured : haul.destroyed).push(other.sourceClass().name);
+        haul.destroyed.push(...(0, exports.aboard)(other, game).map((unit) => unit.sourceClass().name));
         hauls.set(from, haul);
         other.destroy(player);
         if (put) {

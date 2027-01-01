@@ -9,6 +9,7 @@ import {
   Tank,
   Transport,
   Warrior,
+  WorkBoat,
   Workers,
 } from '../unit/Units';
 import City from '@civ-clone/core-city/City';
@@ -109,7 +110,7 @@ describe('those nobody sees', (): void => {
       sub.destroyed(),
       spy.destroyed(),
     ]).to.eql([true, true, false, false]);
-    // And it can still attack whoever is there with it from there.
+    // And it can leave.
     expect(orders(sub, 5, 1)).to.include('Move');
   });
 
@@ -136,7 +137,7 @@ describe('those nobody sees', (): void => {
     ).to.include('Attack');
   });
 
-  it('should be lost with the city they’re in, but for spies, and for whoever isn’t at war', async (): Promise<void> => {
+  it('should be lost with the city they’re in, but for spies', async (): Promise<void> => {
     const { at, game, order, place, player, rival } = await play(),
       city = new City(rival, at(3, 2), 'City', game.rules),
       sub = place(Submarine, rival, 3, 2),
@@ -156,5 +157,42 @@ describe('those nobody sees', (): void => {
       false,
       true,
     ]);
+  });
+
+  it('should be lost with their ship as its port is taken, soldiers too', async (): Promise<void> => {
+    const { at, game, order, orders, place, player, rival } = await play(),
+      city = new City(rival, at(3, 2), 'City', game.rules),
+      ship = place(Transport, rival, 3, 2) as unknown as NavalTransport,
+      passengers = [Tank, Workers].map((Type) => place(Type, rival, 3, 2)),
+      hauls: { captured: string[]; destroyed: string[] }[] = [];
+
+    game.cities.register(city);
+    game.cityGrowth.getByCity(city).grow();
+    game.cityGrowth.getByCity(city).grow();
+    passengers.forEach((unit) => ship.stow(unit, unit.tile()));
+    game.engine.on('units:captured', (by: Unit, haul: any) => hauls.push(haul));
+
+    order(place(Tank, player, 2, 2), 'CaptureCity', 3, 2);
+    expect(city.player() === player).to.equal(true);
+    expect(passengers.map((unit) => unit.destroyed())).to.eql([true, true]);
+    expect(
+      hauls.map(({ captured, destroyed }) => [captured, destroyed])
+    ).to.eql([[[], ['Transport', 'Tank', 'Workers']]]);
+    expect(orders(place(Tank, player, 2, 3), 3, 2)).to.include('Move');
+  });
+
+  it('should be no help to those found with them, who are walked in on', async (): Promise<void> => {
+    const { at, order, place, player, rival } = await play(),
+      sub = place(Submarine, rival, 5, 2),
+      boat = place(WorkBoat, rival, 5, 2),
+      battleship = place(Battleship, player, 5, 3);
+
+    order(battleship, 'Attack', 5, 2);
+    expect([
+      boat.destroyed(),
+      sub.destroyed(),
+      battleship.damage(),
+      battleship.tile() === at(5, 2),
+    ]).to.eql([true, false, 0, true]);
   });
 });

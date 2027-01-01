@@ -4,6 +4,7 @@ exports.getRules = exports.mayAttackAgain = void 0;
 const Actions_1 = require("../../Actions");
 const Attack_1 = require("@civ-clone/base-unit-action-attack/Attack");
 const seen_1 = require("@civ-clone/base-unit-seen/lib/seen");
+const unitTable_1 = require("../../unitTable");
 const capture_1 = require("../../lib/capture");
 const stepCost_1 = require("../../lib/stepCost");
 const Captured_1 = require("@civ-clone/core-city/Rules/Captured");
@@ -36,6 +37,8 @@ const getRules = (game) => {
         })),
         new Attack_1.Retreated('civ4-unit:unit/retreated/attacked', new Effect_1.default((unit, from, to, action) => attacks.add(action.unit(), game))),
         new Destroyed_1.default('civ4-unit:unit/destroyed/forget-attacks', new Effect_1.default((unit) => attacks.forget(unit, game))),
+        // A ship takes everybody aboard with it, in port too.
+        new Destroyed_1.default('civ4-unit:unit/destroyed/cargo', new High_1.default(), new Effect_1.default((unit, by) => (0, capture_1.aboard)(unit, game).forEach((other) => other.destroy(by)))),
         // There's no battle with those who can't fight: whoever comes has them (`aftermath`, below). It's an attack all the
         //  same.
         new Attack_1.Unopposed('civ4-unit:unit/unopposed', new Criterion_1.default((unit, defender, action) => game.units
@@ -76,7 +79,7 @@ const getRules = (game) => {
         new Captured_1.default('civ4-unit:city/captured/capture-units', new High_1.default(), new Effect_1.default((city, captor) => {
             const by = game.units
                 .getByTile(city.tile())
-                .find((unit) => unit.player() === captor);
+                .find((unit) => { var _a; return unit.player() === captor && ((_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.invisible) !== true; });
             if (by !== undefined) {
                 (0, capture_1.takeAll)(by, city.tile(), game);
             }

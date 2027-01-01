@@ -21,7 +21,7 @@ the original game's, as the game does.
 - Air battles are to come: until then, aircraft go from tile to tile like anything else. Missionaries, executives, spies'
   missions and Great People wait for their own rules, and nuclear weapons for the Manhattan Project.
 - A unit upgrades on its player's own land but not aboard a ship, where in the original it can there too.
-- A spy stays in a city that's taken, where in the original it's put out of it.
+- A submarine or stealth ship in a city that's taken is lost, where in the original one that nobody saw stays there.
 - Pillaging gives no gold, and ships at sea can't stop it.
 - A wonder somebody else has built first leaves nothing of what went into it, and leaders' traits don't yet speed what
   they should. Nor does a city have the one specialist of any kind that the Statue of Liberty brings, or the National
