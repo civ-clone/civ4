@@ -8,6 +8,7 @@ type HealingGame = Pick<
   | 'interactions'
   | 'landMasses'
   | 'rules'
+  | 'tileImprovements'
   | 'unitImprovements'
   | 'units'
 >;

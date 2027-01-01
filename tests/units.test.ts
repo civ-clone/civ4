@@ -10,7 +10,7 @@ import {
   MoralePromotion,
 } from '../promotions/Promotions';
 import { Grassland, Ocean } from '../world/Terrains';
-import { Forest, Hill } from '../world/TerrainFeatures';
+import { Forest, Hill, River } from '../world/TerrainFeatures';
 import { battleExperience } from '../promotions/Rules/experience';
 import { defenceModifiers, modified, totalOf } from '../unit/lib/modifiers';
 import {
@@ -41,12 +41,15 @@ import Tile from '@civ-clone/core-world/Tile';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
 import Unit from '@civ-clone/core-unit/Unit';
 import World from '@civ-clone/core-world/World';
-import { collateralDamage } from '../unit/lib/strikeAround';
+import { Fort } from '../improvements/TileImprovements';
+import NavalTransport from '@civ-clone/base-unit-type-naval-transport/NavalTransport';
+import { Peace } from '@civ-clone/library-diplomacy/Declarations';
+import { collateralDamage, strikeAround } from '../unit/lib/strikeAround';
 import { createRng } from '@civ-clone/core-random/Rng';
 import { expect } from 'chai';
 import { grantPromotion } from '@civ-clone/core-unit-promotion/promotions';
 import { healRate } from '../unit/Rules/Unit/healing';
-import { promotionChoices } from '@civ-clone/base-unit-action-promote';
+import { promote, promotionChoices } from '@civ-clone/base-unit-action-promote';
 import { register as registerPromotions } from '../promotions/registerRules';
 import { register as registerUnits } from '../unit/registerRules';
 import { register as registerWorld } from '../world/registerRules';
@@ -54,18 +57,23 @@ import { strength } from '@civ-clone/core-unit/strength';
 import { tileOwners } from '@civ-clone/core-territory/TileOwner';
 import { units } from '../tables/units';
 import { winsOverBarbarians } from '../unit/lib/winsOverBarbarians';
-import { withdrawal } from '../unit/lib/battle';
+import { firstStrikes, withdrawal } from '../unit/lib/battle';
 
 const {
   Archer,
   Axeman,
+  BallistaElephant,
   Catapult,
+
   Chariot,
+  Destroyer,
   Galley,
   HorseArcher,
   MachineGun,
+  Pikeman,
   Spearman,
   Swordman,
+  Tank,
   Warrior,
   Wolf,
   Workers,
@@ -119,7 +127,13 @@ const play = async (seed = 1) => {
     barbarians,
     at: (x: number, y: number): Tile => world.get(x, y),
     place: (UnitType: typeof Unit, by: Player, x: number, y: number): Unit =>
-      new UnitType(null, by, world.get(x, y), game.rules),
+      new (UnitType as unknown as new (...args: unknown[]) => Unit)(
+        null,
+        by,
+        world.get(x, y),
+        game.rules,
+        game.transports
+      ),
     promote: (unit: Unit, ...types: (typeof Promotion)[]): void =>
       types.forEach((type) =>
         grantPromotion(unit, type, 'choice', {
@@ -262,12 +276,18 @@ describe('strength', (): void => {
     const { at, game, place, player } = await play(),
       unit = place(Axeman, player, 2, 2),
       dugIn = (): number => totalOf(defenceModifiers(unit, null, game)),
-      pass = (): void => game.turn.increment();
+      pass = (): void => {
+        game.turn.increment();
+      };
 
     expect(dugIn()).to.equal(0);
     pass();
     expect(dugIn()).to.equal(5);
     Array(6).fill(0).forEach(pass);
+    expect(dugIn()).to.equal(25);
+
+    // Told to, it's no worse for it.
+    game.rules.process(Moved, unit, new Action(at(2, 2), at(2, 2), unit));
     expect(dugIn()).to.equal(25);
 
     game.rules.process(Moved, unit, new Action(at(2, 2), at(3, 2), unit));
@@ -467,6 +487,231 @@ describe('battles', (): void => {
     expect(winsOverBarbarians(player, game)).to.equal(won);
     expect(won).above(1);
   });
+
+  it('should let them off lightly when they’re attacked too', async (): Promise<void> => {
+    let won = 0;
+
+    for (let seed = 1; seed <= 20; seed++) {
+      const { at, attack, barbarians, game, place, player } = await play(seed);
+
+      game.clients.register(new Client(player));
+
+      const warrior = place(Warrior, player, 3, 2);
+
+      attack(place(Axeman, barbarians, 2, 2), at(3, 2));
+      won += warrior.destroyed() ? 0 : 1;
+    }
+
+    // Without it, an Axeman beats a Warrior nearly every time.
+    expect(won).above(12);
+  });
+});
+
+describe('who defends', (): void => {
+  it('should be a ship, not who it carries, and the one with the least aboard', async (): Promise<void> => {
+    const { at, attack, game, place, player, rival } = await play(),
+      destroyer = place(Destroyer, player, 8, 1),
+      full = place(Galley, rival, 8, 2) as unknown as NavalTransport,
+      empty = place(Galley, rival, 8, 2),
+      tank = place(Tank, rival, 8, 2);
+
+    full.stow(tank, tank.tile());
+    attack(destroyer, at(8, 2));
+    expect([tank.damage(), full.damage(), empty.destroyed()]).to.eql([
+      0,
+      0,
+      true,
+    ]);
+
+    // Shells fall on none of those aboard either.
+    const gun = place(Catapult, player, 7, 2);
+
+    place(Galley, rival, 8, 2);
+    attack(gun, at(8, 2));
+    expect(tank.damage()).to.equal(0);
+
+    attack(place(Destroyer, player, 8, 1), at(8, 2));
+    attack(place(Destroyer, player, 8, 1), at(8, 2));
+    expect([(full as Unit).destroyed(), tank.destroyed()]).to.eql([true, true]);
+    expect(
+      game.units.getByTile(at(8, 2)).filter((unit) => unit.player() === rival)
+    ).to.eql([]);
+  });
+
+  it('should be someone the attacker can still hurt, if there is', async (): Promise<void> => {
+    const { at, attack, place, player, rival } = await play(),
+      tank = place(Tank, rival, 3, 2),
+      warrior = place(Warrior, rival, 3, 2),
+      catapult = place(Catapult, player, 2, 2);
+
+    tank.setDamage(80);
+    expect(warrior.damage()).to.equal(0);
+    attack(catapult, at(3, 2));
+    expect(warrior.damage()).to.equal(unitEntry(catapult)!.combatLimit);
+  });
+
+  it('should be who the attacker goes for, but not in a city', async (): Promise<void> => {
+    const { at, attack, game, place, player, rival } = await play(),
+      hurt = (): string[] => {
+        const ballista = place(BallistaElephant, player, 2, 2),
+          units = [HorseArcher, Pikeman].map((type) =>
+            place(type, rival, 3, 2)
+          );
+
+        attack(ballista, at(3, 2));
+
+        const met = units
+          .filter((unit) => unit.damage() > 0 || unit.destroyed())
+          .map(({ constructor }) => constructor.name);
+
+        [ballista, ...units].forEach((unit) => unit.destroy());
+
+        return met;
+      },
+      times = (): string[] => [...new Set(Array(10).fill(0).flatMap(hurt))];
+
+    expect(times()).to.eql(['HorseArcher']);
+    game.cities.register(new City(rival, at(3, 2), 'City', game.rules));
+    expect(times()).to.eql(['Pikeman']);
+  });
+
+  it('should be over at once between two that can’t fight', async (): Promise<void> => {
+    const { at, attack, place, player, rival } = await play(),
+      worker = place(Workers, player, 2, 2);
+
+    place(Workers, rival, 3, 2);
+    attack(worker, at(3, 2));
+    expect(worker.destroyed()).to.equal(true);
+  });
+});
+
+describe('forts', (): void => {
+  it('should be as good as a city to whoever they’re for', async (): Promise<void> => {
+    const { at, game, place, player, rival } = await play(),
+      archer = place(Archer, player, 3, 2),
+      swordman = place(Swordman, rival, 2, 2),
+      names = (): { [name: string]: number } =>
+        Object.fromEntries(defenceModifiers(archer, swordman, game));
+
+    game.tileImprovements.register(new Fort(at(3, 2), game.rules));
+    // An Archer's 50% in a city, and a Swordsman's 10% against one.
+    expect(names()).to.eql({ Built: 25, City: 50, CityAttack: -10 });
+    expect(healRate(archer, game)).to.equal(20);
+
+    // On a rival's land it's theirs.
+    const city = new City(rival, at(5, 2), 'City', game.rules);
+
+    game.cities.register(city);
+    game.extension(tileOwners).claim(at(3, 2), city);
+    expect(names()).to.eql({});
+  });
+});
+
+describe('strikes around', (): void => {
+  it('should hit enemies only', async (): Promise<void> => {
+    const { at, attack, game, place, player, rival } = await play(),
+      friend = new Player(game.rules),
+      target = place(Axeman, rival, 3, 2),
+      others = [place(Warrior, player, 3, 2), place(Warrior, friend, 3, 2)];
+
+    game.players.register(friend);
+    game.interactions.register(new Peace(player, friend, game.rules));
+    strikeAround(
+      place(Catapult, player, 2, 2),
+      target,
+      {
+        attackerLost: 0,
+        defenderLost: 0,
+        attackerDamage: 20,
+        defenderDamage: 20,
+        defenderOdds: 500,
+        ended: 'defender',
+      },
+      () => 0.5,
+      game
+    );
+    expect(others.map((unit) => unit.damage())).to.eql([0, 0]);
+  });
+
+  it('should have horsemen finish off a gun that’s nearly gone', async (): Promise<void> => {
+    const { place, player, rival, game } = await play(),
+      gun = place(Catapult, rival, 3, 2);
+
+    gun.setDamage(95);
+    strikeAround(
+      place(HorseArcher, player, 2, 2),
+      place(Swordman, rival, 3, 2),
+      {
+        attackerLost: 0,
+        defenderLost: 100,
+        attackerDamage: 20,
+        defenderDamage: 20,
+        defenderOdds: 100,
+        ended: 'attacker',
+      },
+      () => 0.99,
+      game
+    );
+    expect(gun.destroyed()).to.equal(true);
+  });
+});
+
+describe('what an attack is up against', (): void => {
+  it('should be the level a player is at, with beasts and barbarians', async (): Promise<void> => {
+    const { barbarians, game, place, player } = await play(),
+      warrior = place(Warrior, player, 2, 2),
+      axeman = place(Axeman, barbarians, 3, 2),
+      level = (defender: Unit, attacker: Unit): number =>
+        totalOf(
+          defenceModifiers(defender, attacker, game).filter(
+            ([name]) => name === 'Level'
+          )
+        );
+
+    game.clients.register(new Client(player));
+    // They're the weaker for it, whichever of them attacks.
+    expect(level(axeman, warrior)).below(0);
+    expect(level(warrior, axeman)).to.equal(-level(axeman, warrior));
+  });
+
+  it('should be a river, for all but those used to one, and what’s good against cities', async (): Promise<void> => {
+    const { at, game, place, player, promote, rival } = await play(),
+      defender = place(Warrior, rival, 3, 2),
+      axeman = place(Axeman, player, 2, 2),
+      names = (): { [name: string]: number } =>
+        Object.fromEntries(
+          defenceModifiers(defender, axeman, game).filter(([name]) =>
+            /River|City/.test(name)
+          )
+        );
+
+    game.terrainFeatures.register(new River(at(2, 2).terrain(), ['e']));
+    expect(names()).to.eql({ River: 25 });
+    promote(axeman, Promotions.AmphibiousPromotion);
+    expect(names()).to.eql({});
+
+    game.cities.register(new City(rival, at(3, 2), 'City', game.rules));
+    promote(axeman, Promotions.CityRaiderIPromotion);
+    expect(names()).to.eql({ City: 25, CityAttack: -20 });
+  });
+
+  it('should be nobody who strikes first, for those nobody does against', async (): Promise<void> => {
+    const { game, place, player, rival } = await play(),
+      archer = place(Archer, player, 2, 2),
+      rider = place(HorseArcher, rival, 3, 2);
+
+    expect(firstStrikes(archer, rider, game)).to.eql([0, 0]);
+    expect(firstStrikes(archer, place(Axeman, rival, 3, 2), game)).to.eql([
+      1, 0,
+    ]);
+  });
+
+  it('should leave no way back to a ship', async (): Promise<void> => {
+    const { game, place, player } = await play();
+
+    expect(withdrawal(place(HorseArcher, player, 2, 2), game)).to.equal(20);
+    expect(withdrawal(place(HorseArcher, player, 8, 2), game)).to.equal(0);
+  });
 });
 
 describe('experience', (): void => {
@@ -556,8 +801,38 @@ describe('promotions', (): void => {
     expect(choices(Workers)).to.eql([]);
     expect(choices(Catapult)).to.include(Promotions.BarrageIPromotion);
     expect(choices(Axeman)).not.to.include(Promotions.BarrageIPromotion);
+    // Only those that are any use to it.
+    expect(choices(MachineGun)).not.to.include.any.members([
+      Promotions.CityRaiderIPromotion,
+      Promotions.BarrageIPromotion,
+    ]);
+    expect(choices(Destroyer)).not.to.include(Promotions.BarrageIPromotion);
+    expect(
+      unitTable
+        .filter(({ unit }) =>
+          choices(unit).includes(Promotions.InterceptionIPromotion)
+        )
+        .map(({ entry }) => entry.key)
+    ).to.eql([
+      'AntiTank',
+      'SAMInfantry',
+      'MobileSAM',
+      'MechanizedInfantry',
+      'Fighter',
+      'JetFighter',
+    ]);
     // Only a Great General brings it.
     expect(choices(Axeman)).not.to.include(Promotions.LeadByWarlordPromotion);
+  });
+
+  it('should half mend whoever takes one', async (): Promise<void> => {
+    const { game, place, player } = await play(),
+      unit = place(Axeman, player, 2, 2);
+
+    unit.setDamage(61);
+    gainExperience(unit, 2, 'battle', experienceDependencies(game));
+    promote(unit, CombatIPromotion, game);
+    expect(unit.damage()).to.equal(31);
   });
 
   it('should be had from the start by units that have them', async (): Promise<void> => {
@@ -609,6 +884,17 @@ describe('promotions', (): void => {
     promote(medic, MedicIPromotion);
     promote(place(Axeman, player, 2, 2), MedicIPromotion);
     expect(healRate(unit, game)).to.equal(25);
+
+    // One beside counts once it's learned to.
+    const beside = place(Axeman, player, 2, 3);
+
+    promote(beside, MedicIPromotion, Promotions.MedicIIPromotion);
+    expect(healRate(unit, game)).to.equal(25);
+    game.units
+      .getByTile(at(2, 2))
+      .filter((other) => other !== unit)
+      .forEach((other) => other.destroy());
+    expect(healRate(unit, game)).to.equal(15 + 10);
 
     unit.setDamage(60);
     rest();

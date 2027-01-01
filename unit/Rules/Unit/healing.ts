@@ -5,6 +5,7 @@ import Unit from '@civ-clone/core-unit/Unit';
 import { areEnemies } from '../../../diplomacy/lib/enemies';
 import { defines } from '../../../tables/defines';
 import healingRules from '@civ-clone/base-unit-healing/lib/healingRules';
+import { isCityTo } from '../../../improvements/lib/fort';
 import { isPromoted, promoted } from '../../lib/modifiers';
 import { holderOf } from '@civ-clone/core-territory/TileOwner';
 
@@ -14,6 +15,7 @@ type HealingGame = Pick<
   | 'interactions'
   | 'landMasses'
   | 'rules'
+  | 'tileImprovements'
   | 'unitImprovements'
   | 'units'
 >;
@@ -23,7 +25,12 @@ export const healRate = (unit: Unit, game: HealingGame): number => {
   const tile = unit.tile(),
     holder = holderOf(tile),
     own = holder === unit.player(),
-    inOwnCity = game.cities.getByTile(tile)?.player() === unit.player(),
+    city = game.cities.getByTile(tile),
+    // A Fort is as good as one.
+    inOwnCity =
+      city === null
+        ? isCityTo(tile, unit.player(), game)
+        : city.player() === unit.player(),
     hostile = holder !== null && areEnemies(unit.player(), holder, game),
     friends = (at: typeof tile): Unit[] =>
       game.units

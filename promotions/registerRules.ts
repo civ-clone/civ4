@@ -3,6 +3,7 @@ import { getRules as allowed } from './Rules/allowed';
 import { getRules as created } from './Rules/created';
 import { getRules as experience } from './Rules/experience';
 import { promotionTable } from './promotionTable';
+import taken from './Rules/taken';
 import { registerExperience } from '@civ-clone/base-unit-experience/experienceRules';
 import { registerPromote } from '@civ-clone/base-unit-action-promote';
 
@@ -15,7 +16,12 @@ export const register = (game: Game): void => {
 
   registerExperience(game, { prefix: 'civ4-promotions' });
   registerPromote(game, { prefix: 'civ4-promotions' });
-  game.rules.register(...allowed(game), ...created(game), ...experience(game));
+  game.rules.register(
+    ...allowed(game),
+    ...created(game),
+    ...experience(game),
+    ...taken()
+  );
 };
 
 register(defaultGame);

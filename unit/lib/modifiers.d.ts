@@ -8,6 +8,7 @@ export type CombatGame = Pick<
   | 'difficulty'
   | 'strategyNotes'
   | 'terrainFeatures'
+  | 'tileImprovements'
   | 'turn'
   | 'unitImprovements'
 >;

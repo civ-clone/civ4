@@ -5,17 +5,25 @@ import {
   modified,
   totalOf,
 } from '../../lib/modifiers';
-import { attackOf, firstStrikes, soundness } from '../../lib/battle';
+import {
+  attackOf,
+  canDefend,
+  canHurt,
+  firstStrikes,
+  soundness,
+} from '../../lib/battle';
 import DefenderRank from '@civ-clone/core-unit/Rules/DefenderRank';
 import Effect from '@civ-clone/core-rule/Effect';
+import NavalTransport from '@civ-clone/base-unit-type-naval-transport/NavalTransport';
 import Strength from '@civ-clone/core-unit/Rules/Strength';
 import Unit from '@civ-clone/core-unit/Unit';
-import { defines } from '../../../tables/defines';
+import { isCityTo } from '../../../improvements/lib/fort';
 import { unitEntry } from '../../unitTable';
 
 /**
  * What two units fight at: each what it has left of its strength, the defender's with everything that helps and hinders
- *  either of them. And which of those on a tile defends it: the one best able to against this attacker, with no cargo to lose.
+ *  either of them. And which of those on a tile defends it: the one best able to against this attacker, and with the
+ *  least aboard to lose.
  */
 export const getRules = (game: CombatGame): (DefenderRank | Strength)[] => [
   new Strength(
@@ -51,22 +59,39 @@ export const getRules = (game: CombatGame): (DefenderRank | Strength)[] => [
         defence: Defence
       ): number => {
         const worth = (unit: Unit, other: Unit): number => {
-          const [sure, chance] = firstStrikes(unit, other, game);
+            const [sure, chance] = firstStrikes(unit, other, game);
 
-          return (
-            1 + ((sure * 2 + chance) * ((defines.COMBAT_DAMAGE * 2) / 5)) / 100
-          );
-        };
+            // Each round it strikes first in is worth 16%.
+            return 1 + (16 * sure + 8 * chance) / 100;
+          },
+          asset = unitEntry(defender)?.asset ?? 1,
+          aboard =
+            defender instanceof NavalTransport
+              ? defender
+                  .cargo()
+                  .reduce(
+                    (total, unit) => total + (unitEntry(unit)?.asset ?? 0),
+                    0
+                  )
+              : 0,
+          // One that the attacker goes for before the others, but not in a city.
+          isTarget =
+            !isCityTo(defender.tile(), defender.player(), game) &&
+            (unitEntry(attacker)?.unitCombatTargets?.[
+              unitEntry(defender)?.combatType ?? ''
+            ] ?? 0) > 0;
 
         return (
-          // One that the attacker goes for before the others is who it meets.
-          (unitEntry(attacker)?.unitCombatTargets?.[
-            unitEntry(defender)?.combatType ?? ''
-          ]
-            ? 1e6
-            : 0) +
-          (defence.value() * worth(defender, attacker)) /
-            worth(attacker, defender)
+          [
+            canDefend(defender, game),
+            isTarget,
+            // Someone who has more to lose to it.
+            canHurt(attacker, defender),
+          ].reduce((rank, first) => rank * 2 + (first ? 1 : 0), 0) *
+            1e6 +
+          ((defence.value() * worth(defender, attacker)) /
+            worth(attacker, defender)) *
+            (asset / (asset + aboard))
         );
       }
     )

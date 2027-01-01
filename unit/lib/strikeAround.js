@@ -3,7 +3,9 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.strikeAround = exports.collateralDamage = void 0;
 const modifiers_1 = require("./modifiers");
 const battle_1 = require("./battle");
+const enemies_1 = require("../../diplomacy/lib/enemies");
 const defines_1 = require("../../tables/defines");
+const fort_1 = require("../../improvements/lib/fort");
 const unitTable_1 = require("../unitTable");
 /**
  * How much damage `attacker`'s shot takes the units around its target to, and adds to each: one that starts further
@@ -31,12 +33,9 @@ const strikeAround = (attacker, defender, outcome, random, game) => {
     var _a, _b;
     const entry = (0, unitTable_1.unitEntry)(attacker), others = game.units
         .getByTile(defender.tile())
-        .filter((unit) => {
-        var _a, _b;
-        return unit !== defender &&
-            unit.player() !== attacker.player() &&
-            ((_b = (_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.combat) !== null && _b !== void 0 ? _b : 0) > 0;
-    }), most = (_a = entry === null || entry === void 0 ? void 0 : entry.collateralDamageMaxUnits) !== null && _a !== void 0 ? _a : 0, hurt = (unit, damage) => {
+        .filter((unit) => unit !== defender &&
+        (0, enemies_1.areEnemies)(attacker.player(), unit.player(), game) &&
+        (0, battle_1.canDefend)(unit, game)), most = (_a = entry === null || entry === void 0 ? void 0 : entry.collateralDamageMaxUnits) !== null && _a !== void 0 ? _a : 0, hurt = (unit, damage) => {
         if (damage >= unit.hitPoints()[1]) {
             unit.destroy(attacker.player());
         }
@@ -56,7 +55,7 @@ const strikeAround = (attacker, defender, outcome, random, game) => {
             .forEach(([unit]) => hurt(unit, (0, exports.collateralDamage)(attacker, unit, game)));
     }
     if ((outcome.ended !== 'attacker' && outcome.ended !== 'withdrew') ||
-        game.cities.getByTile(defender.tile()) !== null) {
+        (0, fort_1.isCityTo)(defender.tile(), defender.player(), game)) {
         return;
     }
     const odds = (outcome.defenderOdds * (100 - (0, battle_1.withdrawal)(attacker, game))) / 100, flanked = others.flatMap((unit) => {

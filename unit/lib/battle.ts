@@ -6,6 +6,7 @@ import {
   ownAndPromoted,
   promoted,
 } from './modifiers';
+import { Game } from '@civ-clone/core-game';
 import Land from '@civ-clone/base-unit-type-land/Land';
 import Unit from '@civ-clone/core-unit/Unit';
 import { defines } from '../../tables/defines';
@@ -46,14 +47,18 @@ export const termsOf = (attacker: Side, defender: Side): Terms => {
     damageBy = (theirs: number, ours: number): number =>
       Math.max(
         1,
-        Math.floor((COMBAT_DAMAGE * (theirs + factor)) / (ours + factor))
+        Math.floor((COMBAT_DAMAGE * (theirs + factor)) / (ours + factor || 1))
       );
 
   return {
-    defenderOdds: Math.floor(
-      (COMBAT_DIE_SIDES * defender.strength) /
-        (attacker.strength + defender.strength)
-    ),
+    // One with no strength at all loses every round, so that there's an end to it between two of them.
+    defenderOdds:
+      attacker.strength <= 0
+        ? COMBAT_DIE_SIDES
+        : Math.floor(
+            (COMBAT_DIE_SIDES * defender.strength) /
+              (attacker.strength + defender.strength)
+          ),
     attackerDamage: damageBy(defender.firepower, attacker.firepower),
     defenderDamage: damageBy(attacker.firepower, defender.firepower),
   };
@@ -126,6 +131,21 @@ export const fight = (
 /** What's left of `unit`, as a share of what it has whole. */
 export const soundness = (unit: Unit): number =>
   unit.hitPoints()[0] / MAX_HIT_POINTS;
+
+/** Whether `unit` can defend itself where it is: not with no strength, nor a land unit aboard a ship. */
+export const canDefend = (
+  unit: Unit,
+  { cities }: Pick<Game, 'cities'>
+): boolean =>
+  (unitEntry(unit)?.combat ?? 0) > 0 &&
+  (!(unit instanceof Land) ||
+    unit.tile().isLand() ||
+    cities.getByTile(unit.tile()) !== null);
+
+/** Whether `attacker` can do any more to `defender`: some only hurt others so far. */
+export const canHurt = (attacker: Unit, defender: Unit): boolean =>
+  defender.damage() <
+  (unitEntry(attacker)?.combatLimit ?? defines.MAX_HIT_POINTS);
 
 /** What `unit` attacks at, whole: nothing takes from it, as what helps or hinders it is its defender's. */
 export const attackOf = (

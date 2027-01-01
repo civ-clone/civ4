@@ -9,6 +9,7 @@ import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
 import { UnitEntry } from '../../tables/units';
 import { defines } from '../../tables/defines';
+import { builtDefence, isCityTo } from '../../improvements/lib/fort';
 import { featureEntry } from '../../world/terrainTable';
 import { isHuman } from '@civ-clone/base-difficulty/lib/isHuman';
 import { levelNumbers } from '../../difficulty/level';
@@ -23,6 +24,7 @@ export type CombatGame = Pick<
   | 'difficulty'
   | 'strategyNotes'
   | 'terrainFeatures'
+  | 'tileImprovements'
   | 'turn'
   | 'unitImprovements'
 >;
@@ -151,7 +153,7 @@ export const defenceModifiers = (
 ): Modifier[] => {
   const entry = unitEntry(defender),
     tile = defender.tile(),
-    inCity = game.cities.getByTile(tile) !== null,
+    inCity = isCityTo(tile, defender.player(), game),
     hill = isHill(tile, game.terrainFeatures),
     growing = growingOn(tile, game),
     modifiers: Modifier[] = [
@@ -161,6 +163,7 @@ export const defenceModifiers = (
         : ([
             [tile.terrain().constructor.name, landDefence(tile, game)],
             ['Hill', hillDefence(tile, game)],
+            ['Built', builtDefence(tile, defender.player(), game)],
             [
               'Fortified',
               defender instanceof Land

@@ -4,12 +4,16 @@ exports.getRules = exports.healRate = void 0;
 const enemies_1 = require("../../../diplomacy/lib/enemies");
 const defines_1 = require("../../../tables/defines");
 const healingRules_1 = require("@civ-clone/base-unit-healing/lib/healingRules");
+const fort_1 = require("../../../improvements/lib/fort");
 const modifiers_1 = require("../../lib/modifiers");
 const TileOwner_1 = require("@civ-clone/core-territory/TileOwner");
 /** How much `unit` heals in a turn it rests where it is: by whose land it is, its promotions, and the best medic by. */
 const healRate = (unit, game) => {
-    var _a;
-    const tile = unit.tile(), holder = (0, TileOwner_1.holderOf)(tile), own = holder === unit.player(), inOwnCity = ((_a = game.cities.getByTile(tile)) === null || _a === void 0 ? void 0 : _a.player()) === unit.player(), hostile = holder !== null && (0, enemies_1.areEnemies)(unit.player(), holder, game), friends = (at) => game.units
+    const tile = unit.tile(), holder = (0, TileOwner_1.holderOf)(tile), own = holder === unit.player(), city = game.cities.getByTile(tile), 
+    // A Fort is as good as one.
+    inOwnCity = city === null
+        ? (0, fort_1.isCityTo)(tile, unit.player(), game)
+        : city.player() === unit.player(), hostile = holder !== null && (0, enemies_1.areEnemies)(unit.player(), holder, game), friends = (at) => game.units
         .getByTile(at)
         .filter((friend) => friend.player() === unit.player()), care = [
         ...friends(tile).map((medic) => (0, modifiers_1.promoted)(medic, 'sameTileHealChange', game)),

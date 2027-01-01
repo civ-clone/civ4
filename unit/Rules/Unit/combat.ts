@@ -27,7 +27,7 @@ const EASY_ODDS = 0.1;
 
 /** Battles fought a round at a time, each unit with a hundred hit points. */
 export const getRules = (
-  game: CombatGame & Pick<Game, 'units'>
+  game: CombatGame & Pick<Game, 'interactions' | 'units'>
 ): (CombatResolver | UnitYield)[] => {
   // How often the defender wins a round, where one side is barbarians and the other is still to be let off lightly.
   const letOff = (attacker: Unit, defender: Unit, odds: number): number => {

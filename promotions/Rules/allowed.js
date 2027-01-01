@@ -7,6 +7,38 @@ const Effect_1 = require("@civ-clone/core-rule/Effect");
 const PromotionClass_1 = require("@civ-clone/core-unit-promotion/Rules/PromotionClass");
 const unitTable_1 = require("../../unit/unitTable");
 /**
+ * Whether `known` is any use to `unit`, and so is one it follows from: a Machine Gun never attacks, and a ship with no
+ *  shells to scatter scatters no more of them.
+ */
+const suits = (unit, known) => {
+    var _a;
+    const entry = (0, unitTable_1.unitEntry)(unit), { entry: promotion } = known, follows = (key) => suits(unit, promotionTable_1.promotionTable.find(({ entry }) => entry.key === key)), either = [
+        promotion.promotionPrereqOr1,
+        promotion.promotionPrereqOr2,
+    ].filter((key) => key !== undefined);
+    if (entry === null || ((_a = entry.freePromotions) === null || _a === void 0 ? void 0 : _a[promotion.key])) {
+        return true;
+    }
+    return !((entry.onlyDefensive &&
+        (promotion.cityAttack ||
+            promotion.withdrawalChange ||
+            promotion.collateralDamageChange ||
+            promotion.blitz ||
+            promotion.amphib ||
+            promotion.river ||
+            promotion.hillsAttack)) ||
+        (entry.ignoreTerrainCost && promotion.moveDiscountChange) ||
+        (entry.moves === 1 && promotion.blitz) ||
+        (!(entry.collateralDamage &&
+            entry.collateralDamageLimit &&
+            entry.collateralDamageMaxUnits) &&
+            promotion.collateralDamageChange) ||
+        (!entry.interceptionProbability && promotion.interceptChange) ||
+        (promotion.promotionPrereq !== undefined &&
+            !follows(promotion.promotionPrereq)) ||
+        (either.length > 0 && !either.some(follows)));
+};
+/**
  * Which promotions a unit may choose: those of its kind (Melee, Mounted…) that follow from what it has, once its player
  *  knows the advance for it. The one a Great General brings isn't chosen, and those that follow from it need it.
  */
@@ -16,6 +48,7 @@ const getRules = ({ playerResearch, }) => [
         const known = promotionTable_1.promotionTable.find(({ promotion }) => promotion === PromotionType);
         if (known === undefined ||
             known.entry.leader ||
+            (unit !== null && !suits(unit, known)) ||
             (known.advance !== null &&
                 unit !== null &&
                 !playerResearch.getByPlayer(unit.player()).completed(known.advance))) {

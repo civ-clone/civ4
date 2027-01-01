@@ -7,6 +7,7 @@ const onTile_1 = require("../../world/lib/onTile");
 const Air_1 = require("@civ-clone/base-unit-type-air/Air");
 const Land_1 = require("@civ-clone/base-unit-type-land/Land");
 const defines_1 = require("../../tables/defines");
+const fort_1 = require("../../improvements/lib/fort");
 const terrainTable_1 = require("../../world/terrainTable");
 const isHuman_1 = require("@civ-clone/base-difficulty/lib/isHuman");
 const level_1 = require("../../difficulty/level");
@@ -74,13 +75,14 @@ exports.combatBonus = combatBonus;
  *  `attacker`, for showing what a unit has, it's only what it has against anybody.
  */
 const defenceModifiers = (defender, attacker, game) => {
-    const entry = (0, unitTable_1.unitEntry)(defender), tile = defender.tile(), inCity = game.cities.getByTile(tile) !== null, hill = (0, onTile_1.isHill)(tile, game.terrainFeatures), growing = growingOn(tile, game), modifiers = [
+    const entry = (0, unitTable_1.unitEntry)(defender), tile = defender.tile(), inCity = (0, fort_1.isCityTo)(tile, defender.player(), game), hill = (0, onTile_1.isHill)(tile, game.terrainFeatures), growing = growingOn(tile, game), modifiers = [
         ['Promotions', (0, exports.combatBonus)(defender, game)],
         ...((entry === null || entry === void 0 ? void 0 : entry.noDefensiveBonus)
             ? []
             : [
                 [tile.terrain().constructor.name, (0, defence_1.landDefence)(tile, game)],
                 ['Hill', (0, defence_1.hillDefence)(tile, game)],
+                ['Built', (0, fort_1.builtDefence)(tile, defender.player(), game)],
                 [
                     'Fortified',
                     defender instanceof Land_1.default

@@ -20,5 +20,5 @@ export declare const strikeAround: (
   defender: Unit,
   outcome: Outcome,
   random: () => number,
-  game: CombatGame & Pick<Game, 'units'>
+  game: CombatGame & Pick<Game, 'interactions' | 'units'>
 ) => void;

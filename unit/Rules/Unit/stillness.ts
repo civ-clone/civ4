@@ -1,5 +1,7 @@
 import { forgetStillness, stillSince } from '../../lib/stillness';
+import Action from '@civ-clone/core-unit/Action';
 import Created from '@civ-clone/core-unit/Rules/Created';
+import Criterion from '@civ-clone/core-rule/Criterion';
 import Destroyed from '@civ-clone/core-unit/Rules/Destroyed';
 import Effect from '@civ-clone/core-rule/Effect';
 import { Game } from '@civ-clone/core-game';
@@ -16,6 +18,10 @@ export const getRules = (
   ),
   new Moved(
     'civ4-unit:unit/moved/still',
+    // Digging in is no move, though it's told of as one.
+    new Criterion(
+      (unit: Unit, action: Action): boolean => action.from() !== action.to()
+    ),
     // Not before the turn after this one begins.
     new Effect((unit: Unit): void =>
       stillSince(unit, game.turn.value() + 1, game)

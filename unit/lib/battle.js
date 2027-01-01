@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.sideOf = exports.withdrawal = exports.firstStrikes = exports.attackOf = exports.soundness = exports.fight = exports.termsOf = void 0;
+exports.sideOf = exports.withdrawal = exports.firstStrikes = exports.attackOf = exports.canHurt = exports.canDefend = exports.soundness = exports.fight = exports.termsOf = void 0;
 const modifiers_1 = require("./modifiers");
 const Land_1 = require("@civ-clone/base-unit-type-land/Land");
 const defines_1 = require("../../tables/defines");
@@ -8,10 +8,13 @@ const unitTable_1 = require("../unitTable");
 const { COMBAT_DAMAGE, COMBAT_DIE_SIDES, MAX_HIT_POINTS } = defines_1.defines;
 /** What a round costs each side, and how often the defender wins it, by their strengths and what they hit with. */
 const termsOf = (attacker, defender) => {
-    const factor = (attacker.firepower + defender.firepower) / 2, damageBy = (theirs, ours) => Math.max(1, Math.floor((COMBAT_DAMAGE * (theirs + factor)) / (ours + factor)));
+    const factor = (attacker.firepower + defender.firepower) / 2, damageBy = (theirs, ours) => Math.max(1, Math.floor((COMBAT_DAMAGE * (theirs + factor)) / (ours + factor || 1)));
     return {
-        defenderOdds: Math.floor((COMBAT_DIE_SIDES * defender.strength) /
-            (attacker.strength + defender.strength)),
+        // One with no strength at all loses every round, so that there's an end to it between two of them.
+        defenderOdds: attacker.strength <= 0
+            ? COMBAT_DIE_SIDES
+            : Math.floor((COMBAT_DIE_SIDES * defender.strength) /
+                (attacker.strength + defender.strength)),
         attackerDamage: damageBy(defender.firepower, attacker.firepower),
         defenderDamage: damageBy(attacker.firepower, defender.firepower),
     };
@@ -62,6 +65,22 @@ exports.fight = fight;
 /** What's left of `unit`, as a share of what it has whole. */
 const soundness = (unit) => unit.hitPoints()[0] / MAX_HIT_POINTS;
 exports.soundness = soundness;
+/** Whether `unit` can defend itself where it is: not with no strength, nor a land unit aboard a ship. */
+const canDefend = (unit, { cities }) => {
+    var _a, _b;
+    return ((_b = (_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.combat) !== null && _b !== void 0 ? _b : 0) > 0 &&
+        (!(unit instanceof Land_1.default) ||
+            unit.tile().isLand() ||
+            cities.getByTile(unit.tile()) !== null);
+};
+exports.canDefend = canDefend;
+/** Whether `attacker` can do any more to `defender`: some only hurt others so far. */
+const canHurt = (attacker, defender) => {
+    var _a, _b;
+    return defender.damage() <
+        ((_b = (_a = (0, unitTable_1.unitEntry)(attacker)) === null || _a === void 0 ? void 0 : _a.combatLimit) !== null && _b !== void 0 ? _b : defines_1.defines.MAX_HIT_POINTS);
+};
+exports.canHurt = canHurt;
 /** What `unit` attacks at, whole: nothing takes from it, as what helps or hinders it is its defender's. */
 const attackOf = (unit, game) => { var _a, _b; return (0, modifiers_1.modified)((_b = (_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.combat) !== null && _b !== void 0 ? _b : 0, (0, modifiers_1.combatBonus)(unit, game)); };
 exports.attackOf = attackOf;
