@@ -94,27 +94,39 @@ export const takesCities = (unit: Unit): boolean => {
 export const takeAll = (by: Unit, tile: Tile, game: CaptureGame): void => {
   const player = by.player(),
     hauls = new Map<Player, Haul>(),
-    keeps = takesCities(by) && !isBarbarianUnit(by);
+    keeps = takesCities(by) && !isBarbarianUnit(by),
+    lost = foundIn(tile, by, game)
+      // Whoever is aboard goes the way of their ship.
+      .filter((other) => !canDefend(other) && !game.transports.hasUnit(other)),
+    isCaptured = (other: Unit): boolean =>
+      keeps && unitEntry(other)?.capture === 'Worker';
 
-  foundIn(tile, by, game)
-    // Whoever is aboard goes the way of their ship.
-    .filter((other) => !canDefend(other) && !game.transports.hasUnit(other))
-    .forEach((other): void => {
-      const from = other.player(),
-        haul = hauls.get(from) ?? { from, captured: [], destroyed: [] },
-        put = keeps && unitEntry(other)?.capture === 'Worker';
+  // All told of first, as losing one can be the end of their player, and of all the rest with them.
+  lost.forEach((other): void => {
+    const from = other.player(),
+      haul = hauls.get(from) ?? { from, captured: [], destroyed: [] };
 
-      (put ? haul.captured : haul.destroyed).push(other.sourceClass().name);
-      haul.destroyed.push(
-        ...aboard(other, game).map((unit) => unit.sourceClass().name)
-      );
-      hauls.set(from, haul);
+    (isCaptured(other) ? haul.captured : haul.destroyed).push(
+      other.sourceClass().name
+    );
+    haul.destroyed.push(
+      ...aboard(other, game)
+        // Nobody knew of a spy.
+        .filter((unit) => unitEntry(unit)?.invisible !== true)
+        .map((unit) => unit.sourceClass().name)
+    );
+    hauls.set(from, haul);
+  });
+
+  lost.forEach((other): void => {
+    if (!other.destroyed()) {
       other.destroy(player);
+    }
 
-      if (put) {
-        new Workers(null, player, tile, game.rules).moves().set(0);
-      }
-    });
+    if (isCaptured(other)) {
+      new Workers(null, player, tile, game.rules).moves().set(0);
+    }
+  });
 
   hauls.forEach((haul): void => {
     game.engine.emit('units:captured', by, haul, tile);

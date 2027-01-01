@@ -16,7 +16,9 @@ import City from '@civ-clone/core-city/City';
 import { Coast, Grassland } from '../world/Terrains';
 import NavalTransport from '@civ-clone/base-unit-type-naval-transport/NavalTransport';
 import Unit from '@civ-clone/core-unit/Unit';
+import { Sleep } from '../unit/Actions';
 import { expect } from 'chai';
+import { playerRules } from '@civ-clone/base-player/lib/playerRules';
 import { isSeenBy } from '@civ-clone/base-unit-seen/lib/seen';
 import { play as playOn } from './lib/play';
 
@@ -179,6 +181,51 @@ describe('those nobody sees', (): void => {
       hauls.map(({ captured, destroyed }) => [captured, destroyed])
     ).to.eql([[[], ['Transport', 'Tank', 'Workers']]]);
     expect(orders(place(Tank, player, 2, 3), 3, 2)).to.include('Move');
+  });
+
+  it('should leave those asleep in port to guard it as a ship comes in', async (): Promise<void> => {
+    const { at, game, order, orders, place, player, rival } = await play(),
+      city = new City(rival, at(3, 2), 'City', game.rules),
+      guard = place(Tank, rival, 3, 2),
+      ship = place(Transport, rival, 4, 2);
+
+    game.cities.register(city);
+    guard.action(new Sleep(guard.tile(), guard.tile(), guard, game.rules));
+    order(ship, 'Move', 3, 2);
+    expect(ship.tile() === city.tile()).to.equal(true);
+    expect(game.transports.hasUnit(guard)).to.equal(false);
+    expect(orders(place(Tank, player, 2, 2), 3, 2)).not.to.include(
+      'CaptureCity'
+    );
+
+    order(ship, 'Move', 4, 2);
+    expect(guard.tile() === city.tile()).to.equal(true);
+  });
+
+  it('should each be lost once, though it’s the end of their player', async (): Promise<void> => {
+    const { at, game, order, place, player, rival } = await play(),
+      city = new City(rival, at(3, 2), 'City', game.rules),
+      ship = place(Transport, rival, 3, 2) as unknown as NavalTransport,
+      passengers = [Tank, Tank].map((Type) => place(Type, rival, 3, 2)),
+      lost: string[] = [],
+      hauls: { captured: string[]; destroyed: string[] }[] = [];
+
+    place(Workers, rival, 3, 2);
+    game.rules.register(...playerRules('test', game));
+    game.cities.register(city);
+    game.cityGrowth.getByCity(city).grow();
+    game.cityGrowth.getByCity(city).grow();
+    passengers.forEach((unit) => ship.stow(unit, unit.tile()));
+    game.engine.on('unit:destroyed', (unit: Unit) =>
+      lost.push(unit.sourceClass().name)
+    );
+    game.engine.on('units:captured', (by: Unit, haul: any) => hauls.push(haul));
+
+    order(place(Tank, player, 2, 2), 'CaptureCity', 3, 2);
+    expect(lost.sort()).to.eql(['Tank', 'Tank', 'Transport', 'Workers']);
+    expect(
+      hauls.map(({ captured, destroyed }) => [captured, destroyed])
+    ).to.eql([[['Workers'], ['Transport', 'Tank', 'Tank']]]);
   });
 
   it('should be no help to those found with them, who are walked in on', async (): Promise<void> => {

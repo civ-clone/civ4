@@ -65,6 +65,8 @@ export const register = (game: Game): void => {
       removedOnActivate: [Fortified],
       // What each ship carries is the table's to say (`canStow`).
       stowable: [],
+      // A ship takes everybody aboard with it, in port too.
+      losesCargo: () => true,
       partnerOf: (unit: Unit, tile: Tile) => landPartnerOn(unit, tile, game),
       // The last of its moves takes a unit anywhere, whatever it costs.
       shortStep: {

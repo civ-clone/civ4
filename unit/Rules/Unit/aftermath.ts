@@ -6,7 +6,7 @@ import {
 } from '@civ-clone/base-unit-action-attack/Attack';
 import { isSeenBy } from '@civ-clone/base-unit-seen/lib/seen';
 import { unitEntry } from '../../unitTable';
-import { aboard, isUndefended, takeAll, takesCities } from '../../lib/capture';
+import { isUndefended, takeAll, takesCities } from '../../lib/capture';
 import { StepGame, stepCost } from '../../lib/stepCost';
 import Action from '@civ-clone/core-unit/Action';
 import Captured from '@civ-clone/core-city/Rules/Captured';
@@ -64,15 +64,6 @@ export const getRules = (
     new Destroyed(
       'civ4-unit:unit/destroyed/forget-attacks',
       new Effect((unit: Unit): void => attacks.forget(unit, game))
-    ),
-
-    // A ship takes everybody aboard with it, in port too.
-    new Destroyed(
-      'civ4-unit:unit/destroyed/cargo',
-      new High(),
-      new Effect((unit: Unit, by: Player | null): void =>
-        aboard(unit, game).forEach((other) => other.destroy(by))
-      )
     ),
 
     // There's no battle with those who can't fight: whoever comes has them (`aftermath`, below). It's an attack all the

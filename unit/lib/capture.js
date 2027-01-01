@@ -50,18 +50,25 @@ exports.takesCities = takesCities;
  *  everybody aboard a ship that's lost, soldiers too.
  */
 const takeAll = (by, tile, game) => {
-    const player = by.player(), hauls = new Map(), keeps = (0, exports.takesCities)(by) && !(0, barbarians_1.isBarbarianUnit)(by);
-    foundIn(tile, by, game)
+    const player = by.player(), hauls = new Map(), keeps = (0, exports.takesCities)(by) && !(0, barbarians_1.isBarbarianUnit)(by), lost = foundIn(tile, by, game)
         // Whoever is aboard goes the way of their ship.
-        .filter((other) => !(0, battle_1.canDefend)(other) && !game.transports.hasUnit(other))
-        .forEach((other) => {
-        var _a, _b;
-        const from = other.player(), haul = (_a = hauls.get(from)) !== null && _a !== void 0 ? _a : { from, captured: [], destroyed: [] }, put = keeps && ((_b = (0, unitTable_1.unitEntry)(other)) === null || _b === void 0 ? void 0 : _b.capture) === 'Worker';
-        (put ? haul.captured : haul.destroyed).push(other.sourceClass().name);
-        haul.destroyed.push(...(0, exports.aboard)(other, game).map((unit) => unit.sourceClass().name));
+        .filter((other) => !(0, battle_1.canDefend)(other) && !game.transports.hasUnit(other)), isCaptured = (other) => { var _a; return keeps && ((_a = (0, unitTable_1.unitEntry)(other)) === null || _a === void 0 ? void 0 : _a.capture) === 'Worker'; };
+    // All told of first, as losing one can be the end of their player, and of all the rest with them.
+    lost.forEach((other) => {
+        var _a;
+        const from = other.player(), haul = (_a = hauls.get(from)) !== null && _a !== void 0 ? _a : { from, captured: [], destroyed: [] };
+        (isCaptured(other) ? haul.captured : haul.destroyed).push(other.sourceClass().name);
+        haul.destroyed.push(...(0, exports.aboard)(other, game)
+            // Nobody knew of a spy.
+            .filter((unit) => { var _a; return ((_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.invisible) !== true; })
+            .map((unit) => unit.sourceClass().name));
         hauls.set(from, haul);
-        other.destroy(player);
-        if (put) {
+    });
+    lost.forEach((other) => {
+        if (!other.destroyed()) {
+            other.destroy(player);
+        }
+        if (isCaptured(other)) {
             new Units_1.Workers(null, player, tile, game.rules).moves().set(0);
         }
     });

@@ -37,8 +37,6 @@ const getRules = (game) => {
         })),
         new Attack_1.Retreated('civ4-unit:unit/retreated/attacked', new Effect_1.default((unit, from, to, action) => attacks.add(action.unit(), game))),
         new Destroyed_1.default('civ4-unit:unit/destroyed/forget-attacks', new Effect_1.default((unit) => attacks.forget(unit, game))),
-        // A ship takes everybody aboard with it, in port too.
-        new Destroyed_1.default('civ4-unit:unit/destroyed/cargo', new High_1.default(), new Effect_1.default((unit, by) => (0, capture_1.aboard)(unit, game).forEach((other) => other.destroy(by)))),
         // There's no battle with those who can't fight: whoever comes has them (`aftermath`, below). It's an attack all the
         //  same.
         new Attack_1.Unopposed('civ4-unit:unit/unopposed', new Criterion_1.default((unit, defender, action) => game.units

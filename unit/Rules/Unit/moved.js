@@ -31,6 +31,8 @@ const getRules = (game) => [
         // What others think of whoever breaks a peace is for diplomacy's own rules.
         noVendetta: [Actions_1.SneakAttack, Actions_1.SneakCaptureCity, Actions_1.SneakMove],
         spent: moves_1.SPENT,
+        // Nobody boards but by order: whoever is aboard isn't there to guard the city.
+        collectsSleeping: false,
         // One woken aboard sleeps again as the ship sails on, so it isn't asked for orders until it's picked out again.
         carried: (cargo) => {
             if ((0, sleepAboard_1.isLandUnitAtSea)(cargo) &&
