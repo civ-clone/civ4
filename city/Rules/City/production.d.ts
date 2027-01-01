@@ -10,7 +10,12 @@ import ProductionChanged from '@civ-clone/core-city-build/Rules/ProductionChange
 import Yield from '@civ-clone/core-yield/Yield';
 type ProductionGame = Pick<
   Game,
-  'cityBuilds' | 'cityImprovements' | 'extension' | 'playerResearch' | 'rules'
+  | 'cities'
+  | 'cityBuilds'
+  | 'cityImprovements'
+  | 'extension'
+  | 'playerResearch'
+  | 'rules'
 >;
 /** What a turn's production does, in Civilization IV: it goes into what the city is building, or is kept for the next thing. */
 export declare const produce: (

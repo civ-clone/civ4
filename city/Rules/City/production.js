@@ -11,25 +11,35 @@ const Effect_1 = require("@civ-clone/core-rule/Effect");
 const Priorities_1 = require("@civ-clone/core-rule/Priorities");
 const ProductionChanged_1 = require("@civ-clone/core-city-build/Rules/ProductionChanged");
 const CityWorks_1 = require("../../CityWorks");
+const buildingTable_1 = require("../../../buildings/buildingTable");
 const inDisorder_1 = require("../../lib/inDisorder");
 const itemOf = (cityBuild) => { var _a, _b; return ((_b = (_a = cityBuild.building()) === null || _a === void 0 ? void 0 : _a.item()) !== null && _b !== void 0 ? _b : null); };
 /** What a city makes in a turn of its own, by what it's building: all that can be left over of something cheaper than that. */
 const madeThisTurn = new WeakMap();
 /** What a turn's production does, in Civilization IV: it goes into what the city is building, or is kept for the next thing. */
 const produce = (game) => (production, city, yields) => {
-    var _a, _b;
+    var _a, _b, _c, _d;
     if ((0, inDisorder_1.inDisorder)(city, yields, game)) {
         return;
     }
-    const item = itemOf(game.cityBuilds.getByCity(city));
-    // What nobody's told what to do with is lost, but for what was over before.
+    const cityBuild = game.cityBuilds.getByCity(city), item = itemOf(cityBuild), works = game.extension(CityWorks_1.cityWorks), made = production.value(), percent = (0, modifiers_1.percentOf)((0, modifiers_1.productionModifiers)(city, item, game));
+    // What nobody's told what to do with is lost, but for what was over before, and the first turn's after the city was
+    //  beaten to what it was building, as nobody has had the chance to say.
     if (item === null) {
+        if (((_a = cityBuild.cleared()) === null || _a === void 0 ? void 0 : _a.reason) === 'unavailable' &&
+            !((_b = works.getByCity(city)) === null || _b === void 0 ? void 0 : _b.idle())) {
+            const has = works.forCity(city);
+            has.takeSpare();
+            has.addSpare(Math.floor((made * 100) / Math.max(1, percent)));
+            has.setIdle(true);
+        }
         return;
     }
-    const cityBuild = game.cityBuilds.getByCity(city), works = game.extension(CityWorks_1.cityWorks), made = production.value(), percent = (0, modifiers_1.percentOf)((0, modifiers_1.productionModifiers)(city, item, game)), spare = (_b = (_a = works.getByCity(city)) === null || _a === void 0 ? void 0 : _a.takeSpare()) !== null && _b !== void 0 ? _b : 0;
+    const spare = (_d = (_c = works.getByCity(city)) === null || _c === void 0 ? void 0 : _c.takeSpare()) !== null && _d !== void 0 ? _d : 0;
     madeThisTurn.set(cityBuild, made - Math.floor((spare * percent) / 100));
     cityBuild.add(production);
     works.forCity(city).setBegun(item, cityBuild.progress().value());
+    works.forCity(city).setIdle(false);
     cityBuild.check();
 };
 exports.produce = produce;
@@ -72,6 +82,17 @@ const getRules = (game) => {
                     .getByCity(cityBuild.city())) === null || _a === void 0 ? void 0 : _a.begun(to)) !== null && _b !== void 0 ? _b : 0;
         })),
         new BulidingComplete_1.default('civ4-city:city/building-complete/resume', new Priorities_1.Low(), new Effect_1.default(resume)),
+        // Nobody goes back to what there can be no more of, even should it be lost.
+        new BulidingComplete_1.default('civ4-city:city/building-complete/forget-limited', new Effect_1.default((cityBuild, built) => {
+            var _a, _b;
+            const item = built
+                .constructor, limit = (_b = (_a = (0, buildingTable_1.knownBuilding)(item)) === null || _a === void 0 ? void 0 : _a.limit) !== null && _b !== void 0 ? _b : null;
+            if (limit !== null) {
+                (limit === 'nation'
+                    ? game.cities.getByPlayer(cityBuild.city().player())
+                    : game.cities.entries()).forEach((city) => { var _a; return (_a = works().getByCity(city)) === null || _a === void 0 ? void 0 : _a.forget(item); });
+            }
+        })),
         new BulidingCancelled_1.default('civ4-city:city/building-cancelled/resume', new Priorities_1.Low(), new Effect_1.default(resume)),
         new Captured_1.default('civ4-city:city/captured/drop-works', new Effect_1.default((city) => drop(city))),
         new Destroyed_1.default('civ4-city:city/destroyed/drop-works', new Effect_1.default((city) => drop(city))),

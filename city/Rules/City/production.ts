@@ -14,11 +14,17 @@ import { Production } from '../../Yields';
 import ProductionChanged from '@civ-clone/core-city-build/Rules/ProductionChanged';
 import Yield from '@civ-clone/core-yield/Yield';
 import { cityWorks } from '../../CityWorks';
+import { knownBuilding } from '../../../buildings/buildingTable';
 import { inDisorder } from '../../lib/inDisorder';
 
 type ProductionGame = Pick<
   Game,
-  'cityBuilds' | 'cityImprovements' | 'extension' | 'playerResearch' | 'rules'
+  | 'cities'
+  | 'cityBuilds'
+  | 'cityImprovements'
+  | 'extension'
+  | 'playerResearch'
+  | 'rules'
 >;
 
 const itemOf = (cityBuild: CityBuild): typeof Buildable | null =>
@@ -35,22 +41,35 @@ export const produce =
       return;
     }
 
-    const item = itemOf(game.cityBuilds.getByCity(city));
+    const cityBuild = game.cityBuilds.getByCity(city),
+      item = itemOf(cityBuild),
+      works = game.extension(cityWorks),
+      made = production.value(),
+      percent = percentOf(productionModifiers(city, item, game));
 
-    // What nobody's told what to do with is lost, but for what was over before.
+    // What nobody's told what to do with is lost, but for what was over before, and the first turn's after the city was
+    //  beaten to what it was building, as nobody has had the chance to say.
     if (item === null) {
+      if (
+        cityBuild.cleared()?.reason === 'unavailable' &&
+        !works.getByCity(city)?.idle()
+      ) {
+        const has = works.forCity(city);
+
+        has.takeSpare();
+        has.addSpare(Math.floor((made * 100) / Math.max(1, percent)));
+        has.setIdle(true);
+      }
+
       return;
     }
 
-    const cityBuild = game.cityBuilds.getByCity(city),
-      works = game.extension(cityWorks),
-      made = production.value(),
-      percent = percentOf(productionModifiers(city, item, game)),
-      spare = works.getByCity(city)?.takeSpare() ?? 0;
+    const spare = works.getByCity(city)?.takeSpare() ?? 0;
 
     madeThisTurn.set(cityBuild, made - Math.floor((spare * percent) / 100));
     cityBuild.add(production);
     works.forCity(city).setBegun(item, cityBuild.progress().value());
+    works.forCity(city).setIdle(false);
     cityBuild.check();
   };
 
@@ -140,6 +159,22 @@ export const getRules = (
       'civ4-city:city/building-complete/resume',
       new Low(),
       new Effect(resume)
+    ),
+    // Nobody goes back to what there can be no more of, even should it be lost.
+    new BuildingComplete(
+      'civ4-city:city/building-complete/forget-limited',
+      new Effect((cityBuild: CityBuild, built: unknown): void => {
+        const item = (built as { constructor: unknown })
+            .constructor as typeof Buildable,
+          limit = knownBuilding(item as never)?.limit ?? null;
+
+        if (limit !== null) {
+          (limit === 'nation'
+            ? game.cities.getByPlayer(cityBuild.city().player())
+            : game.cities.entries()
+          ).forEach((city) => works().getByCity(city)?.forget(item));
+        }
+      })
     ),
     new BuildingCancelled(
       'civ4-city:city/building-cancelled/resume',

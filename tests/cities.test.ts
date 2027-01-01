@@ -484,6 +484,45 @@ describe('what’s lost', (): void => {
     ).to.equal('Barracks');
     expect(progress(city)).to.equal(0);
   });
+
+  it('should not be what a city makes the turn after it’s beaten to something', async (): Promise<void> => {
+    const { begin, build, found, game, learn, player, rival, spare, turn } =
+        await play(),
+      city = found(player, 2, 2),
+      theirs = found(rival, 6, 2);
+
+    learn(player, 'Mysticism');
+    begin(city, Stonehenge);
+    build(theirs, Stonehenge);
+    game.cityBuilds.getByCity(city).revalidate();
+    turn(city);
+    expect(spare(city)).to.equal(1);
+    turn(city);
+    expect(spare(city)).to.equal(1);
+  });
+
+  it('should be what was put aside of a wonder, once another city has it', async (): Promise<void> => {
+    const { begin, found, game, give, learn, player, progress, turn } =
+        await play(),
+      city = found(player, 2, 2),
+      other = found(player, 5, 2);
+
+    learn(player, 'Mysticism');
+    begin(city, Stonehenge);
+    give(city, 20);
+    turn(city);
+    begin(city, Barracks);
+    begin(other, Stonehenge);
+    give(other, 1000);
+    turn(other);
+    expect(progress(other)).to.equal(0);
+    expect(
+      game
+        .extension(cityWorks)
+        .getByCity(city)!
+        .begun(Stonehenge as any)
+    ).to.equal(0);
+  });
 });
 
 describe('where a city goes', (): void => {

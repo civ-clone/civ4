@@ -10,6 +10,7 @@ import { defineExtension } from '@civ-clone/core-game/Extension';
  */
 export class CityWorks extends DataObject {
   private _city: City;
+  private _idle: boolean = false;
   private _items: (typeof Buildable)[] = [];
   private _progress: number[] = [];
   private _spare: number = 0;
@@ -24,6 +25,15 @@ export class CityWorks extends DataObject {
 
   city(): City {
     return this._city;
+  }
+
+  /** Whether it has already had a turn with nothing to build since what it was building was taken from it. */
+  idle(): boolean {
+    return this._idle;
+  }
+
+  setIdle(idle: boolean): void {
+    this._idle = idle;
   }
 
   /** Before what the city adds to all its production, which it adds to this too. */

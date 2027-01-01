@@ -11,6 +11,7 @@ const Extension_1 = require("@civ-clone/core-game/Extension");
 class CityWorks extends DataObject_1.DataObject {
     constructor(city) {
         super();
+        this._idle = false;
         this._items = [];
         this._progress = [];
         this._spare = 0;
@@ -19,6 +20,13 @@ class CityWorks extends DataObject_1.DataObject {
     }
     city() {
         return this._city;
+    }
+    /** Whether it has already had a turn with nothing to build since what it was building was taken from it. */
+    idle() {
+        return this._idle;
+    }
+    setIdle(idle) {
+        this._idle = idle;
     }
     /** Before what the city adds to all its production, which it adds to this too. */
     spare() {

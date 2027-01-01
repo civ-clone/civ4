@@ -8,11 +8,15 @@ import { EntityRegistry } from '@civ-clone/core-registry/EntityRegistry';
  */
 export declare class CityWorks extends DataObject {
   private _city;
+  private _idle;
   private _items;
   private _progress;
   private _spare;
   constructor(city: City);
   city(): City;
+  /** Whether it has already had a turn with nothing to build since what it was building was taken from it. */
+  idle(): boolean;
+  setIdle(idle: boolean): void;
   /** Before what the city adds to all its production, which it adds to this too. */
   spare(): number;
   addSpare(production: number): void;
