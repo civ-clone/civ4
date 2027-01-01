@@ -3,7 +3,7 @@ import PromotionTaken from '@civ-clone/core-unit-promotion/Rules/PromotionTaken'
 import Unit from '@civ-clone/core-unit/Unit';
 
 /** Half of what ails `unit` is mended. */
-export const halfMend = (unit: Unit): void => {
+const halfMend = (unit: Unit): void => {
   if (unit.damage() > 0) {
     unit.setDamage(unit.damage() - Math.floor(unit.damage() / 2));
   }

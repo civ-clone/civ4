@@ -5,18 +5,20 @@ const greatGenerals_1 = require("@civ-clone/base-great-general/greatGenerals");
 const Yields_1 = require("../../city/Yields");
 const Kinds_1 = require("@civ-clone/core-great-person/Kinds");
 const Yields_2 = require("../../world/Yields");
+const defines_1 = require("../../tables/defines");
 const TileOwner_1 = require("@civ-clone/core-territory/TileOwner");
 const isBarbarian_1 = require("@civ-clone/base-civilization-barbarian/isBarbarian");
 const reduceYields_1 = require("@civ-clone/core-yield/lib/reduceYields");
 const greatPeople_1 = require("@civ-clone/core-great-person/greatPeople");
 const traits_1 = require("../../civilizations/lib/traits");
 const buildings_1 = require("../../buildings/lib/buildings");
-/** What `learnt` in a battle at `tile` is worth towards `player`'s next Great General: more for some leaders, and by a wonder on their own land. */
+/** What `learnt` in a battle at `tile` is worth towards `player`'s next Great General: more for some leaders, and twice as much on
+ *  their own land, or more by a wonder. */
 const generalPoints = (player, learnt, tile, game) => Math.floor((learnt *
     (100 +
         (0, traits_1.traitTotal)(player, ({ greatGeneralRateModifier }) => greatGeneralRateModifier) +
         ((0, TileOwner_1.holderOf)(tile) === player
-            ? (0, buildings_1.workingFor)(player, game).reduce((total, { entry }) => { var _a; return total + ((_a = entry.domesticGreatGeneralRateModifier) !== null && _a !== void 0 ? _a : 0); }, 0)
+            ? (0, buildings_1.workingFor)(player, game).reduce((total, { entry }) => { var _a; return total + ((_a = entry.domesticGreatGeneralRateModifier) !== null && _a !== void 0 ? _a : 0); }, defines_1.defines.COMBAT_EXPERIENCE_IN_BORDERS_PERCENT)
             : 0))) /
     100);
 exports.generalPoints = generalPoints;
@@ -25,10 +27,14 @@ const birthplaceFor = (player, game) => {
     const cities = game.cities
         .getByPlayer(player)
         .filter((city) => !city.destroyed()), worth = cities.map((city) => {
-        const yields = city.yields();
+        const yields = city.yields(), size = game.cityGrowth.getByCity(city).size();
         return [
-            ...[Yields_1.Food, Yields_2.Production, Yields_1.Trade].map((Type) => (0, reduceYields_1.reduceYield)(yields, Type)),
-            game.cityGrowth.getByCity(city).size(),
+            // Before anybody's eaten.
+            (0, reduceYields_1.reduceYield)(yields, Yields_1.Food) +
+                size * defines_1.defines.FOOD_CONSUMPTION_PER_POPULATION,
+            (0, reduceYields_1.reduceYield)(yields, Yields_2.Production),
+            (0, reduceYields_1.reduceYield)(yields, Yields_1.Trade),
+            size,
         ];
     }), 
     // First of them all is 1.

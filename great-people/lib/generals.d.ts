@@ -2,7 +2,8 @@ import City from '@civ-clone/core-city/City';
 import { Game } from '@civ-clone/core-game';
 import Player from '@civ-clone/core-player/Player';
 import Tile from '@civ-clone/core-world/Tile';
-/** What `learnt` in a battle at `tile` is worth towards `player`'s next Great General: more for some leaders, and by a wonder on their own land. */
+/** What `learnt` in a battle at `tile` is worth towards `player`'s next Great General: more for some leaders, and twice as much on
+ *  their own land, or more by a wonder. */
 export declare const generalPoints: (
   player: Player,
   learnt: number,

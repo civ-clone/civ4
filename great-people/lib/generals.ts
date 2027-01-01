@@ -9,6 +9,7 @@ import { GreatGeneral } from '@civ-clone/core-great-person/Kinds';
 import Player from '@civ-clone/core-player/Player';
 import { Production } from '../../world/Yields';
 import Tile from '@civ-clone/core-world/Tile';
+import { defines } from '../../tables/defines';
 import { holderOf } from '@civ-clone/core-territory/TileOwner';
 import { isBarbarian } from '@civ-clone/base-civilization-barbarian/isBarbarian';
 import { reduceYield } from '@civ-clone/core-yield/lib/reduceYields';
@@ -16,7 +17,8 @@ import { thresholdOf } from '@civ-clone/core-great-person/greatPeople';
 import { traitTotal } from '../../civilizations/lib/traits';
 import { workingFor } from '../../buildings/lib/buildings';
 
-/** What `learnt` in a battle at `tile` is worth towards `player`'s next Great General: more for some leaders, and by a wonder on their own land. */
+/** What `learnt` in a battle at `tile` is worth towards `player`'s next Great General: more for some leaders, and twice as much on
+ *  their own land, or more by a wonder. */
 export const generalPoints = (
   player: Player,
   learnt: number,
@@ -34,7 +36,7 @@ export const generalPoints = (
           ? workingFor(player, game).reduce(
               (total, { entry }) =>
                 total + (entry.domesticGreatGeneralRateModifier ?? 0),
-              0
+              defines.COMBAT_EXPERIENCE_IN_BORDERS_PERCENT
             )
           : 0))) /
       100
@@ -46,11 +48,16 @@ export const birthplaceFor = (player: Player, game: Game): City | null => {
       .getByPlayer(player)
       .filter((city) => !city.destroyed()),
     worth = cities.map((city) => {
-      const yields = city.yields();
+      const yields = city.yields(),
+        size = game.cityGrowth.getByCity(city).size();
 
       return [
-        ...[Food, Production, Trade].map((Type) => reduceYield(yields, Type)),
-        game.cityGrowth.getByCity(city).size(),
+        // Before anybody's eaten.
+        reduceYield(yields, Food) +
+          size * defines.FOOD_CONSUMPTION_PER_POPULATION,
+        reduceYield(yields, Production),
+        reduceYield(yields, Trade),
+        size,
       ];
     }),
     // First of them all is 1.

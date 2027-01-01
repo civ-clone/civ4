@@ -7,7 +7,6 @@ import {
 import { Game } from '@civ-clone/core-game';
 import Unit from '@civ-clone/core-unit/Unit';
 import { grantPromotion } from '@civ-clone/core-unit-promotion/promotions';
-import { halfMend } from '../../promotions/Rules/taken';
 import {
   promotionEntriesOf,
   promotionOf,
@@ -66,7 +65,6 @@ export const lead = (general: Unit, unit: Unit, game: LeadGame): boolean => {
     ruleRegistry: game.rules,
     unitImprovementRegistry: game.unitImprovements,
   });
-  halfMend(unit);
   pupils.forEach((pupil, index) =>
     gainExperience(
       pupil,

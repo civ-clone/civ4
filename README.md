@@ -24,8 +24,7 @@ first, then Warlords', then the original game's, as the game does.
 - A unit upgrades on its player's own land but not aboard a ship, where in the original it can there too.
 - A submarine or stealth ship in a city that's taken is lost, where in the original one that nobody saw stays there.
 - Pillaging gives no gold, and ships at sea can't stop it.
-- A wonder somebody else has built first leaves nothing of what went into it. Nor does a city have the one specialist
-  of any kind that the Statue of Liberty brings, or the National Park's for its preserves.
+- A wonder somebody else has built first leaves nothing of what went into it.
 - What a city's resources bring is worked out from the roads, rivers and waters that join it to them, but ships don't
   blockade it, and nobody trades a resource away. Coal and Oil no city is joined to don't do for a Railroad beside
   them.

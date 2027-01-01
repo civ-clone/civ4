@@ -3,7 +3,6 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.lead = exports.ledBy = void 0;
 const experience_1 = require("@civ-clone/base-unit-experience/experience");
 const promotions_1 = require("@civ-clone/core-unit-promotion/promotions");
-const taken_1 = require("../../promotions/Rules/taken");
 const promotionTable_1 = require("../../promotions/promotionTable");
 const unitTable_1 = require("../../unit/unitTable");
 /** Those with `general` who learn from them: any of its player's who can take a promotion. */
@@ -38,7 +37,6 @@ const lead = (general, unit, game) => {
         ruleRegistry: game.rules,
         unitImprovementRegistry: game.unitImprovements,
     });
-    (0, taken_1.halfMend)(unit);
     pupils.forEach((pupil, index) => (0, experience_1.gainExperience)(pupil, each + (index < over ? 1 : 0), 'event', (0, experience_1.experienceDependencies)(game), { modified: false }));
     general.destroy();
     game.engine.emit('great-people:led', general.player(), unit);

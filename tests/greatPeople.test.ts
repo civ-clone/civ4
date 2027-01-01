@@ -547,8 +547,8 @@ describe('Great Generals', (): void => {
     build(city, GreatWall);
     expect(points(rival)).to.equal(10);
     points(rival, at(1, 1));
-    // Fifteen more is 35, and 30 of them went on the first.
-    expect(greatGeneralPointsOf(player, game)).to.equal(5);
+    // Twenty more is 40, and 30 of them went on the first.
+    expect(greatGeneralPointsOf(player, game)).to.equal(10);
     expect(
       game.units
         .getByPlayer(player)
@@ -611,7 +611,7 @@ describe('Great Generals', (): void => {
     expect(promotionEntriesOf(strong, game).map(({ key }) => key)).to.eql([
       'LeadByWarlord',
     ]);
-    expect(strong.damage()).to.equal(25);
+    expect(strong.damage()).to.equal(50);
 
     // Nobody is led twice, and it's whoever is chosen.
     const next = place(GreatGeneral as any, player, 3, 3);
@@ -688,6 +688,9 @@ describe('specialists for nothing', (): void => {
     govern(player, 'Mercantilism');
     resettle(player, game);
     expect(placed(other)).to.eql([1, 2]);
+    // Without the Statue, only what the civic brings.
+    city.capture(rival);
+    expect(placed(other)).to.eql([1, 1]);
     other.capture(rival);
     expect(game.specialists.getByCity(other)).lengthOf(0);
   });

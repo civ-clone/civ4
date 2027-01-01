@@ -20,7 +20,8 @@ const freeIn = (city, { entry: { key } }, game) => (0, buildings_1.workingIn)(ci
 exports.freeIn = freeIn;
 /**
  * How many specialists of whichever kinds its player likes `city` has besides its own people: by civics, by a wonder
- *  that stands on the same landmass, and by what's about it, as a National Park has one for each Forest Preserve.
+ *  that stands on the same landmass, and by what's about it, as a National Park has one for each Forest Preserve
+ *  nobody from another city is at.
  */
 const freeSpecialistsOf = (city, game) => {
     const player = city.player(), land = game.landMasses.getByTile(city.tile()), about = (0, buildings_1.workingIn)(city, game).flatMap(({ entry }) => { var _a; return Object.entries((_a = entry.improvementFreeSpecialists) !== null && _a !== void 0 ? _a : {}); });
@@ -35,7 +36,11 @@ const freeSpecialistsOf = (city, game) => {
             : city
                 .tiles()
                 .entries()
-                .filter((tile) => (0, TileOwner_1.holderOf)(tile) === player)
+                .filter((tile) => {
+                var _a;
+                return (0, TileOwner_1.holderOf)(tile) === player &&
+                    [undefined, city].includes((_a = game.workedTiles.getByTile(tile)) === null || _a === void 0 ? void 0 : _a.city());
+            })
                 .flatMap((tile) => game.tileImprovements.getByTile(tile))
                 .reduce((total, improvement) => total +
                 about
