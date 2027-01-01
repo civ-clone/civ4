@@ -7,6 +7,7 @@ import {
 import {
   BuddhistMissionary,
   ChristianMissionary,
+  Galley,
   Warrior,
 } from '../unit/Units';
 import {
@@ -32,7 +33,7 @@ import City from '@civ-clone/core-city/City';
 import CityImprovement from '@civ-clone/core-city-improvement/CityImprovement';
 import Client from '@civ-clone/core-client/Client';
 import { DISPOSITIONS } from '@civ-clone/core-save-game/registries';
-import { Grassland } from '../world/Terrains';
+import { Coast, Grassland } from '../world/Terrains';
 import Leader from '@civ-clone/core-civilization/Leader';
 import Player from '@civ-clone/core-player/Player';
 import { Production } from '../world/Yields';
@@ -40,7 +41,12 @@ import { Road } from '../improvements/TileImprovements';
 import SpreadReligion from '@civ-clone/core-religion/SpreadReligion';
 import { TileOwner } from '@civ-clone/core-territory/TileOwner';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
-import { Peace } from '@civ-clone/library-diplomacy/Declarations';
+import { Peace, War } from '@civ-clone/library-diplomacy/Declarations';
+import { Agreement, agreements } from '@civ-clone/core-agreement/Agreement';
+import { Disembark, Move } from '@civ-clone/library-unit/Actions';
+import { RightOfPassageTerm } from '@civ-clone/base-deal-term-right-of-passage/RightOfPassageTerm';
+import { builtBys } from '../culture/BuiltBy';
+import { register as registerPassage } from '@civ-clone/base-deal-term-right-of-passage/registerRules';
 import { addLeaders } from '../civilizations/leaderTable';
 import { anarchyFor } from '../civics/lib/civics';
 import { angerOf, moodOf } from '../happiness/lib/mood';
@@ -295,6 +301,103 @@ describe('spreading a religion', (): void => {
       true,
     ]);
   });
+
+  it('should take them into a city that’s opened to them, by land or from a ship, in nobody’s way there', async (): Promise<void> => {
+    const { at, game, has, nextTurn, place, player, rival, spreads, town } =
+        await play(),
+      orders = (unit: any, x: number, y: number): string[] =>
+        unit
+          .actions(at(x, y), unit.tile())
+          .map((action: any) => action.sourceClass().name);
+
+    registerPassage(game);
+    town(player, 1, 1);
+
+    const theirs = town(rival, 5, 3);
+
+    foundReligion(player, buddhism, game);
+    place(Warrior, rival, 5, 3);
+    game.interactions.register(new Peace(player, rival, game.rules));
+
+    const sent = place(BuddhistMissionary, player, 4, 3),
+      soldier = place(Warrior, player, 4, 3);
+
+    expect(orders(sent, 5, 3)).not.to.include('Move');
+
+    game
+      .extension(agreements)
+      .register(
+        new Agreement(
+          rival,
+          player,
+          [new RightOfPassageTerm(rival, player)],
+          20,
+          1
+        )
+      );
+    expect(orders(soldier, 5, 3)).not.to.include('Move');
+    expect(orders(sent, 5, 3)).to.include('Move');
+
+    sent
+      .actions(at(5, 3), sent.tile())
+      .find((action: any) => action instanceof Move)!
+      .perform();
+    expect(sent.tile() === theirs.tile()).to.equal(true);
+    // It keeps nobody out of their own city, and leaves it again.
+    expect(orders(place(Warrior, rival, 6, 3), 5, 3)).to.include('Move');
+    sent.moves().set(1);
+    expect(orders(sent, 4, 4)).to.include('Move');
+    expect(has(theirs)).to.eql([]);
+    spreads(sent)[0].perform();
+    expect(has(theirs)).to.eql(['Buddhism']);
+
+    // War sends them out of it.
+    const caught = place(BuddhistMissionary, player, 5, 3);
+
+    game.interactions
+      .filter((each) => each instanceof Peace)
+      .forEach((each) => game.interactions.unregister(each));
+    game.interactions.register(new War(player, rival, game.rules));
+    nextTurn(rival);
+    expect(caught.destroyed() || caught.tile() !== theirs.tile()).to.equal(
+      true
+    );
+  });
+
+  it('should take them ashore into an opened city from a ship', async (): Promise<void> => {
+    const { at, found, game, place, player, rival } = await playOn(1, (x) =>
+        x === 8 ? new Coast() : new Grassland()
+      ),
+      galley = place(Galley, player, 8, 2) as any,
+      sent = place(BuddhistMissionary, player, 8, 2),
+      ashore = () =>
+        sent
+          .actions(at(7, 2), sent.tile())
+          .find((action: any) => action instanceof Disembark);
+
+    registerPassage(game);
+    found(rival, 7, 2);
+    place(Warrior, rival, 7, 2);
+    galley.stow(sent, sent.tile());
+    game.interactions.register(new Peace(player, rival, game.rules));
+    expect(ashore() === undefined).to.equal(true);
+    game
+      .extension(agreements)
+      .register(
+        new Agreement(
+          rival,
+          player,
+          [new RightOfPassageTerm(rival, player)],
+          20,
+          1
+        )
+      );
+    ashore()!.perform();
+    expect([sent.tile() === at(7, 2), game.transports.hasUnit(sent)]).to.eql([
+      true,
+      false,
+    ]);
+  });
 });
 
 describe('the religion of a state', (): void => {
@@ -370,6 +473,46 @@ describe('the religion of a state', (): void => {
     build(city, Mahabodhi);
     expect(citiesWith(buddhism, game)).to.equal(2);
     expect(makes(city, Gold) - gold).to.equal(2);
+  });
+
+  it('should have the Sistine Chapel’s culture from its buildings twice over once they’re old, and none from a shrine that was taken', async (): Promise<void> => {
+    const { build, convert, game, makes, player, rival, town } = await play(),
+      city = town(player, 1, 1),
+      made = (Type: unknown): number => {
+        const before = makes(city, Culture);
+
+        build(city, Type);
+
+        return makes(city, Culture) - before;
+      },
+      builders = game.extension(builtBys),
+      of = (Type: unknown): CityImprovement =>
+        game.cityImprovements
+          .getByCity(city)
+          .find((each) => each instanceof (Type as any))!;
+
+    foundReligion(player, buddhism, game);
+    convert(player, buddhism);
+    build(city, BuddhistTemple, Mahabodhi);
+
+    // Five for each.
+    expect(made(SistineChapel)).to.be.at.least(10);
+
+    const now = makes(city, Culture),
+      temple = of(BuddhistTemple),
+      shrine = of(Mahabodhi);
+
+    builders.forget(shrine);
+    builders.record(shrine, rival, game.year.value());
+    // Its own four and the Chapel's five.
+    expect(now - makes(city, Culture)).to.equal(9);
+
+    const before = makes(city, Culture);
+
+    builders.forget(temple);
+    builders.record(temple, player, game.year.value() - 1000);
+    // Its own one and the Chapel's five again.
+    expect(makes(city, Culture) - before).to.equal(6);
   });
 
   it('should have its buildings please people more, and go up faster where it’s organized', async (): Promise<void> => {
@@ -457,7 +600,16 @@ describe('what a religion builds', (): void => {
     govern(player);
     build(city, BuddhistMonastery);
     expect(may(city, BuddhistMissionary)).to.equal(true);
-    [1, 2, 3].forEach(() => place(BuddhistMissionary, player, 1, 1));
+
+    const other = town(player, 5, 3);
+
+    // Those another city has been asked for count as well.
+    [1, 2].forEach(() => place(BuddhistMissionary, player, 1, 1));
+    expect(may(city, BuddhistMissionary)).to.equal(true);
+    game.cityBuilds.getByCity(other).build(Warrior as any);
+    build(other, BuddhistMonastery);
+    giveReligion(other, buddhism, game);
+    game.cityBuilds.getByCity(other).enqueue(BuddhistMissionary as any);
     expect(may(city, BuddhistMissionary)).to.equal(false);
   });
 

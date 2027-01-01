@@ -4,7 +4,9 @@ import Player from '@civ-clone/core-player/Player';
 import Unit from '@civ-clone/core-unit/Unit';
 import { Air, Land } from '../../unit/Types';
 import { apart } from '../../world/lib/apart';
+import { areEnemies } from '../../diplomacy/lib/enemies';
 import { isByWater } from '../../world/lib/isByWater';
+import { isGuest } from '../../unit/lib/guests';
 import { landPartnerOn } from '../../unit/lib/territory';
 import { withdrawal } from '@civ-clone/base-territory/withdraw';
 
@@ -54,14 +56,20 @@ export const turnOut = (units: Unit[], game: SendHomeGame): void => {
     .forEach((unit) => unit.destroy());
 };
 
-/** Whoever finds themselves on the land of somebody they're at peace with, who hasn't let them in, goes from it. */
+/** Whoever finds themselves on the land of somebody they're at peace with, who hasn't let them in, goes from it. So do an enemy's guests from their city. */
 export const sendHome = (game: SendHomeGame): void => {
   const leaving = new Map<Player, Map<Player, Unit[]>>();
 
   game.units
     .filter((unit) => !unit.destroyed() && !game.transports.hasUnit(unit))
     .forEach((unit): void => {
-      const holder = landPartnerOn(unit, unit.tile(), game);
+      const city = game.cities.getByTile(unit.tile()),
+        holder =
+          city !== null &&
+          isGuest(unit, game) &&
+          areEnemies(unit.player(), city.player(), game)
+            ? city.player()
+            : landPartnerOn(unit, unit.tile(), game);
 
       if (holder === null) {
         return;

@@ -98,8 +98,7 @@ describe('units', (): void => {
 
     expect(
       waiting.every(
-        ({ key }) =>
-          /Executive\d*$|Missionary$/.test(key) || key.startsWith('Great')
+        ({ key }) => /Executive\d*$/.test(key) || key.startsWith('Great')
       ),
       waiting.map(({ key }) => key).join()
     ).to.equal(true);

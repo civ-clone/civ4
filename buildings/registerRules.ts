@@ -19,6 +19,7 @@ import { Palace } from './Buildings';
 import Player from '@civ-clone/core-player/Player';
 import { Production } from '../world/Yields';
 import { buildRequirements } from './Requirements';
+import { buildingTable } from './buildingTable';
 import build from './Rules/City/build';
 import buildCost from './Rules/City/build-cost';
 import captured from './Rules/City/captured';
@@ -38,6 +39,8 @@ export const register = (game: Game): void => {
       engine: game.engine,
     };
 
+  // What no city is asked to build can still stand in one, in a saved game.
+  game.classes.register(...buildingTable.map(({ building }) => building));
   game.rules.register(...build(game), ...buildCost(game));
   game.requirements.add(
     deriveBuildRules(

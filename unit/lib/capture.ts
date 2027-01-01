@@ -7,6 +7,7 @@ import { areEnemies } from '../../diplomacy/lib/enemies';
 import { canDefend } from './battle';
 import { hidesNationality } from './territory';
 import { isBarbarianUnit } from './barbarians';
+import { isGuest } from './guests';
 import { isSeenBy } from '@civ-clone/base-unit-seen/lib/seen';
 import { unitEntry } from '../unitTable';
 
@@ -77,7 +78,8 @@ export const isUndefended = (
   game: CaptureGame
 ): boolean =>
   othersOn(tile, unit, game).every(
-    (other) => fights(unit, other, game) && !canDefend(other)
+    (other) =>
+      isGuest(other, game) || (fights(unit, other, game) && !canDefend(other))
   );
 
 /** Whether `unit` ever takes a city: gunships don't, nor do beasts. */

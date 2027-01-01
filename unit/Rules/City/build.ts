@@ -68,7 +68,7 @@ export const getRules = (game: Game): Build[] => {
         )
       );
     }),
-    // No more than so many at a time, with those being trained.
+    // No more than so many at a time, with those other cities are to train.
     rule('limit', (known, city) => {
       const most = unitClasses.find(
         ({ key }) => key === known.entry.class
@@ -80,13 +80,18 @@ export const getRules = (game: Game): Build[] => {
           .getByPlayer(city.player())
           .filter((unit) => !unit.destroyed() && knownUnit(unit) === known)
           .length +
-          game.cityBuilds.filter(
-            (other) =>
-              other.city() !== city &&
-              other.city().player() === city.player() &&
-              !other.city().destroyed() &&
-              (other.building()?.item() as unknown) === known.unit
-          ).length <
+          game.cityBuilds
+            .filter(
+              (other) =>
+                other.city() !== city &&
+                other.city().player() === city.player() &&
+                !other.city().destroyed()
+            )
+            .flatMap((other): unknown[] => [
+              other.building()?.item(),
+              ...other.queued(),
+            ])
+            .filter((item) => item === known.unit).length <
           most
       );
     }),

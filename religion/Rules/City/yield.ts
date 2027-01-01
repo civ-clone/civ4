@@ -10,14 +10,16 @@ import Effect from '@civ-clone/core-rule/Effect';
 import { Game } from '@civ-clone/core-game';
 import { Yield as YieldRule } from '@civ-clone/core-city/Rules/Yield';
 import Yield from '@civ-clone/core-yield/Yield';
+import { knownBuilding } from '../../../buildings/buildingTable';
 import { religionCalled } from '../../religionTable';
+import { timesOver } from '../../../culture/lib/age';
 import { yieldsOf } from '../../../city/lib/yieldTypes';
 
 /** What religion brings a city of culture, gold and the rest. */
 export const getRules = (
   game: Pick<
     Game,
-    'cities' | 'cityImprovements' | 'extension' | 'playerResearch'
+    'cities' | 'cityImprovements' | 'extension' | 'playerResearch' | 'year'
   >
 ): YieldRule[] => [
   // Of the state's own, or of any where the state has none.
@@ -66,12 +68,25 @@ export const getRules = (
     'civ4-religion:city/yield/state-buildings',
     new Effect((city: City): Yield[] => {
       const state = stateReligionOf(city.player(), game),
-        count =
+        known = new Set(workingIn(city, game)),
+        buildings =
           state === null
-            ? 0
-            : workingIn(city, game).filter(
-                ({ entry }) => entry.religionType === state.entry.key
-              ).length;
+            ? []
+            : game.cityImprovements.getByCity(city).filter((building) => {
+                const own = knownBuilding(building);
+
+                return (
+                  own !== null &&
+                  known.has(own) &&
+                  own.entry.religionType === state.entry.key
+                );
+              }),
+        count = buildings.length,
+        // Culture is as much again from those that are old.
+        timesOfCulture = buildings.reduce(
+          (total, building) => total + timesOver(building, city, game),
+          0
+        );
 
       return count === 0
         ? []
@@ -79,7 +94,10 @@ export const getRules = (
             yieldsOf(
               Object.fromEntries(
                 Object.entries(entry.stateReligionCommerces ?? {}).map(
-                  ([kind, amount]) => [kind, amount * count]
+                  ([kind, amount]) => [
+                    kind,
+                    amount * (kind === 'culture' ? timesOfCulture : count),
+                  ]
                 )
               ),
               building.name

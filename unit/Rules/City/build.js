@@ -31,7 +31,7 @@ const getRules = (game) => {
             return ((0, buildings_1.buildingsIn)(city, game).includes(needed) ||
                 (0, civics_1.hasCivic)(city.player(), ({ specialBuildingNotRequireds }) => (specialBuildingNotRequireds === null || specialBuildingNotRequireds === void 0 ? void 0 : specialBuildingNotRequireds[needed.entry.specialBuildingType]) !== undefined, game));
         }),
-        // No more than so many at a time, with those being trained.
+        // No more than so many at a time, with those other cities are to train.
         rule('limit', (known, city) => {
             const most = unitClasses_1.unitClasses.find(({ key }) => key === known.entry.class).maxPlayerInstances;
             return (most === undefined ||
@@ -39,13 +39,18 @@ const getRules = (game) => {
                     .getByPlayer(city.player())
                     .filter((unit) => !unit.destroyed() && (0, unitTable_1.knownUnit)(unit) === known)
                     .length +
-                    game.cityBuilds.filter((other) => {
+                    game.cityBuilds
+                        .filter((other) => other.city() !== city &&
+                        other.city().player() === city.player() &&
+                        !other.city().destroyed())
+                        .flatMap((other) => {
                         var _a;
-                        return other.city() !== city &&
-                            other.city().player() === city.player() &&
-                            !other.city().destroyed() &&
-                            ((_a = other.building()) === null || _a === void 0 ? void 0 : _a.item()) === known.unit;
-                    }).length <
+                        return [
+                            (_a = other.building()) === null || _a === void 0 ? void 0 : _a.item(),
+                            ...other.queued(),
+                        ];
+                    })
+                        .filter((item) => item === known.unit).length <
                     most);
         }),
         rule('not-outdone', (known, city) => !(0, training_1.isOutdone)(known, city, game)),

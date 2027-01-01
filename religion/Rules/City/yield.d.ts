@@ -4,7 +4,7 @@ import { Yield as YieldRule } from '@civ-clone/core-city/Rules/Yield';
 export declare const getRules: (
   game: Pick<
     Game,
-    'cities' | 'cityImprovements' | 'extension' | 'playerResearch'
+    'cities' | 'cityImprovements' | 'extension' | 'playerResearch' | 'year'
   >
 ) => YieldRule[];
 export default getRules;

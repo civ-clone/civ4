@@ -1,0 +1,32 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.mayVisit = exports.isGuest = void 0;
+const Types_1 = require("../Types");
+const enemies_1 = require("../../diplomacy/lib/enemies");
+const territory_1 = require("./territory");
+const unitTable_1 = require("../unitTable");
+/** Whether `unit` is somebody who never fights, on land: a Missionary, say. Nobody minds them in their city. */
+const isPeaceable = (unit) => {
+    var _a, _b, _c;
+    return unit instanceof Types_1.Land &&
+        !(unit instanceof Types_1.Air) &&
+        ((_b = (_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.combat) !== null && _b !== void 0 ? _b : 0) === 0 &&
+        ((_c = (0, unitTable_1.unitEntry)(unit)) === null || _c === void 0 ? void 0 : _c.invisible) !== true;
+};
+/** Whether `unit` is staying in somebody else's city: it's in nobody's way there, and holds it for nobody. */
+const isGuest = (unit, { cities }) => {
+    const city = cities.getByTile(unit.tile());
+    return city !== null && city.player() !== unit.player() && isPeaceable(unit);
+};
+exports.isGuest = isGuest;
+/** Whether `unit` may go into the city on `to`, which is somebody else's: one they've opened their borders to, at peace. */
+const mayVisit = (unit, to, game) => {
+    const city = game.cities.getByTile(to);
+    return (city !== null &&
+        city.player() !== unit.player() &&
+        isPeaceable(unit) &&
+        !(0, enemies_1.areEnemies)(unit.player(), city.player(), game) &&
+        (0, territory_1.landPartnerOn)(unit, to, game) === null);
+};
+exports.mayVisit = mayVisit;
+//# sourceMappingURL=guests.js.map
