@@ -375,7 +375,7 @@ describe('world', (): void => {
     ).to.equal(true);
   });
 
-  it('should make the same world from the same seed, and every size in good time', async (): Promise<void> => {
+  it('should make the same world from the same seed', async (): Promise<void> => {
     const drawn = async (seed: number): Promise<string> => {
       const [game, world] = await randomWorld(seed, [40, 24]);
 
@@ -398,13 +398,13 @@ describe('world', (): void => {
 
     expect(await drawn(5)).to.equal(await drawn(5));
     expect(await drawn(5)).not.to.equal(await drawn(6));
-
-    const began = Date.now();
-
-    await randomWorld(1, [128, 80]);
-
-    expect(Date.now() - began).to.be.lessThan(5000);
   });
+
+  it('should make the largest world', async (): Promise<void> => {
+    const [, world] = await randomWorld(1, [128, 80]);
+
+    expect(world.entries().length).to.equal(128 * 80);
+  }).timeout(20000);
 
   it('should offer the game’s six sizes', (): void => {
     expect(

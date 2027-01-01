@@ -1,3 +1,4 @@
+import { Game } from '@civ-clone/core-game';
 import { TerrainFeatureRegistry } from '@civ-clone/core-terrain-feature/TerrainFeatureRegistry';
 import Tile from '@civ-clone/core-world/Tile';
 import { Yield as TileYield } from '@civ-clone/core-world/Rules/Yield';
@@ -9,14 +10,15 @@ export type Amounts = {
 };
 /**
  * What `tile` makes before anybody works on it: its ground, a hill's and a lake's changes, what grows there and the river
- *  along it. Never less than nothing. Woods take the commerce of a river from the ground beneath them. Nobody works a
- *  Peak, whatever is there.
+ *  along it, and the `resource` on it. Never less than nothing. Woods take the commerce of a river from the ground
+ *  beneath them. Nobody works a Peak or a frozen sea, whatever is there.
  */
 export declare const natureOf: (
   tile: Tile,
-  terrainFeatureRegistry: TerrainFeatureRegistry
+  terrainFeatureRegistry: TerrainFeatureRegistry,
+  resource?: Partial<Amounts>
 ) => Amounts;
 export declare const getRules: (
-  terrainFeatureRegistry: TerrainFeatureRegistry
+  game: Pick<Game, 'playerResearch' | 'terrainFeatures'>
 ) => TileYield[];
 export default getRules;
