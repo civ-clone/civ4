@@ -11,7 +11,9 @@ import { greatPeopleTable } from '../../greatPeopleTable';
 import { makes, makesBesides } from '../../../city/lib/specialists';
 import { yieldsOf } from '../../../city/lib/yieldTypes';
 
-export const getRules = (game: Game): (GreatPersonJoinedYield | YieldRule)[] => [
+export const getRules = (
+  game: Game
+): (GreatPersonJoinedYield | YieldRule)[] => [
   new YieldRule(
     'civ4-great-people:city/yield/points',
     new Effect((city: City): Yield[] =>

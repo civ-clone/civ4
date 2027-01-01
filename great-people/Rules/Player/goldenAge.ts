@@ -78,7 +78,12 @@ export const getRules = (game: Game) => [
   new GoldenAgeStarted(
     `${prefix}:golden-age/started`,
     new Effect(
-      (player: Player, cause: string, turns: number, extended: boolean): void => {
+      (
+        player: Player,
+        cause: string,
+        turns: number,
+        extended: boolean
+      ): void => {
         endAnarchy(player, game);
         game.engine.emit(
           'great-people:golden-age-started',

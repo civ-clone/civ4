@@ -37,8 +37,7 @@ const getRules = (game) => [
         const item = (_a = game.cityBuilds.getByCity(city).building()) === null || _a === void 0 ? void 0 : _a.item(), { baseHurry = 0, hurryMultiplier = 0 } = (_b = (0, unitTable_1.unitEntry)(unit)) !== null && _b !== void 0 ? _b : {};
         return item === undefined || (0, buildingTable_1.knownBuilding)(item) === null
             ? 0
-            : baseHurry +
-                hurryMultiplier * game.cityGrowth.getByCity(city).size();
+            : baseHurry + hurryMultiplier * game.cityGrowth.getByCity(city).size();
     })),
     // The more that city would make of trade with where they're from.
     ...(0, trade_1.tradeMissionRules)(game, { prefix, kinds: [Kinds_1.GreatMerchant], gold: Yields_1.Gold }),

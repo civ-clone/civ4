@@ -23,7 +23,9 @@ const getRules = (game) => [
     })),
     new Complete_1.default('civ4-science:research/complete/progress', new Priorities_1.High(), new Effect_1.default((research, { constructor }) => {
         var _a;
-        const own = game.extension(AdvanceProgress_1.advanceProgress).getByPlayer(research.player());
+        const own = game
+            .extension(AdvanceProgress_1.advanceProgress)
+            .getByPlayer(research.player());
         own === null || own === void 0 ? void 0 : own.take(constructor.name);
         if ((own === null || own === void 0 ? void 0 : own.at()) !== constructor.name) {
             return;

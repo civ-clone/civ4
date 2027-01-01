@@ -72,11 +72,7 @@ export const getRules = (
       redraw(game);
       sendHome(game);
       settle(city, game);
-      game.engine.emit(
-        'great-people:great-work-created',
-        unit.player(),
-        city
-      );
+      game.engine.emit('great-people:great-work-created', unit.player(), city);
     })
   ),
 ];

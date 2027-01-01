@@ -37,7 +37,9 @@ export const getRules = (
     'civ4-science:research/complete/progress',
     new High(),
     new Effect((research: PlayerResearch, { constructor }: Advance): void => {
-      const own = game.extension(advanceProgress).getByPlayer(research.player());
+      const own = game
+        .extension(advanceProgress)
+        .getByPlayer(research.player());
 
       own?.take(constructor.name);
 

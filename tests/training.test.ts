@@ -44,7 +44,6 @@ import { expect } from 'chai';
 import { listPrice } from '../science/lib/cost';
 import { play as playOn } from './lib/play';
 import { promotionsOf } from '@civ-clone/core-unit-promotion/promotions';
-import { register as registerScience } from '../science/registerRules';
 import { tileOwners } from '@civ-clone/core-territory/TileOwner';
 
 const play = async (...args: Parameters<typeof playOn>) => {
@@ -507,7 +506,6 @@ describe('barbarians', (): void => {
       knows = (): boolean =>
         game.playerResearch.getByPlayer(barbarians).completed(archery);
 
-    registerScience(game);
     expect(barbarianLearning(archery, game)).to.equal(0);
     learn(player, 'Archery');
     // Half of them: 3% of a half, less what's over.

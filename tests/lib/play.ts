@@ -8,7 +8,6 @@ import { Food, Production } from '../../city/Yields';
 import { Arabian, Roman } from '../../civilizations/Civilizations';
 import Generator from '@civ-clone/core-world-generator/Generator';
 import Player from '@civ-clone/core-player/Player';
-import PlayerResearch from '@civ-clone/core-science/PlayerResearch';
 import ProcessYield from '@civ-clone/core-city/Rules/ProcessYield';
 import PlayerWorld from '@civ-clone/core-player-world/PlayerWorld';
 import Promotion from '@civ-clone/core-unit-promotion/Promotion';
@@ -17,7 +16,7 @@ import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
 import World from '@civ-clone/core-world/World';
 import Yield from '@civ-clone/core-yield/Yield';
-import { advanceOf } from '../../science/advanceTable';
+import { advanceOf, advanceTable } from '../../science/advanceTable';
 import { buildItems as trainedUnits } from '../../unit/registerAvailableBuildItems';
 import { buildItems } from '../../buildings/registerAvailableBuildItems';
 import { createRng } from '@civ-clone/core-random/Rng';
@@ -38,6 +37,7 @@ import { register as registerYear } from '../../game-year/registerRules';
 import { register as registerGreatPeople } from '../../great-people/registerRules';
 import { register as registerHappiness } from '../../happiness/registerRules';
 import { register as registerProcesses } from '../../processes/registerRules';
+import { register as registerScience } from '../../science/registerRules';
 import { register as registerTrade } from '../../trade/registerRules';
 import { register as registerHealth } from '../../health/registerRules';
 import { register as registerImprovements } from '../../improvements/registerRules';
@@ -66,12 +66,14 @@ export const withRules = (game: Game): Game => {
   registerImprovements(game);
   registerProcesses(game);
   registerPromotions(game);
+  registerScience(game);
   registerTrade(game);
   registerTradeRates(game);
   registerTreasury(game);
   registerUnits(game);
   registerWorld(game);
 
+  game.advances.register(...advanceTable.map(({ advance }) => advance));
   game.availableCityBuildItems.register(
     ...(buildItems as any[]),
     ...(trainedUnits as any[])
@@ -124,9 +126,6 @@ export const play = async (
 
     known.register(...world.entries());
     game.playerWorlds.register(known);
-    game.playerResearch.register(
-      new PlayerResearch(player, game.advances, game.rules)
-    );
 
     return player;
   });

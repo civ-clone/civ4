@@ -63,8 +63,7 @@ export const getRules = (
 
       return item === undefined || knownBuilding(item as never) === null
         ? 0
-        : baseHurry +
-            hurryMultiplier * game.cityGrowth.getByCity(city).size();
+        : baseHurry + hurryMultiplier * game.cityGrowth.getByCity(city).size();
     })
   ),
 
@@ -105,7 +104,9 @@ export const getRules = (
     `${prefix}:unit/action/discover`,
     isCurrentTile,
     hasMovesLeft,
-    new Criterion((unit: Unit): boolean => unitEntry(unit)?.baseDiscover !== undefined),
+    new Criterion(
+      (unit: Unit): boolean => unitEntry(unit)?.baseDiscover !== undefined
+    ),
     new Criterion((unit: Unit): boolean => {
       const advance = advanceFor(unit, game);
 

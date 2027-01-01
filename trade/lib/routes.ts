@@ -131,7 +131,9 @@ const profit = (
   own: number,
   other: Market,
   abroad: number,
-  { tradeProfitPercent }: Pick<ReturnType<typeof worldSizeOf>, 'tradeProfitPercent'>
+  {
+    tradeProfitPercent,
+  }: Pick<ReturnType<typeof worldSizeOf>, 'tradeProfitPercent'>
 ): number => {
   const base = Math.max(
     100,

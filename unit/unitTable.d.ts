@@ -5,7 +5,7 @@ export interface KnownUnit {
   unit: typeof Unit;
   entry: UnitEntry;
 }
-/** Every unit there is a class for, in the order the game lists them. Executives and Great People have none yet. */
+/** Every unit there is a class for, in the order the game lists them. Executives have none yet. */
 export declare const unitTable: KnownUnit[];
 /** `unit` and what the table says of it, or nothing of one that's another game's, or an add-on's. */
 export declare const knownUnit: (unit: Unit | typeof Unit) => KnownUnit | null;

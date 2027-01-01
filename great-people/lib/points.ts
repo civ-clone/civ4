@@ -1,4 +1,8 @@
-import { buildingsIn, workingFor, workingIn } from '../../buildings/lib/buildings';
+import {
+  buildingsIn,
+  workingFor,
+  workingIn,
+} from '../../buildings/lib/buildings';
 import { citizensAs, freeIn } from '../../city/lib/specialists';
 import City from '@civ-clone/core-city/City';
 import { Game } from '@civ-clone/core-game';

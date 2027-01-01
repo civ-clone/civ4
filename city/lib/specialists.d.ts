@@ -34,6 +34,6 @@ export declare const makes: (
   city: City,
   {
     entry: { commerces, key, yields },
-  }: KnownSpecialist,
+  }: Pick<KnownSpecialist, 'entry'>,
   game: BuildingsGame
 ) => Record<string, number>;

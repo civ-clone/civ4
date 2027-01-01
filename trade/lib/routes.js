@@ -64,7 +64,7 @@ const marketOf = (city, game) => ({
     most: sizeOf(city, game) * defines_1.defines.THEIR_POPULATION_TRADE_PERCENT,
 });
 /** What a turn's trade with `other` brings `market`'s city, whose own modifier is `own`, with as much more as `abroad` if it's somebody else's. */
-const profit = ({ city, land }, own, other, abroad, { tradeProfitPercent }) => {
+const profit = ({ city, land }, own, other, abroad, { tradeProfitPercent, }) => {
     const base = Math.max(100, Math.floor((Math.min(other.most, (0, apart_1.apart)(city.tile(), other.city.tile()).distance * tradeProfitPercent) *
         defines_1.defines.TRADE_PROFIT_PERCENT) /
         100));
