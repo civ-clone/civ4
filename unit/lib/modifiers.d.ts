@@ -28,7 +28,13 @@ export declare const promoted: (
 /** Whether any of `unit`'s promotions has `of`. */
 export declare const isPromoted: (
   unit: Unit,
-  of: 'alwaysHeal' | 'amphib' | 'blitz' | 'immuneToFirstStrikes' | 'river',
+  of:
+    | 'alwaysHeal'
+    | 'amphib'
+    | 'blitz'
+    | 'enemyRoute'
+    | 'immuneToFirstStrikes'
+    | 'river',
   game: Pick<Game, 'unitImprovements'>
 ) => boolean;
 /** What `unit` has of its own for `of`, and from its promotions. */

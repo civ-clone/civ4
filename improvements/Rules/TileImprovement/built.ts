@@ -3,9 +3,11 @@ import Built from '@civ-clone/core-tile-improvement/Rules/Built';
 import Criterion from '@civ-clone/core-rule/Criterion';
 import Effect from '@civ-clone/core-rule/Effect';
 import { Game } from '@civ-clone/core-game';
+import FeatureCleared from '../FeatureCleared';
 import Tile from '@civ-clone/core-world/Tile';
 import TileImprovement from '@civ-clone/core-tile-improvement/TileImprovement';
 import { featureEntry } from '../../../world/terrainTable';
+import { holderOf } from '@civ-clone/core-territory/TileOwner';
 import { improvementChanged } from '../../lib/change';
 
 /**
@@ -35,13 +37,15 @@ export const getRules = (game: Game): Built[] => [
           ) ?? [];
 
       game.tileImprovements.unregister(...gone);
-      game.terrainFeatures.unregister(
-        ...game.terrainFeatures
-          .getByTerrain(tile.terrain())
-          .filter((feature) =>
-            cleared.includes(featureEntry(feature)?.key ?? '')
-          )
-      );
+      game.terrainFeatures
+        .getByTerrain(tile.terrain())
+        .map((feature) => featureEntry(feature)?.key)
+        .filter(
+          (key): key is string => key !== undefined && cleared.includes(key)
+        )
+        .forEach((key) =>
+          game.rules.process(FeatureCleared, tile, key, holderOf(tile))
+        );
       game.tileImprovements.register(improvement);
 
       [...gone, improvement].forEach((changed) =>

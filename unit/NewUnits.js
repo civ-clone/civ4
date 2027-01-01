@@ -1,7 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.Praetorian = exports.Phalanx = exports.Panzer = exports.Panther = exports.OromoWarrior = exports.NumidianCavalry = exports.NavySEAL = exports.Musketeer = exports.ModernArmor = exports.MobileSam = exports.MobileArtillery = exports.MachineGun = exports.Maceman = exports.Longbowman = exports.Lion = exports.Landsknecht = exports.Keshik = exports.JetFighter = exports.Janissary = exports.JaguarWarrior = exports.Infantry = exports.Impi = exports.Immortals = exports.Hwacha = exports.HorseArcher = exports.Holkan = exports.Gunship = exports.Grenadier = exports.GallicSwordsman = exports.Galley = exports.FastWorker = exports.EastIndiaman = exports.DogSoldier = exports.Cuirassier = exports.Crossbowman = exports.Cossack = exports.Conquistador = exports.ChoKoNu = exports.Cataphract = exports.Carrack = exports.Caravel = exports.CamelArcher = exports.Bowman = exports.Berserker = exports.Bear = exports.BallistaElephant = exports.Axeman = exports.AttackSubmarine = exports.AntiTank = exports.Airship = void 0;
-exports.Workers = exports.WorkBoat = exports.Wolf = exports.WarElephant = exports.WarChariot = exports.Vulture = exports.Trireme = exports.Trebuchet = exports.TacticalNuclear = exports.StealthDestroyer = exports.Spy = exports.Skirmisher = exports.ShipOfTheLine = exports.Scout = exports.Samurai = exports.SAMInfantry = exports.Redcoat = exports.Quechua = exports.Privateer = void 0;
+exports.MissileCruiser = exports.Workers = exports.WorkBoat = exports.Wolf = exports.WarElephant = exports.WarChariot = exports.Vulture = exports.Trireme = exports.Trebuchet = exports.TacticalNuclear = exports.StealthDestroyer = exports.Spy = exports.Skirmisher = exports.ShipOfTheLine = exports.Scout = exports.Samurai = exports.SAMInfantry = exports.Redcoat = exports.Quechua = exports.Privateer = void 0;
 const Air_1 = require("@civ-clone/base-unit-type-air/Air");
 const Land_1 = require("@civ-clone/base-unit-type-land/Land");
 const Naval_1 = require("@civ-clone/base-unit-type-naval/Naval");
@@ -14,7 +14,7 @@ exports.Airship = Airship;
 class AntiTank extends Land_1.default {
 }
 exports.AntiTank = AntiTank;
-class AttackSubmarine extends Naval_1.default {
+class AttackSubmarine extends NavalTransport_1.default {
 }
 exports.AttackSubmarine = AttackSubmarine;
 class Axeman extends Land_1.default {
@@ -215,4 +215,8 @@ exports.WorkBoat = WorkBoat;
 class Workers extends Worker_1.default {
 }
 exports.Workers = Workers;
+// Another game's has nothing aboard.
+class MissileCruiser extends NavalTransport_1.default {
+}
+exports.MissileCruiser = MissileCruiser;
 //# sourceMappingURL=NewUnits.js.map

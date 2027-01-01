@@ -6,6 +6,7 @@ import Destroyed from '@civ-clone/core-unit/Rules/Destroyed';
 import Effect from '@civ-clone/core-rule/Effect';
 import { Game } from '@civ-clone/core-game';
 import Moved from '@civ-clone/core-unit/Rules/Moved';
+import { isExertion } from '../../lib/moves';
 import Unit from '@civ-clone/core-unit/Unit';
 
 /** A unit digs in a little more each turn it does nothing, whether or not it was told to. */
@@ -19,9 +20,7 @@ export const getRules = (
   new Moved(
     'civ4-unit:unit/moved/still',
     // Digging in is no move, though it's told of as one.
-    new Criterion(
-      (unit: Unit, action: Action): boolean => action.from() !== action.to()
-    ),
+    new Criterion((unit: Unit, action: Action): boolean => isExertion(action)),
     // Not before the turn after this one begins.
     new Effect((unit: Unit): void =>
       stillSince(unit, game.turn.value() + 1, game)

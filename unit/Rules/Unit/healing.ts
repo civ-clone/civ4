@@ -6,6 +6,7 @@ import { areEnemies } from '../../../diplomacy/lib/enemies';
 import { defines } from '../../../tables/defines';
 import healingRules from '@civ-clone/base-unit-healing/lib/healingRules';
 import { isCityTo } from '../../../improvements/lib/fort';
+import { isExertion } from '../../lib/moves';
 import { isPromoted, promoted } from '../../lib/modifiers';
 import { holderOf } from '@civ-clone/core-territory/TileOwner';
 
@@ -75,7 +76,7 @@ export const getRules = (game: HealingGame): (Moved | TurnStart)[] =>
       restSteps: (unit: Unit): number => healRate(unit, game),
       inCityMultiplier: 1,
       countsAsMove: (unit, action): boolean =>
-        action.from() !== action.to() && !isPromoted(unit, 'alwaysHeal', game),
+        isExertion(action) && !isPromoted(unit, 'alwaysHeal', game),
     }
   ) as (Moved | TurnStart)[];
 

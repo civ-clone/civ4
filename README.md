@@ -18,8 +18,11 @@ the original game's, as the game does.
 ## Not yet
 
 - A Railroad needs Coal or Oil as well as its advance, which waits for cities and their trade.
-- Units fight, learn and heal, but aren't given orders yet: how they move, what they may be told to do, what a city needs to
-  build one, upgrades and air battles are to come. Missionaries, executives, spies' missions and Great People wait for
-  their own rules.
-- Clearing woods or fallout with nothing built in their place waits for the units that do it.
+- What a city needs to build a unit, upgrades and air battles are to come: until then, aircraft go from tile to tile like
+  anything else. Missionaries, executives, spies' missions and Great People wait for their own rules.
+- Cleared woods give a city nothing until there are cities, pillaging gives no gold, and ships at sea can't stop it.
+- Units aboard a ship that sails don't heal, those on somebody's land as peace is made aren't sent home, and Gunships
+  can't get at the Workers in an enemy's city.
+- What's been done of a job is its workers', and goes with the last of them, where in the original it's the tile's. An
+  order to go somewhere by rail stops a little short of a whole turn's moves.
 - Resources are laid for as many players as the game has by default on a world that size, as nobody has joined yet.

@@ -1,0 +1,21 @@
+import Busy from '@civ-clone/core-unit/Rules/Busy';
+export declare class BuildingCamp extends Busy {}
+export declare class BuildingCottage extends Busy {}
+export declare class BuildingFarm extends Busy {}
+export declare class BuildingFishingBoats extends Busy {}
+export declare class BuildingForestPreserve extends Busy {}
+export declare class BuildingFort extends Busy {}
+export declare class BuildingLumbermill extends Busy {}
+export declare class BuildingOffshorePlatform extends Busy {}
+export declare class BuildingPasture extends Busy {}
+export declare class BuildingPlantation extends Busy {}
+export declare class BuildingQuarry extends Busy {}
+export declare class BuildingWatermill extends Busy {}
+export declare class BuildingWell extends Busy {}
+export declare class BuildingWhalingBoats extends Busy {}
+export declare class BuildingWindmill extends Busy {}
+export declare class BuildingWinery extends Busy {}
+export declare class BuildingWorkshop extends Busy {}
+export declare class RemovingForest extends Busy {}
+export declare class RemovingJungle extends Busy {}
+export declare class ScrubbingFallout extends Busy {}

@@ -14,7 +14,7 @@ var __exportStar = (this && this.__exportStar) || function(m, exports) {
     for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.Warrior = exports.Transport = exports.Tank = exports.Swordman = exports.Submarine = exports.StealthBomber = exports.Spearman = exports.Settlers = exports.Rifleman = exports.Pikeman = exports.Paratrooper = exports.Nuclear = exports.Musketman = exports.MissileCruiser = exports.MechanizedInfantry = exports.Marine = exports.Knight = exports.Ironclad = exports.Galleon = exports.Frigate = exports.Fighter = exports.Explorer = exports.Destroyer = exports.CruiseMissile = exports.Chariot = exports.Cavalry = exports.Catapult = exports.Carrier = exports.Cannon = exports.Bomber = exports.Battleship = exports.Artillery = exports.Archer = void 0;
+exports.Warrior = exports.Transport = exports.Tank = exports.Swordman = exports.Submarine = exports.StealthBomber = exports.Spearman = exports.Settlers = exports.Rifleman = exports.Pikeman = exports.Paratrooper = exports.Nuclear = exports.Musketman = exports.MechanizedInfantry = exports.Marine = exports.Knight = exports.Ironclad = exports.Galleon = exports.Frigate = exports.Fighter = exports.Explorer = exports.Destroyer = exports.CruiseMissile = exports.Chariot = exports.Cavalry = exports.Catapult = exports.Carrier = exports.Cannon = exports.Bomber = exports.Battleship = exports.Artillery = exports.Archer = void 0;
 var Archer_1 = require("@civ-clone/base-unit-archer/Archer");
 Object.defineProperty(exports, "Archer", { enumerable: true, get: function () { return Archer_1.Archer; } });
 var Artillery_1 = require("@civ-clone/base-unit-artillery/Artillery");
@@ -53,8 +53,6 @@ var Marine_1 = require("@civ-clone/base-unit-marine/Marine");
 Object.defineProperty(exports, "Marine", { enumerable: true, get: function () { return Marine_1.Marine; } });
 var MechanizedInfantry_1 = require("@civ-clone/base-unit-mechanizedinfantry/MechanizedInfantry");
 Object.defineProperty(exports, "MechanizedInfantry", { enumerable: true, get: function () { return MechanizedInfantry_1.MechanizedInfantry; } });
-var MissileCruiser_1 = require("@civ-clone/base-unit-missilecruiser/MissileCruiser");
-Object.defineProperty(exports, "MissileCruiser", { enumerable: true, get: function () { return MissileCruiser_1.MissileCruiser; } });
 var Musketman_1 = require("@civ-clone/base-unit-musketman/Musketman");
 Object.defineProperty(exports, "Musketman", { enumerable: true, get: function () { return Musketman_1.Musketman; } });
 var Nuclear_1 = require("@civ-clone/base-unit-nuclear/Nuclear");

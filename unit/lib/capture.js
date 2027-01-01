@@ -1,0 +1,52 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.takeAll = exports.takesCities = exports.isUndefended = exports.fights = void 0;
+const Units_1 = require("../Units");
+const enemies_1 = require("../../diplomacy/lib/enemies");
+const battle_1 = require("./battle");
+const territory_1 = require("./territory");
+const barbarians_1 = require("./barbarians");
+const unitTable_1 = require("../unitTable");
+/** Whether `unit` and `other` fight where they meet: nobody is at peace with a ship they can't tell the owner of. */
+const fights = (unit, other, { interactions }) => unit.player() !== other.player() &&
+    ((0, territory_1.hidesNationality)(unit) ||
+        (0, territory_1.hidesNationality)(other) ||
+        (0, enemies_1.areEnemies)(unit.player(), other.player(), { interactions }));
+exports.fights = fights;
+const othersOn = (tile, unit, { units }) => units
+    .getByTile(tile)
+    .filter((other) => other.player() !== unit.player() && !other.destroyed());
+/** Whether nobody on `tile` stops `unit` from walking in: there are only its enemies, and none can defend itself. */
+const isUndefended = (tile, unit, game) => othersOn(tile, unit, game).every((other) => (0, exports.fights)(unit, other, game) && !(0, battle_1.canDefend)(other));
+exports.isUndefended = isUndefended;
+/** Whether `unit` ever takes a city: gunships don't, nor do beasts. */
+const takesCities = (unit) => {
+    const entry = (0, unitTable_1.unitEntry)(unit);
+    return (entry === null || entry === void 0 ? void 0 : entry.noCapture) !== true && (entry === null || entry === void 0 ? void 0 : entry.animal) !== true;
+};
+exports.takesCities = takesCities;
+/** `by` has whoever on `tile` can't defend themselves: Settlers and Workers are put to work, and the rest are lost. */
+const takeAll = (by, tile, game) => {
+    const player = by.player(), hauls = new Map(), keeps = (0, exports.takesCities)(by) && !(0, barbarians_1.isBarbarianUnit)(by);
+    othersOn(tile, by, game)
+        .filter((other) => !(0, battle_1.canDefend)(other))
+        .forEach((other) => {
+        var _a, _b;
+        // Gone with what carried it.
+        if (other.destroyed()) {
+            return;
+        }
+        const from = other.player(), haul = (_a = hauls.get(from)) !== null && _a !== void 0 ? _a : { from, captured: [], destroyed: [] }, put = keeps && ((_b = (0, unitTable_1.unitEntry)(other)) === null || _b === void 0 ? void 0 : _b.capture) === 'Worker';
+        (put ? haul.captured : haul.destroyed).push(other.sourceClass().name);
+        hauls.set(from, haul);
+        other.destroy(player);
+        if (put) {
+            new Units_1.Workers(null, player, tile, game.rules).moves().set(0);
+        }
+    });
+    hauls.forEach((haul) => {
+        game.engine.emit('units:captured', by, haul, tile);
+    });
+};
+exports.takeAll = takeAll;
+//# sourceMappingURL=capture.js.map
