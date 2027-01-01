@@ -927,8 +927,10 @@ describe('pillaging', (): void => {
         await play(),
       rider = place(HorseArcher, player, 3, 2);
 
-    claim(found(player, 2, 5), [3, 2]);
-    claim(found(rival, 5, 5), [4, 2]);
+    const [ours, theirs] = [found(player, 2, 5), found(rival, 5, 5)];
+
+    claim(ours, [3, 2]);
+    claim(theirs, [4, 2]);
     make(Road, [3, 2], [4, 2]);
     expect(orders(rider, 3, 2)).not.to.include('Pillage');
     make(Farm, [3, 2], [4, 2]);
@@ -1058,8 +1060,11 @@ describe('a job', (): void => {
       'Machinery',
       'ReplaceableParts'
     );
-    claim(found(player, 5, 5), [2, 2], [2, 3]);
-    claim(found(rival, 8, 5), [5, 2]);
+
+    const [ours, theirs] = [found(player, 5, 5), found(rival, 6, 2)];
+
+    claim(ours, [2, 2], [2, 3]);
+    claim(theirs, [5, 2]);
     game.terrainFeatures.register(
       new Forest(at(2, 2).terrain()),
       new Forest(at(5, 2).terrain())

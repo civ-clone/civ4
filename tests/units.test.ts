@@ -871,6 +871,8 @@ describe('promotions', (): void => {
     unit.setDamage(60);
     rest();
     expect(unit.damage()).to.equal(35);
+    // It's out of the city's reach, so it isn't kept.
+    owners.claim(at(2, 2), ours);
 
     const moves = (): void => {
       game.rules.process(Moved, unit, new Action(at(2, 2), at(2, 3), unit));
@@ -880,6 +882,7 @@ describe('promotions', (): void => {
     rest();
     expect(unit.damage()).to.equal(35);
 
+    owners.claim(at(2, 2), ours);
     promote(unit, MarchPromotion);
     moves();
     rest();

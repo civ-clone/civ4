@@ -4,6 +4,7 @@ exports.moodOf = void 0;
 const TradeRates_1 = require("../../trade-rate/TradeRates");
 const traits_1 = require("../../civilizations/lib/traits");
 const bonuses_1 = require("../../tables/bonuses");
+const anger_1 = require("../../culture/lib/anger");
 const defines_1 = require("../../tables/defines");
 const improvementTable_1 = require("../../improvements/improvementTable");
 const level_1 = require("../../difficulty/level");
@@ -22,6 +23,7 @@ const angerOf = (city, game) => {
         ...(isGuarded
             ? []
             : [[defines_1.defines.NO_MILITARY_PERCENT_ANGER, 'no-garrison']]),
+        [(0, anger_1.cultureAnger)(city, game), 'foreign-culture'],
     ];
 };
 /**

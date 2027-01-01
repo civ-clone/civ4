@@ -2,7 +2,9 @@
 import './buildings';
 import './city';
 import './civilizations';
+import './culture';
 import './difficulty';
+import './game-year';
 import './happiness';
 import './health';
 import './improvements';

@@ -10,6 +10,7 @@ import Player from '@civ-clone/core-player/Player';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
 import { added } from '../../../city/lib/causes';
 import { defines } from '../../../tables/defines';
+import { inDisorder } from '../../../city/lib/inDisorder';
 import { healthOf } from '../../../health/lib/health';
 import { moodOf } from '../../lib/mood';
 
@@ -23,6 +24,7 @@ export const getRules = (game: Game): TurnStart[] => [
         const size = game.cityGrowth.getByCity(city).size(),
           celebrates =
             size >= defines.WE_LOVE_THE_KING_POPULATION_MIN_POPULATION &&
+            !inDisorder(city, [], game) &&
             added(moodOf(city, game)) >= 0 &&
             added(healthOf(city, game)) >= 0 &&
             Math.floor(game.rng() * defines.WE_LOVE_THE_KING_RAND) < size;

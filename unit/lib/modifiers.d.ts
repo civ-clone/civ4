@@ -4,8 +4,11 @@ import Unit from '@civ-clone/core-unit/Unit';
 export type CombatGame = Pick<
   Game,
   | 'cities'
+  | 'cityImprovements'
   | 'clients'
   | 'difficulty'
+  | 'extension'
+  | 'playerResearch'
   | 'strategyNotes'
   | 'terrainFeatures'
   | 'tileImprovements'

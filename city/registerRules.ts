@@ -17,6 +17,8 @@ import found from './Rules/City/found';
 import { improvementsOnly } from '@civ-clone/base-city-auto-build/lib/autoBuild';
 import { inDisorder } from './lib/inDisorder';
 import isHuman from '@civ-clone/base-difficulty/lib/isHuman';
+import { isRevolt } from '@civ-clone/base-territory/Revolt';
+import { mostCulturedIn } from '../culture/lib/cityCulture';
 import { knownRoute } from '../improvements/improvementTable';
 import production, { produce } from './Rules/City/production';
 import { registerAvailableSpecialists } from './registerAvailableSpecialists';
@@ -45,6 +47,9 @@ export const register = (game: Game): void => {
     shared = cityRules('civ4-city', game, {
       autoBuildable: (buildItem) =>
         improvementsOnly(buildItem) && !isCapitalization(buildItem.item()),
+      // Nobody is lost of a city that's most theirs already, or that came of its own accord.
+      shrinksWhenCaptured: (city, captor, cause) =>
+        !isRevolt(cause) && mostCulturedIn(city, game) !== captor,
       isHuman: (player) => isHuman(player, game.clients),
       clearedByCity: (improvement) => knownRoute(improvement) === null,
       givenToTile: [

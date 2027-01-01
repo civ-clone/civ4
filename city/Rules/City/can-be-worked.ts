@@ -32,9 +32,9 @@ export const getRules = ({
   ),
 
   new CanBeWorked(
-    'civ4-city:city/can-be-worked/not-held-by-another',
-    new Effect((tile: Tile, city: City): boolean =>
-      [null, city.player()].includes(holderOf(tile))
+    'civ4-city:city/can-be-worked/held',
+    new Effect(
+      (tile: Tile, city: City): boolean => holderOf(tile) === city.player()
     )
   ),
 ];

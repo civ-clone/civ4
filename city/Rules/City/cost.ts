@@ -7,13 +7,16 @@ import { Low } from '@civ-clone/core-rule/Priorities';
 import Unit from '@civ-clone/core-unit/Unit';
 import Yield from '@civ-clone/core-yield/Yield';
 import { defines } from '../../../tables/defines';
+import { inDisorder } from '../../lib/inDisorder';
+import Priority from '@civ-clone/core-rule/Priority';
 import { reduceYield } from '@civ-clone/core-yield/lib/reduceYields';
 import { unitEntry } from '../../../unit/unitTable';
 
 export const getRules = ({
   cityBuilds,
   cityGrowth,
-}: Pick<Game, 'cityBuilds' | 'cityGrowth'>): Cost[] => [
+  rules,
+}: Pick<Game, 'cityBuilds' | 'cityGrowth' | 'rules'>): Cost[] => [
   new Cost(
     'civ4-city:city/cost/population-support-food',
     new Effect(
@@ -23,6 +26,19 @@ export const getRules = ({
             defines.FOOD_CONSUMPTION_PER_POPULATION
         )
     )
+  ),
+
+  // Nobody in a city that does nothing starves, and nor does it grow: as food comes, it goes.
+  new Cost(
+    'civ4-city:city/cost/disorder',
+    new Priority(2500),
+    new Effect((city: City, yields: Yield[]): Yield[] => {
+      const left = reduceYield(yields, Food);
+
+      return left !== 0 && inDisorder(city, yields, { rules })
+        ? [new Food(-left, 'disorder')]
+        : [];
+    })
   ),
 
   // Settlers and Workers are fed while they're got ready: what food is left over goes into them, and the city doesn't grow.

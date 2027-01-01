@@ -1,8 +1,8 @@
 # civ4
 
 Civilization IV's rules for civ-clone: Beyond the Sword, version 3.19. So far it has the tables they are built from, the
-advances, the difficulty levels, the world with its resources and improvements, units and their promotions, buildings and
-cities, its civilizations and leaders, and no game can be played with it yet.
+advances, the difficulty levels, the years, the world with its resources and improvements, units and their promotions,
+buildings and cities, their culture and borders, its civilizations and leaders, and no game can be played with it yet.
 
 `tables` has the numbers of the game's own rules files, made by `tools/make-tables.py` from a player's own copy:
 
@@ -11,38 +11,41 @@ python3 -I tools/make-tables.py "<the game's folder>" tables
 npm run prettier:format
 ```
 
-They are numbers, flags and short names. None of the game's prose, art, sound or city lists is here, and none may be added.
-An entry leaves out whatever is none or nothing, what only draws or sounds, which jobs the original's own computer players
-give each unit, and the prices of its Advanced Start. A file is read from Beyond the Sword's folder first, then Warlords', then
-the original game's, as the game does.
+They are numbers, flags and short names. None of the game's prose, art, sound or city lists is here, and none may be
+added. An entry leaves out whatever is none or nothing, what only draws or sounds, which jobs the original's own
+computer players give each unit, and the prices of its Advanced Start. A file is read from Beyond the Sword's folder
+first, then Warlords', then the original game's, as the game does.
 
 ## Not yet
 
-- Air battles are to come: until then, aircraft go no further than a city,
-  Fort or ship beside them. Missionaries, executives, spies'
-  missions and Great People wait for their own rules, and nuclear weapons for the Manhattan Project.
+- Air battles are to come: until then, aircraft go no further than a city, Fort or ship beside them. Missionaries,
+  executives, spies' missions and Great People wait for their own rules, and nuclear weapons for the Manhattan Project.
 - A unit upgrades on its player's own land but not aboard a ship, where in the original it can there too.
 - A submarine or stealth ship in a city that's taken is lost, where in the original one that nobody saw stays there.
 - Pillaging gives no gold, and ships at sea can't stop it.
-- A wonder somebody else has built first leaves nothing of what went into it. Nor does a city have the one specialist of any
-  kind that the Statue of Liberty brings, or the National Park's for its preserves.
+- A wonder somebody else has built first leaves nothing of what went into it. Nor does a city have the one specialist
+  of any kind that the Statue of Liberty brings, or the National Park's for its preserves.
 - What a city's resources bring is worked out from the roads, rivers and waters that join it to them, but ships don't
-  blockade it, and nobody trades a resource away. Coal and Oil no city is joined to don't do for a Railroad beside them.
-- Cities are unhappy from crowding, buildings and the lack of anybody to guard them. War, religion, another's culture,
-  hurrying and civics don't yet weigh on them, and religions don't yet cheer them.
-- Leaders differ in what they're good at, but not yet in how the computer plays them. An Organized one has no
-  civics to save on yet, and a Spiritual one neither changes them without Anarchy nor builds Temples faster. A Philosophical
-  or an Imperialistic one has no Great People sooner.
-- Civics cost nothing, and everything's prices are those of a game at Normal speed. Who goes first when a player can't pay
-  their units is our own guess at what each is for, as the original's table of that isn't here. A city set to choose for itself
-  while it makes Wealth goes on with that until something else is queued.
-- Cities aren't yet in rebellion or worth any culture. What's been done of a thing that's put aside doesn't wear away, a
-  Granary counts from the day it's built for all that's stored, and any city of one citizen is razed when it's taken.
-- Units aboard a ship that sails don't heal, those on somebody's land as peace is made aren't sent home, and Gunships
-  can't get at the Workers in an enemy's city.
+  blockade it, and nobody trades a resource away. Coal and Oil no city is joined to don't do for a Railroad beside
+  them.
+- Cities are unhappy from crowding, buildings and the lack of anybody to guard them. War, religion, hurrying and civics
+  don't yet weigh on them, and religions don't yet cheer them.
+- Leaders differ in what they're good at, but not yet in how the computer plays them. An Organized one has no civics to
+  save on yet, and a Spiritual one neither changes them without Anarchy nor builds Temples faster. A Philosophical or
+  an Imperialistic one has no Great People sooner.
+- Civics cost nothing, and everything's prices are those of a game at Normal speed. Who goes first when a player can't
+  pay their units is our own guess at what each is for, as the original's table of that isn't here. A city set to
+  choose for itself while it makes Wealth goes on with that until something else is queued.
+- A Citizen somebody has chosen to leave idle can't be told from one with nothing to do, so goes to work once their
+  city comes by land near enough to.
+- What a city's religions and a player's civics do for its culture, and for who it would sooner belong to, is to come.
+  Nobody's held off land for a while after a city there is taken, a unit that's sent home and has nowhere to go stays
+  where it is, and a bombardment doesn't wear down what a city's walls or culture do for it.
+- What's been done of a thing that's put aside doesn't wear away, a Granary counts from the day it's built for all
+  that's stored, and any city of one citizen is razed when it's taken.
+- Units aboard a ship that sails don't heal, and Gunships can't get at the Workers in an enemy's city.
 - What's been done of a job is its workers', and goes with the last of them, where in the original it's the tile's. An
   order to go somewhere by rail stops a little short of a whole turn's moves.
-- A new capital is chosen by its people and what it makes, not yet its culture, religions or great people, and a city that's given away keeps what it had.
-- A city is won back by whoever founded it, whoever's culture it has most of.
+- A new capital is chosen by its people and what it makes, not yet its religions or great people.
 - What needs a religion or a project can't be built yet.
 - Resources are laid for as many players as the game has by default on a world that size, as nobody has joined yet.
