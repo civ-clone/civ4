@@ -69,6 +69,7 @@ class VillageAmbush extends VillageOutcome {
             .getNeighbours()
             .filter((beside) => beside.isLand() &&
             !(0, onTile_1.isPeak)(beside) &&
+            this._game.cities.getByTile(beside) === null &&
             units.getByTile(beside).length === 0);
         if (kind === null) {
             return;

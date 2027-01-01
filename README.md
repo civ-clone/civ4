@@ -62,6 +62,8 @@ first, then Warlords', then the original game's, as the game does.
   more.
 - Somewhere to start is chosen for what's around it and how far it is from everybody else, but the land there isn't
   changed to make one start as good as another, and there's no Earth to play on.
+- Everybody chooses where to start in the order they join, a person first as a rule, whatever the level.
+- Nobody comes out of a village's ambush straight into a city, even an empty one, as they can in the original.
 - A village that somebody's borders reach stays there until a unit of theirs goes in. A unit on a hill or a mountain
   sees a tile further whatever is in the way, and woods and hills hide nothing.
 - A mine that's worked never turns up a resource nobody knew of.

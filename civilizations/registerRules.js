@@ -4,7 +4,6 @@ exports.register = void 0;
 const core_game_1 = require("@civ-clone/core-game");
 const civilizationTable_1 = require("./civilizationTable");
 const extra_yield_1 = require("./Rules/Tile/extra-yield");
-const spawn_1 = require("./Rules/Player/spawn");
 const yield_1 = require("./Rules/City/yield");
 const registerCivilizations_1 = require("@civ-clone/base-civilizations/lib/registerCivilizations");
 const register = (game) => {
@@ -12,7 +11,7 @@ const register = (game) => {
         civilization,
         leaders.map(({ leader }) => leader),
     ]));
-    game.rules.register(...(0, extra_yield_1.default)(), ...(0, yield_1.default)(), ...(0, spawn_1.default)(game));
+    game.rules.register(...(0, extra_yield_1.default)(), ...(0, yield_1.default)());
 };
 exports.register = register;
 (0, exports.register)(core_game_1.defaultGame);

@@ -1,6 +1,6 @@
 import { Food, Production, Trade } from '../Yields';
 import { Grassland, Plains } from '../Terrains';
-import { isHill, isOnRiver } from './onTile';
+import { isHill, isOnRiver, isPeak } from './onTile';
 import { Game } from '@civ-clone/core-game';
 import LandMass from '@civ-clone/core-world/LandMass';
 import Tile from '@civ-clone/core-world/Tile';
@@ -25,6 +25,9 @@ const WORTH: [typeof Food | typeof Production | typeof Trade, number][] = [
 const BY_SEA = 20,
   BY_FRESH_WATER = 20,
   ON_HILL = 5;
+
+/** How much of what's around it poor ground is worth, in percent: somewhere to start once the good is taken. */
+const POOR = 1;
 
 interface Land {
   tiles: Tile[];
@@ -57,11 +60,12 @@ const surveyOf = (
       const tiles = mass.tiles();
 
       tiles
-        .filter((tile) =>
-          [Grassland, Plains].some((Ground) => tile.terrain() instanceof Ground)
-        )
+        .filter((tile) => !isPeak(tile))
         .forEach((tile): void => {
           const waters = tile.getNeighbours().filter((each) => each.isWater()),
+            isGood = [Grassland, Plains].some(
+              (Ground) => tile.terrain() instanceof Ground
+            ),
             lake = waters.some((each) => isLake(each)),
             around = tile
               .getSurroundingArea()
@@ -70,7 +74,9 @@ const surveyOf = (
 
           sites.set(
             tile,
-            (around *
+            // Never quite nothing.
+            ((around + 1) *
+              (isGood ? 1 : POOR / 100) *
               (100 +
                 (waters.some((each) => !isLake(each)) ? BY_SEA : 0) +
                 (lake || isOnRiver(tile, terrainFeatures)
@@ -160,7 +166,7 @@ export const startTileFor = (
               value *
               Math.min(
                 1,
-                apart(tile, other).distance /
+                apart(tile, other).across /
                   range /
                   (tiles.includes(other) ? 1 : 3 / 4)
               ),

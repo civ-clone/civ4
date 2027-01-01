@@ -110,6 +110,7 @@ export class VillageAmbush extends VillageOutcome {
             (beside) =>
               beside.isLand() &&
               !isPeak(beside) &&
+              this._game.cities.getByTile(beside) === null &&
               units.getByTile(beside).length === 0
           );
 

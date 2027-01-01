@@ -35,6 +35,7 @@ import Unit from '@civ-clone/core-unit/Unit';
 import Upgraded from '@civ-clone/base-unit-upgrade/lib/Rules/Upgraded';
 import Yield from '@civ-clone/core-yield/Yield';
 import { expect } from 'chai';
+import { getRules as spawn } from '../player/Rules/Player/spawn';
 import { healthOf } from '../health/lib/health';
 import { leaders } from '../tables/leaders';
 import { moodOf } from '../happiness/lib/mood';
@@ -118,6 +119,7 @@ describe('civilizations', (): void => {
           .sort();
 
     // A person has nothing more, however hard the game.
+    game.rules.register(...spawn(game));
     game.difficulty.set(Deity);
     game.rules.process(Spawn, player, at(1, 1));
     expect(known(player)).to.eql(['Fishing', 'Mining']);

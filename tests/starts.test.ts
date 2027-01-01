@@ -1,6 +1,6 @@
 import { Chieftain, Deity } from '../difficulty/Difficulties';
 import { Cottage, Town } from '../improvements/TileImprovements';
-import { Grassland, Ocean } from '../world/Terrains';
+import { Desert, Grassland, Ocean } from '../world/Terrains';
 import { Scout, Settlers, Warrior } from '../unit/Units';
 import AIClient from '@civ-clone/core-ai-client/AIClient';
 import BasePathFinder from '@civ-clone/simple-world-path/BasePathFinder';
@@ -221,6 +221,18 @@ describe('starting a game', function (): void {
     expect(startTileFor(world, [], game) === first).to.equal(false);
     expect(startTileFor(world, world.entries(), game)).to.equal(undefined);
   });
+
+  it('should be on poor land once there’s no good left', async (): Promise<void> => {
+    const { at, game } = await play(1, (x, y) =>
+        x === 4 && y === 3 ? new Grassland() : new Desert()
+      ),
+      world = at(0, 0).map() as World,
+      first = startTileFor(world, [], game)!,
+      second = startTileFor(world, [first], game);
+
+    expect(first === at(4, 3)).to.equal(true);
+    expect(second?.terrain() instanceof Desert).to.equal(true);
+  });
 });
 
 describe('meeting somebody', (): void => {
@@ -430,9 +442,12 @@ describe('a village', (): void => {
       warrior = place(Warrior, player, 4, 3);
 
     found(player, 1, 1);
-    found(player, 6, 6);
+    found(player, 5, 3);
     (game as any).rng = Object.assign(() => 0.99, game.rng);
     perform(warrior, 'BarbariansStrong');
+
+    // None of them in the city.
+    expect(game.units.getByTile(at(5, 3))).lengthOf(0);
 
     const raiders = game.units.getByPlayer(barbarians);
 

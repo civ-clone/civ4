@@ -19,6 +19,8 @@ const WORTH = [
 ];
 /** How much better, in percent, somewhere by the sea is, and by a river or a lake, and on a hill. */
 const BY_SEA = 20, BY_FRESH_WATER = 20, ON_HILL = 5;
+/** How much of what's around it poor ground is worth, in percent: somewhere to start once the good is taken. */
+const POOR = 1;
 const surveys = new WeakMap();
 const surveyOf = (world, { terrainFeatures }) => {
     const known = surveys.get(world);
@@ -28,13 +30,16 @@ const surveyOf = (world, { terrainFeatures }) => {
     const makes = new Map(world.entries().map((tile) => [tile, tile.score(null, WORTH)])), sites = new Map(), lands = world.landMasses().map((mass) => {
         const tiles = mass.tiles();
         tiles
-            .filter((tile) => [Terrains_1.Grassland, Terrains_1.Plains].some((Ground) => tile.terrain() instanceof Ground))
+            .filter((tile) => !(0, onTile_1.isPeak)(tile))
             .forEach((tile) => {
-            const waters = tile.getNeighbours().filter((each) => each.isWater()), lake = waters.some((each) => (0, freshWater_1.isLake)(each)), around = tile
+            const waters = tile.getNeighbours().filter((each) => each.isWater()), isGood = [Terrains_1.Grassland, Terrains_1.Plains].some((Ground) => tile.terrain() instanceof Ground), lake = waters.some((each) => (0, freshWater_1.isLake)(each)), around = tile
                 .getSurroundingArea()
                 .entries()
                 .reduce((total, each) => total + makes.get(each), 0);
-            sites.set(tile, (around *
+            sites.set(tile, 
+            // Never quite nothing.
+            ((around + 1) *
+                (isGood ? 1 : POOR / 100) *
                 (100 +
                     (waters.some((each) => !(0, freshWater_1.isLake)(each)) ? BY_SEA : 0) +
                     (lake || (0, onTile_1.isOnRiver)(tile, terrainFeatures)
@@ -83,7 +88,7 @@ const startTileFor = (world, used, game) => {
     })
         .sort(([, one], [, other]) => other - one)
         .reduce((found, [tiles]) => found !== null && found !== void 0 ? found : bestOf(tiles.filter(free), (tile) => used.reduce((value, other) => value *
-        Math.min(1, (0, apart_1.apart)(tile, other).distance /
+        Math.min(1, (0, apart_1.apart)(tile, other).across /
             range /
             (tiles.includes(other) ? 1 : 3 / 4)), sites.get(tile))), undefined);
 };
