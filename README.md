@@ -2,7 +2,7 @@
 
 Civilization IV's rules for civ-clone: Beyond the Sword, version 3.19. So far it has the tables they are built from, the
 advances, the difficulty levels, the world with its resources and improvements, units and their promotions, buildings and
-cities, and no game can be played with it yet.
+cities, its civilizations and leaders, and no game can be played with it yet.
 
 `tables` has the numbers of the game's own rules files, made by `tools/make-tables.py` from a player's own copy:
 
@@ -24,13 +24,15 @@ the original game's, as the game does.
 - A unit upgrades on its player's own land but not aboard a ship, where in the original it can there too.
 - A submarine or stealth ship in a city that's taken is lost, where in the original one that nobody saw stays there.
 - Pillaging gives no gold, and ships at sea can't stop it.
-- A wonder somebody else has built first leaves nothing of what went into it, and leaders' traits don't yet speed what
-  they should. Nor does a city have the one specialist of any kind that the Statue of Liberty brings, or the National
-  Park's for its preserves.
+- A wonder somebody else has built first leaves nothing of what went into it. Nor does a city have the one specialist of any
+  kind that the Statue of Liberty brings, or the National Park's for its preserves.
 - What a city's resources bring is worked out from the roads, rivers and waters that join it to them, but ships don't
   blockade it, and nobody trades a resource away. Coal and Oil no city is joined to don't do for a Railroad beside them.
 - Cities are unhappy from crowding, buildings and the lack of anybody to guard them. War, religion, another's culture,
-  hurrying and civics don't yet weigh on them, and leaders' traits and religions don't yet cheer them.
+  hurrying and civics don't yet weigh on them, and religions don't yet cheer them.
+- Leaders differ in what they're good at, but not yet in how the computer plays them. An Organized one has no
+  civics to save on yet, and a Spiritual one neither changes them without Anarchy nor builds Temples faster. A Philosophical
+  or an Imperialistic one has no Great People sooner.
 - Civics cost nothing, and everything's prices are those of a game at Normal speed. Who goes first when a player can't pay
   their units is our own guess at what each is for, as the original's table of that isn't here. A city set to choose for itself
   while it makes Wealth goes on with that until something else is queued.

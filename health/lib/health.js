@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.healthOf = void 0;
 const causes_1 = require("../../city/lib/causes");
 const power_1 = require("../../city/lib/power");
+const traits_1 = require("../../civilizations/lib/traits");
 const bonuses_1 = require("../../tables/bonuses");
 const defines_1 = require("../../tables/defines");
 const terrainTable_1 = require("../../world/terrainTable");
@@ -49,6 +50,7 @@ const healthOf = (city, game) => {
             (0, level_1.levelOf)(player, game.difficulty, game.clients).healthBonus,
             'difficulty',
         ],
+        ...(0, traits_1.fromTraits)(player, ({ health }) => health).map(([source, amount]) => [amount, source]),
         ...(0, causes_1.learnt)(player, 'health', game),
         ...bonuses_1.bonuses
             .filter(({ key }) => resources.has(key))

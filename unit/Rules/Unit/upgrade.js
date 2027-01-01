@@ -9,6 +9,7 @@ const CanUpgradeHere_1 = require("@civ-clone/base-unit-action-upgrade/Rules/CanU
 const Criterion_1 = require("@civ-clone/core-rule/Criterion");
 const Effect_1 = require("@civ-clone/core-rule/Effect");
 const Naval_1 = require("@civ-clone/base-unit-type-naval/Naval");
+const unitTable_2 = require("../../unitTable");
 const UpgradeCost_1 = require("@civ-clone/base-unit-action-upgrade/Rules/UpgradeCost");
 const UpgradeTarget_1 = require("@civ-clone/base-unit-upgrade/lib/Rules/UpgradeTarget");
 const Upgraded_1 = require("@civ-clone/base-unit-upgrade/lib/Rules/Upgraded");
@@ -92,7 +93,8 @@ const getRules = (game) => {
             const has = (0, promotions_1.promotionsOf)(unit, {
                 unitImprovementRegistry: game.unitImprovements,
             }).map(({ constructor }) => constructor);
-            Object.keys((_b = (_a = (0, unitTable_1.knownUnit)(unit)) === null || _a === void 0 ? void 0 : _a.entry.freePromotions) !== null && _b !== void 0 ? _b : {})
+            // Its new kind's own, and not what its leader teaches whoever's trained.
+            Object.keys((_b = (_a = (0, unitTable_2.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.freePromotions) !== null && _b !== void 0 ? _b : {})
                 .map(promotionTable_1.promotionOf)
                 .filter((promotion) => !has.includes(promotion))
                 .forEach((promotion) => (0, promotions_1.grantPromotion)(unit, promotion, 'event', {

@@ -2,6 +2,7 @@ import { Cause, learnt } from '../../city/lib/causes';
 import { hasCleanPower, hasPower } from '../../city/lib/power';
 import City from '@civ-clone/core-city/City';
 import { Game } from '@civ-clone/core-game';
+import { fromTraits } from '../../civilizations/lib/traits';
 import { bonuses } from '../../tables/bonuses';
 import { defines } from '../../tables/defines';
 import { featureEntry } from '../../world/terrainTable';
@@ -63,6 +64,9 @@ export const healthOf = (city: City, game: Game): Cause[] => {
         levelOf(player, game.difficulty, game.clients).healthBonus,
         'difficulty',
       ],
+      ...fromTraits(player, ({ health }) => health).map(
+        ([source, amount]): Cause => [amount, source]
+      ),
       ...learnt(player, 'health', game),
       ...bonuses
         .filter(({ key }) => resources.has(key))

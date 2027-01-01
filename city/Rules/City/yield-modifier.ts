@@ -9,8 +9,10 @@ import Effect from '@civ-clone/core-rule/Effect';
 import { Game } from '@civ-clone/core-game';
 import { Low } from '@civ-clone/core-rule/Priorities';
 import { Production } from '../../Yields';
+import Priority from '@civ-clone/core-rule/Priority';
 import Yield from '@civ-clone/core-yield/Yield';
 import YieldModifier from '@civ-clone/core-city/Rules/YieldModifier';
+import { inDisorder } from '../../lib/inDisorder';
 import { reduceYield } from '@civ-clone/core-yield/lib/reduceYields';
 import { yieldTypes } from '../../lib/yieldTypes';
 
@@ -54,6 +56,25 @@ export const getRules = (game: Game): YieldModifier[] => [
               new yieldTypes[kind](hundredths / 100, source)
           )
       )
+    )
+  ),
+
+  // Last of all: a city in disorder makes nothing of them, whatever they're from.
+  new YieldModifier(
+    'civ4-city:city/yield-modifier/disorder',
+    new Priority(5000),
+    new Effect((city: City, yields: Yield[]): Yield[] =>
+      inDisorder(city, yields, game)
+        ? commerceKinds
+            .map(
+              (kind) =>
+                new yieldTypes[kind](
+                  -reduceYield(yields, yieldTypes[kind] as typeof Yield),
+                  'disorder'
+                )
+            )
+            .filter((each) => each.value() !== 0)
+        : []
     )
   ),
 ];

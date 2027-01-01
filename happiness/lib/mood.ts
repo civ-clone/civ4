@@ -1,6 +1,7 @@
 import City from '@civ-clone/core-city/City';
 import { Culture } from '../../trade-rate/TradeRates';
 import { Game } from '@civ-clone/core-game';
+import { byTrait, fromTraits } from '../../civilizations/lib/traits';
 import { bonuses } from '../../tables/bonuses';
 import { defines } from '../../tables/defines';
 import { knownImprovement } from '../../improvements/improvementTable';
@@ -52,6 +53,9 @@ export const moodOf = (city: City, game: Game): Cause[] => {
         ]
       ),
       [levelOf(player, game.difficulty, game.clients).happyBonus, 'difficulty'],
+      ...fromTraits(player, ({ happiness }) => happiness).map(
+        ([source, amount]): Cause => [amount, source]
+      ),
       ...learnt(player, 'happiness', game),
       ...bonuses
         .filter(({ key }) => resources.has(key))
@@ -59,6 +63,10 @@ export const moodOf = (city: City, game: Game): Cause[] => {
       ...working.flatMap(({ building, entry }): Cause[] => [
         [
           (entry.happiness ?? 0) +
+            byTrait(player, entry.happinessTraits).reduce(
+              (total, [, amount]) => total + amount,
+              0
+            ) +
             Math.floor(
               ((entry.commerceHappinesses?.culture ?? 0) * culture) / 100
             ),

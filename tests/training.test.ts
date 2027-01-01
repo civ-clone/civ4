@@ -14,6 +14,7 @@ import {
   Workers,
 } from '../unit/Units';
 import { Barracks, Dun, WestPoint } from '../buildings/Buildings';
+import { Aztec } from '../civilizations/Civilizations';
 import { Coast, Grassland, Ocean } from '../world/Terrains';
 import { Deity } from '../difficulty/Difficulties';
 import { Copper, Fish, Iron, Uranium } from '../resources/Resources';
@@ -29,7 +30,6 @@ import BuildItem from '@civ-clone/core-city-build/BuildItem';
 import Client from '@civ-clone/core-client/Client';
 import City from '@civ-clone/core-city/City';
 import CityImprovement from '@civ-clone/core-city-improvement/CityImprovement';
-import Civilization from '@civ-clone/core-civilization/Civilization';
 import Player from '@civ-clone/core-player/Player';
 import { Production } from '../city/Yields';
 import TerrainFeature from '@civ-clone/core-terrain-feature/TerrainFeature';
@@ -46,8 +46,6 @@ import { play as playOn } from './lib/play';
 import { promotionsOf } from '@civ-clone/core-unit-promotion/promotions';
 import { register as registerScience } from '../science/registerRules';
 import { tileOwners } from '@civ-clone/core-territory/TileOwner';
-
-class Aztec extends Civilization {}
 
 const play = async (...args: Parameters<typeof playOn>) => {
   const played = await playOn(...args),

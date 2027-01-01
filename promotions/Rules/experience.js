@@ -8,9 +8,11 @@ const BattleFought_1 = require("@civ-clone/base-unit-action-attack/Rules/BattleF
 const Criterion_1 = require("@civ-clone/core-rule/Criterion");
 const Effect_1 = require("@civ-clone/core-rule/Effect");
 const ExperienceModifier_1 = require("@civ-clone/base-unit-experience/Rules/ExperienceModifier");
+const LevelThreshold_1 = require("@civ-clone/base-unit-experience/Rules/LevelThreshold");
 const Retreated_1 = require("@civ-clone/base-unit-action-attack/Rules/Retreated");
 const defines_1 = require("../../tables/defines");
 const modifiers_1 = require("../../unit/lib/modifiers");
+const traits_1 = require("../../civilizations/lib/traits");
 const unitTable_1 = require("../../unit/unitTable");
 const { ANIMAL_MAX_XP_VALUE, BARBARIAN_MAX_XP_VALUE, EXPERIENCE_FROM_WITHDRAWL, MAX_EXPERIENCE_PER_COMBAT, MIN_EXPERIENCE_PER_COMBAT, } = defines_1.defines;
 /** What beating `loser` teaches, by the strengths the two fought at: more the stronger it was. */
@@ -47,9 +49,13 @@ const getRules = (game) => [
         cap: BARBARIAN_MAX_XP_VALUE,
         appliesTo: (unit, other) => (0, barbarians_1.isBarbarianUnit)(other),
     }),
-    ...(0, numbers_1.squaredLevelThresholdRules)({
-        id: 'civ4-promotions:unit/level-threshold',
-    }),
+    // Sooner for a Charismatic leader's, in whole points.
+    new LevelThreshold_1.default('civ4-promotions:unit/level-threshold', new Effect_1.default((unit, level) => {
+        const needed = (0, numbers_1.squaredLevelThreshold)(level), modifier = (0, traits_1.traitTotal)(unit.player(), ({ levelExperienceModifier }) => levelExperienceModifier);
+        return modifier === 0
+            ? needed
+            : needed + Math.floor((needed * modifier + 99) / 100);
+    })),
 ];
 exports.getRules = getRules;
 exports.default = exports.getRules;

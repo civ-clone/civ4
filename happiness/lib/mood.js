@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.moodOf = void 0;
 const TradeRates_1 = require("../../trade-rate/TradeRates");
+const traits_1 = require("../../civilizations/lib/traits");
 const bonuses_1 = require("../../tables/bonuses");
 const defines_1 = require("../../tables/defines");
 const improvementTable_1 = require("../../improvements/improvementTable");
@@ -34,6 +35,7 @@ const moodOf = (city, game) => {
             source,
         ]),
         [(0, level_1.levelOf)(player, game.difficulty, game.clients).happyBonus, 'difficulty'],
+        ...(0, traits_1.fromTraits)(player, ({ happiness }) => happiness).map(([source, amount]) => [amount, source]),
         ...(0, causes_1.learnt)(player, 'happiness', game),
         ...bonuses_1.bonuses
             .filter(({ key }) => resources.has(key))
@@ -43,6 +45,7 @@ const moodOf = (city, game) => {
             return [
                 [
                     ((_a = entry.happiness) !== null && _a !== void 0 ? _a : 0) +
+                        (0, traits_1.byTrait)(player, entry.happinessTraits).reduce((total, [, amount]) => total + amount, 0) +
                         Math.floor((((_c = (_b = entry.commerceHappinesses) === null || _b === void 0 ? void 0 : _b.culture) !== null && _c !== void 0 ? _c : 0) * culture) / 100),
                     building.name,
                 ],

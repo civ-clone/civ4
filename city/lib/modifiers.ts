@@ -1,3 +1,4 @@
+import { byTrait, fromTraits } from '../../civilizations/lib/traits';
 import { hasPower } from './power';
 import { resourcesOf } from '../../network/lib/resources';
 import Buildable from '@civ-clone/core-city-build/Buildable';
@@ -23,6 +24,22 @@ export const productionModifiers = (
     power = hasPower(city, game);
 
   return [
+    // What its leader has a way with.
+    ...byTrait(
+      city.player(),
+      unit?.productionTraits ?? building?.entry.productionTraits
+    ),
+    ...(building?.kind.maxGlobalInstances !== undefined
+      ? fromTraits(
+          city.player(),
+          (trait) => trait.maxGlobalBuildingProductionModifier
+        )
+      : building?.kind.maxPlayerInstances !== undefined
+      ? fromTraits(
+          city.player(),
+          (trait) => trait.maxPlayerBuildingProductionModifier
+        )
+      : []),
     // What it's made of comes ready to hand.
     ...Object.entries(building?.entry.bonusProductionModifiers ?? {}).filter(
       ([key]) => resources.has(key)

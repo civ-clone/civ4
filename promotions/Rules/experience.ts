@@ -1,6 +1,6 @@
 import {
   experienceCapRules,
-  squaredLevelThresholdRules,
+  squaredLevelThreshold,
 } from '@civ-clone/base-unit-experience/numbers';
 import {
   experienceDependencies,
@@ -12,12 +12,14 @@ import Criterion from '@civ-clone/core-rule/Criterion';
 import Effect from '@civ-clone/core-rule/Effect';
 import ExperienceModifier from '@civ-clone/base-unit-experience/Rules/ExperienceModifier';
 import { Game } from '@civ-clone/core-game';
+import LevelThreshold from '@civ-clone/base-unit-experience/Rules/LevelThreshold';
 import Retreated from '@civ-clone/base-unit-action-attack/Rules/Retreated';
 import Rule from '@civ-clone/core-rule/Rule';
 import Unit from '@civ-clone/core-unit/Unit';
 import UnitAction from '@civ-clone/core-unit/Action';
 import { defines } from '../../tables/defines';
 import { promoted } from '../../unit/lib/modifiers';
+import { traitTotal } from '../../civilizations/lib/traits';
 import { unitEntry } from '../../unit/unitTable';
 
 const {
@@ -108,9 +110,21 @@ export const getRules = (
     cap: BARBARIAN_MAX_XP_VALUE,
     appliesTo: (unit: Unit, other: Unit): boolean => isBarbarianUnit(other),
   }),
-  ...squaredLevelThresholdRules({
-    id: 'civ4-promotions:unit/level-threshold',
-  }),
+  // Sooner for a Charismatic leader's, in whole points.
+  new LevelThreshold(
+    'civ4-promotions:unit/level-threshold',
+    new Effect((unit: Unit, level: number): number => {
+      const needed = squaredLevelThreshold(level),
+        modifier = traitTotal(
+          unit.player(),
+          ({ levelExperienceModifier }) => levelExperienceModifier
+        );
+
+      return modifier === 0
+        ? needed
+        : needed + Math.floor((needed * modifier + 99) / 100);
+    })
+  ),
 ];
 
 export default getRules;

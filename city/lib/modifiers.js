@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.sharesOf = exports.percentOf = exports.commerceModifiers = exports.productionModifiers = void 0;
+const traits_1 = require("../../civilizations/lib/traits");
 const power_1 = require("./power");
 const resources_1 = require("../../network/lib/resources");
 const unitTable_1 = require("../../unit/unitTable");
@@ -8,11 +9,18 @@ const buildingTable_1 = require("../../buildings/buildingTable");
 const buildings_1 = require("../../buildings/lib/buildings");
 /** What adds to `city`'s production, of `item` if it's building one. */
 const productionModifiers = (city, item, game) => {
-    var _a;
+    var _a, _b;
     const resources = (0, resources_1.resourcesOf)(city, game), building = item === null ? null : (0, buildingTable_1.knownBuilding)(item), unit = item === null ? null : (0, unitTable_1.unitEntry)(item), power = (0, power_1.hasPower)(city, game);
     return [
+        // What its leader has a way with.
+        ...(0, traits_1.byTrait)(city.player(), (_a = unit === null || unit === void 0 ? void 0 : unit.productionTraits) !== null && _a !== void 0 ? _a : building === null || building === void 0 ? void 0 : building.entry.productionTraits),
+        ...((building === null || building === void 0 ? void 0 : building.kind.maxGlobalInstances) !== undefined
+            ? (0, traits_1.fromTraits)(city.player(), (trait) => trait.maxGlobalBuildingProductionModifier)
+            : (building === null || building === void 0 ? void 0 : building.kind.maxPlayerInstances) !== undefined
+                ? (0, traits_1.fromTraits)(city.player(), (trait) => trait.maxPlayerBuildingProductionModifier)
+                : []),
         // What it's made of comes ready to hand.
-        ...Object.entries((_a = building === null || building === void 0 ? void 0 : building.entry.bonusProductionModifiers) !== null && _a !== void 0 ? _a : {}).filter(([key]) => resources.has(key)),
+        ...Object.entries((_b = building === null || building === void 0 ? void 0 : building.entry.bonusProductionModifiers) !== null && _b !== void 0 ? _b : {}).filter(([key]) => resources.has(key)),
         ...(0, buildings_1.workingIn)(city, game).map(({ building, entry }) => {
             var _a, _b, _c, _d, _e, _f, _g, _h;
             return [
