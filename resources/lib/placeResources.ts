@@ -3,18 +3,12 @@ import { KnownResource, resourceTable } from '../resourceTable';
 import { featureTable, terrainEntry } from '../../world/terrainTable';
 import { isHill, isPeak, isRiverSide } from '../../world/lib/onTile';
 import { TerrainFeatureRegistry } from '@civ-clone/core-terrain-feature/TerrainFeatureRegistry';
+import { latitudeOf } from '../../world/lib/latitude';
 import Tile from '@civ-clone/core-world/Tile';
 import World from '@civ-clone/core-world/World';
 import { bonusClasses } from '../../tables/bonusClasses';
 import { resourceOn } from './resourceOn';
 import { nearestSize } from '../../world/lib/worldSize';
-
-/** How far `tile` is from the equator, of 90. */
-export const latitudeOf = (tile: Tile, world: World): number => {
-  const middle = (world.height() - 1) / 2;
-
-  return middle === 0 ? 0 : (Math.abs(tile.y() - middle) / middle) * 90;
-};
 
 // As the game counts a distance: a step across a corner is a step and a half.
 const distanceBetween = (a: Tile, b: Tile, world: World): number => {
