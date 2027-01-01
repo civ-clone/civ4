@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.workFromNextTurn = exports.leaveLostJobs = exports.jobOf = void 0;
+exports.workAgain = exports.workFromNextTurn = exports.leaveLostJobs = exports.jobOf = void 0;
 const workerJobs_1 = require("../workerJobs");
 const Available_1 = require("@civ-clone/core-tile-improvement/Rules/Available");
 const CanImprove_1 = require("@civ-clone/base-unit-action-rules/lib/CanImprove");
@@ -33,20 +33,51 @@ const leaveLostJobs = (units, game) => units.forEach((unit) => {
     game.pendingEffects.unregister(...game.pendingEffects.getByTarget(unit));
 });
 exports.leaveLostJobs = leaveLostJobs;
+const workOf = (unit, { pendingEffects }) => pendingEffects.getByTarget(unit).filter(sharedWork_1.countsWork).pop();
+// The turn it's done, if everybody at it carries on, which is for the player to be told.
+const endsOn = (workers, game) => {
+    const data = workers.map(([, effect]) => effect.data()), cost = Math.max(...data.map((each) => Number(each.cost)));
+    let turn = game.turn.value(), work = Math.max(...data.map((each) => Number(each.work)));
+    while (work < cost) {
+        turn++;
+        const done = workers
+            .filter((_, index) => Number(data[index].worked) < turn)
+            .reduce((total, [unit]) => total + (0, work_1.workRateOf)(unit, game), 0);
+        if (done === 0 && data.every((each) => Number(each.worked) < turn)) {
+            break;
+        }
+        work += done;
+    }
+    return turn;
+};
 /**
  * A turn's work is done as it's ordered, and after that as each turn ends. The engine does it as the next begins, which
  *  is the same but for the first, as that turn's has been done: `unit`, just given a job, next works a turn later.
  */
-const workFromNextTurn = (unit, { pendingEffects, turn }) => pendingEffects
-    .getByTarget(unit)
-    .filter(sharedWork_1.countsWork)
-    .forEach((effect) => {
-    const data = effect.data();
-    effect.setData({
-        ...data,
-        endTurn: String(Number(data.endTurn) + 1),
-        worked: String(turn.value() + 1),
-    });
-});
+const workFromNextTurn = (unit, game) => {
+    const job = (0, exports.jobOf)(unit), own = workOf(unit, game);
+    if (own === undefined) {
+        return;
+    }
+    own.setData({ ...own.data(), worked: String(game.turn.value() + 1) });
+    const workers = game.units
+        .getByTile(unit.tile())
+        .filter((other) => other.player() === unit.player() && (0, exports.jobOf)(other) === job)
+        .map((other) => [other, workOf(other, game)])
+        .filter((each) => each[1] !== undefined), endTurn = String(endsOn(workers, game));
+    workers.forEach(([, effect]) => effect.setData({ ...effect.data(), endTurn }));
+};
 exports.workFromNextTurn = workFromNextTurn;
+/**
+ * `unit` is called from its job: if it's given it again this turn it has this turn's work to do, unless that's when it
+ *  was first given it.
+ */
+const workAgain = (unit, game) => {
+    const own = workOf(unit, game);
+    own === null || own === void 0 ? void 0 : own.setData({
+        ...own.data(),
+        worked: String(Number(own.data().worked) - 1),
+    });
+};
+exports.workAgain = workAgain;
 //# sourceMappingURL=jobs.js.map

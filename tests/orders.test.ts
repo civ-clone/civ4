@@ -996,6 +996,83 @@ describe('a job', (): void => {
   });
 });
 
+describe('work on a job', (): void => {
+  // A Cottage is four turns' work.
+  const cottage = async () => {
+    const played = await play(),
+      { claim, found, game, learn, nextTurn, order, place, player } = played;
+
+    learn(player, 'TheWheel', 'Pottery', 'Agriculture');
+    claim(found(player, 3, 3), [2, 2]);
+
+    return {
+      ...played,
+      worker: () => place(Workers, player, 2, 2),
+      begin: (unit: Unit) => order(unit, 'BuildCottage', 2, 2),
+      endsIn: (unit: Unit): number =>
+        Number(
+          game.pendingEffects.getByTarget(unit).pop()?.data().endTurn ?? NaN
+        ) - game.turn.value(),
+      turnsLeft: (each: (turn: number) => void = () => {}): number => {
+        for (let turn = 1; turn < 12; turn++) {
+          nextTurn();
+
+          if (made(game, played.at(2, 2)).length > 0) {
+            return turn;
+          }
+
+          each(turn);
+        }
+
+        return Infinity;
+      },
+    };
+  };
+
+  it('should go on, when it’s ordered again', async (): Promise<void> => {
+    for (const again of [
+      (turn: number) => turn === 1,
+      (turn: number) => turn === 2,
+      () => true,
+    ]) {
+      const { begin, turnsLeft, worker } = await cottage(),
+        unit = worker();
+
+      begin(unit);
+      expect(
+        turnsLeft((turn) => {
+          if (again(turn)) {
+            unit.activate();
+            begin(unit);
+          }
+        })
+      ).to.equal(4);
+    }
+  });
+
+  it('should be told of as it will be, to everybody at it', async (): Promise<void> => {
+    for (const [joins, done] of [
+      [0, 2],
+      [1, 3],
+      [2, 3],
+    ]) {
+      const { begin, endsIn, nextTurn, turnsLeft, worker } = await cottage(),
+        workers = [worker(), worker()];
+
+      begin(workers[0]);
+      expect(endsIn(workers[0])).to.equal(4);
+
+      for (let turn = 0; turn < joins; turn++) {
+        nextTurn();
+      }
+
+      begin(workers[1]);
+      expect(workers.map(endsIn)).to.eql([done - joins, done - joins]);
+      expect(turnsLeft()).to.equal(done - joins);
+    }
+  });
+});
+
 describe('two jobs done on a turn', (): void => {
   it('should each be done only if it still could be', async (): Promise<void> => {
     const { at, claim, found, game, learn, nextTurn, order, place, player } =
