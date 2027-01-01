@@ -7,10 +7,12 @@ const Actions_1 = require("../../Actions");
 const actionRules_1 = require("@civ-clone/base-unit-action-rules/lib/actionRules");
 const base_unit_orders_1 = require("@civ-clone/base-unit-orders");
 const battle_1 = require("../../lib/battle");
+const fort_1 = require("../../../improvements/lib/fort");
 const barbarians_1 = require("../../lib/barbarians");
 const animals_1 = require("../../lib/animals");
 const territory_1 = require("../../lib/territory");
 const improvementTable_1 = require("../../../improvements/improvementTable");
+const Types_2 = require("@civ-clone/library-unit/Types");
 const Criterion_1 = require("@civ-clone/core-rule/Criterion");
 const advanceTable_1 = require("../../../science/advanceTable");
 const TileOwner_1 = require("@civ-clone/core-territory/TileOwner");
@@ -53,7 +55,10 @@ const getRules = (game) => {
         defends: (unit) => (0, battle_1.canDefend)(unit),
         // Nobody can tell whose a privateer is, but they can whose waters it's in.
         unnoticed: (unit, to) => (0, territory_1.hidesNationality)(unit) ||
-            (units.getByTile(to).every(territory_1.hidesNationality) &&
+            (units
+                .getByTile(to)
+                .filter((other) => other.player() !== unit.player())
+                .every(territory_1.hidesNationality) &&
                 (0, territory_1.landPartnerOn)(unit, to, game) === null),
         // None of ours being there lets the others in after them, whether it's let by or was there when peace was made.
         isHarmless: () => true,
@@ -110,11 +115,20 @@ const getRules = (game) => {
             effect,
         };
     });
+    /** A ship of the same player's on `to` that has room for `unit`. */
+    const shipFor = (unit, to) => game.units
+        .getByTile(to)
+        .filter((other) => other !== unit &&
+        other.player() === unit.player() &&
+        other instanceof Types_2.NavalTransport)
+        .map((other) => other)
+        .find((ship) => ship.hasCapacity() && ship.canStow(unit));
     return (0, actionRules_1.default)('civ4-unit', 
     // In the order they're offered: a computer player takes the first, and a menu lists them so.
     [
         rows.landAircraft,
-        rows.move,
+        // Aircraft are put aboard a ship as they land, rather than left over it.
+        (0, base_unit_orders_1.alsoIf)(rows.move, new Criterion_1.default((unit, to) => !(unit instanceof Types_1.Air) || (0, fort_1.isCityTo)(to, unit.player(), game))),
         // Onto the land of somebody we're at peace with: war, or turn back.
         rows.sneakMove,
         rows.abortMove,
@@ -126,7 +140,8 @@ const getRules = (game) => {
             ...rows.pillage,
             effect: (unit, to, from = unit.tile()) => new Actions_1.Pillage(from, to, unit, game.rules, game.tileImprovements, game.turn, game.pendingEffects),
         },
-        rows.fortify,
+        // Nobody guards anything from aboard.
+        (0, base_unit_orders_1.alsoIf)(rows.fortify, new Criterion_1.default((unit) => !game.transports.hasUnit(unit))),
         rows.sleep,
         rows.activate,
         rows.disband,
@@ -137,8 +152,24 @@ const getRules = (game) => {
         (0, base_unit_orders_1.alsoIf)(rows.disembark, Action_1.hasMovesLeft),
         (0, base_unit_orders_1.alsoIf)(rows.sneakDisembark, Action_1.hasMovesLeft),
         (0, base_unit_orders_1.alsoIf)(rows.abortDisembark, Action_1.hasMovesLeft),
+        // In port, where it's already beside them.
+        {
+            name: 'board-ship',
+            criteria: [
+                Action_1.isCurrentTile,
+                new Criterion_1.default((unit) => !game.transports.hasUnit(unit)),
+                new Criterion_1.default((unit, to) => shipFor(unit, to) !== undefined),
+            ],
+            effect: (unit, to, from = unit.tile()) => new Actions_1.BoardShip(from, to, unit, shipFor(unit, to), game.rules),
+        },
+        // It costs a ship nothing, so one that has no moves left does it as well.
         {
             ...rows.unload,
+            criteria: [
+                Action_1.isCurrentTile,
+                new Criterion_1.default((unit) => unit instanceof Types_2.NavalTransport && unit.hasCargo()),
+                new Criterion_1.default((unit, to) => to.isLand() || to.getNeighbours().some((tile) => tile.isLand())),
+            ],
             effect: (unit, to, from = unit.tile()) => new Actions_1.Unload(from, to, unit, game.rules),
         },
         rows.goto,

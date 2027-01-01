@@ -29,6 +29,10 @@ import {
   Unload as SharedUnload,
 } from '@civ-clone/library-unit/Actions';
 import { ITransport } from '@civ-clone/core-unit-transport/Transport';
+import { restow } from '@civ-clone/base-unit-orders/sleepAboard';
+import { RuleRegistry } from '@civ-clone/core-rule/RuleRegistry';
+import Tile from '@civ-clone/core-world/Tile';
+import Action from '@civ-clone/core-unit/Action';
 import Moved from '@civ-clone/core-unit/Rules/Moved';
 import Unit from '@civ-clone/core-unit/Unit';
 import Busy from '@civ-clone/core-unit/Rules/Busy';
@@ -143,13 +147,45 @@ export class Pillage extends SharedPillage {
   }
 }
 
-/** Wakes whoever is aboard, to go ashore with what moves they have left, where in the other games they're rested. */
+/** Goes aboard a ship that's in the same port, which is as good as asleep until it's told otherwise. */
+export class BoardShip extends Action {
+  private _transport: ITransport;
+
+  constructor(
+    from: Tile,
+    to: Tile,
+    unit: Unit,
+    transport: ITransport,
+    ruleRegistry: RuleRegistry
+  ) {
+    super(from, to, unit, ruleRegistry);
+
+    this._transport = transport;
+  }
+
+  perform(): void {
+    if (this._transport.stow(this.unit(), this.from())) {
+      restow(this.unit());
+    }
+  }
+}
+
+/**
+ * Puts whoever is aboard a ship in port ashore, where they stand guard like anybody else. At sea it only wakes them, to go
+ *  ashore with what moves they have left, where in the other games they're rested.
+ */
 export class Unload extends SharedUnload {
   perform(): void {
     const ship = this.unit() as Unit & ITransport;
 
     ship.setWaiting();
-    ship.cargo().forEach((unit: Unit): void => unit.activate());
+    ship.cargo().forEach((unit: Unit): void => {
+      if (ship.tile().isLand()) {
+        ship.unload(unit);
+      }
+
+      unit.activate();
+    });
     this.ruleRegistry().process(Moved, ship, this);
   }
 }

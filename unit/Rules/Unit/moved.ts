@@ -50,6 +50,8 @@ export const getRules = (game: Game): Moved[] => [
       // What others think of whoever breaks a peace is for diplomacy's own rules.
       noVendetta: [SneakAttack, SneakCaptureCity, SneakMove],
       spent: SPENT,
+      // Nobody boards but by order: whoever is aboard isn't there to guard the city.
+      collectsSleeping: false,
       // One woken aboard sleeps again as the ship sails on, so it isn't asked for orders until it's picked out again.
       carried: (cargo: Unit): void => {
         if (

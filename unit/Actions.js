@@ -1,12 +1,14 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.Unload = exports.Pillage = exports.ScrubFallout = exports.RemoveJungle = exports.RemoveForest = exports.BuildWorkshop = exports.BuildWinery = exports.BuildWindmill = exports.BuildWhalingBoats = exports.BuildWell = exports.BuildWatermill = exports.BuildQuarry = exports.BuildPlantation = exports.BuildPasture = exports.BuildOffshorePlatform = exports.BuildLumbermill = exports.BuildFort = exports.BuildForestPreserve = exports.BuildFishingBoats = exports.BuildFarm = exports.BuildCottage = exports.BuildCamp = exports.SneakMove = exports.SneakCaptureCity = exports.SneakAttack = exports.Sleep = exports.RoadTo = exports.RailroadTo = exports.NoOrders = exports.Move = exports.GoTo = exports.FoundCity = exports.Fortify = exports.Explore = exports.Embark = exports.Disembark = exports.Disband = exports.CaptureCity = exports.BuildRoad = exports.BuildRailroad = exports.BuildMine = exports.Automate = exports.Attack = exports.Activate = exports.AbortMove = void 0;
+exports.Unload = exports.BoardShip = exports.Pillage = exports.ScrubFallout = exports.RemoveJungle = exports.RemoveForest = exports.BuildWorkshop = exports.BuildWinery = exports.BuildWindmill = exports.BuildWhalingBoats = exports.BuildWell = exports.BuildWatermill = exports.BuildQuarry = exports.BuildPlantation = exports.BuildPasture = exports.BuildOffshorePlatform = exports.BuildLumbermill = exports.BuildFort = exports.BuildForestPreserve = exports.BuildFishingBoats = exports.BuildFarm = exports.BuildCottage = exports.BuildCamp = exports.SneakMove = exports.SneakCaptureCity = exports.SneakAttack = exports.Sleep = exports.RoadTo = exports.RailroadTo = exports.NoOrders = exports.Move = exports.GoTo = exports.FoundCity = exports.Fortify = exports.Explore = exports.Embark = exports.Disembark = exports.Disband = exports.CaptureCity = exports.BuildRoad = exports.BuildRailroad = exports.BuildMine = exports.Automate = exports.Attack = exports.Activate = exports.AbortMove = void 0;
 const moves_1 = require("./lib/moves");
 const Improvements = require("../improvements/TileImprovements");
 const Busy_1 = require("./Busy");
 const WorkerJob_1 = require("./WorkerJob");
 const FeatureCleared_1 = require("../improvements/Rules/FeatureCleared");
 const Actions_1 = require("@civ-clone/library-unit/Actions");
+const sleepAboard_1 = require("@civ-clone/base-unit-orders/sleepAboard");
+const Action_1 = require("@civ-clone/core-unit/Action");
 const Moved_1 = require("@civ-clone/core-unit/Rules/Moved");
 const improvementTable_1 = require("../improvements/improvementTable");
 var Actions_2 = require("@civ-clone/library-unit/Actions");
@@ -141,12 +143,33 @@ class Pillage extends Actions_1.Pillage {
     }
 }
 exports.Pillage = Pillage;
-/** Wakes whoever is aboard, to go ashore with what moves they have left, where in the other games they're rested. */
+/** Goes aboard a ship that's in the same port, which is as good as asleep until it's told otherwise. */
+class BoardShip extends Action_1.default {
+    constructor(from, to, unit, transport, ruleRegistry) {
+        super(from, to, unit, ruleRegistry);
+        this._transport = transport;
+    }
+    perform() {
+        if (this._transport.stow(this.unit(), this.from())) {
+            (0, sleepAboard_1.restow)(this.unit());
+        }
+    }
+}
+exports.BoardShip = BoardShip;
+/**
+ * Puts whoever is aboard a ship in port ashore, where they stand guard like anybody else. At sea it only wakes them, to go
+ *  ashore with what moves they have left, where in the other games they're rested.
+ */
 class Unload extends Actions_1.Unload {
     perform() {
         const ship = this.unit();
         ship.setWaiting();
-        ship.cargo().forEach((unit) => unit.activate());
+        ship.cargo().forEach((unit) => {
+            if (ship.tile().isLand()) {
+                ship.unload(unit);
+            }
+            unit.activate();
+        });
         this.ruleRegistry().process(Moved_1.default, ship, this);
     }
 }

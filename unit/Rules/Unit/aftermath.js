@@ -3,6 +3,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.getRules = exports.mayAttackAgain = void 0;
 const Actions_1 = require("../../Actions");
 const Attack_1 = require("@civ-clone/base-unit-action-attack/Attack");
+const seen_1 = require("@civ-clone/base-unit-seen/lib/seen");
+const unitTable_1 = require("../../unitTable");
 const capture_1 = require("../../lib/capture");
 const stepCost_1 = require("../../lib/stepCost");
 const Captured_1 = require("@civ-clone/core-city/Rules/Captured");
@@ -37,7 +39,9 @@ const getRules = (game) => {
         new Destroyed_1.default('civ4-unit:unit/destroyed/forget-attacks', new Effect_1.default((unit) => attacks.forget(unit, game))),
         // There's no battle with those who can't fight: whoever comes has them (`aftermath`, below). It's an attack all the
         //  same.
-        new Attack_1.Unopposed('civ4-unit:unit/unopposed', new Criterion_1.default((unit, defender, action) => game.units.getByTile(action.to()).every((other) => !(0, battle_1.canDefend)(other))), new Effect_1.default((unit, defender, action) => {
+        new Attack_1.Unopposed('civ4-unit:unit/unopposed', new Criterion_1.default((unit, defender, action) => game.units
+            .getByTile(action.to())
+            .every((other) => !(0, battle_1.canDefend)(other) || !(0, seen_1.isSeenBy)(other, unit.player(), game.rules))), new Effect_1.default((unit, defender, action) => {
             began.set(action, unit.moves().value());
             attacks.add(unit, game);
             game.rules.process(Moved_1.default, unit, action);
@@ -73,7 +77,7 @@ const getRules = (game) => {
         new Captured_1.default('civ4-unit:city/captured/capture-units', new High_1.default(), new Effect_1.default((city, captor) => {
             const by = game.units
                 .getByTile(city.tile())
-                .find((unit) => unit.player() === captor);
+                .find((unit) => { var _a; return unit.player() === captor && ((_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.invisible) !== true; });
             if (by !== undefined) {
                 (0, capture_1.takeAll)(by, city.tile(), game);
             }

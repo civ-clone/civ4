@@ -60,6 +60,7 @@ const {
   Submarine,
   Swordman,
   Tank,
+  Transport,
   Trireme,
   Warrior,
   WorkBoat,
@@ -350,6 +351,102 @@ describe('ships', (): void => {
     expect(rider.tile() === at(7, 3)).to.equal(true);
     expect(rider.moves().value()).to.equal(0);
     expect(game.transports.hasUnit(rider)).to.equal(false);
+  });
+});
+
+describe('a ship in port', (): void => {
+  const inPort = async () => {
+    const played = await play(),
+      { at, found, place, player, rival } = played,
+      city = found(player, 7, 2),
+      ship = place(Transport, player, 7, 2),
+      tank = place(Tank, player, 7, 2);
+
+    return { ...played, city, enemy: place(Warrior, rival, 6, 2), ship, tank };
+  };
+
+  it('should take them aboard, where they’re no guard, and put them ashore, where they are', async (): Promise<void> => {
+    const { enemy, game, order, orders, ship, tank } = await inPort();
+
+    expect(orders(enemy, 7, 2)).to.include('Attack');
+    expect(orders(ship, 7, 2)).not.to.include('Unload');
+    order(tank, 'BoardShip', 7, 2);
+    expect([game.transports.hasUnit(tank), tank.active()]).to.eql([
+      true,
+      false,
+    ]);
+    expect(orders(tank, 7, 2)).not.to.include('BoardShip');
+    expect(orders(enemy, 7, 2)).to.include('CaptureCity');
+
+    // Whether or not it has come in with moves to spare.
+    ship.moves().set(0);
+    order(ship, 'Unload', 7, 2);
+    expect([game.transports.hasUnit(tank), tank.active()]).to.eql([
+      false,
+      true,
+    ]);
+    expect(orders(enemy, 7, 2)).not.to.include('CaptureCity');
+    ship.destroy();
+    expect(tank.destroyed()).to.equal(false);
+  });
+
+  it('should take only whom it has room for', async (): Promise<void> => {
+    const { order, orders, place, player } = await inPort();
+
+    [1, 2, 3, 4].forEach(() =>
+      order(place(Warrior, player, 7, 2), 'BoardShip', 7, 2)
+    );
+    expect(orders(place(Warrior, player, 7, 2), 7, 2)).not.to.include(
+      'BoardShip'
+    );
+  });
+
+  it('should take nobody of a kind it has no room for', async (): Promise<void> => {
+    const { orders, place, player } = await inPort();
+
+    expect(orders(place(Warrior, player, 7, 2), 7, 2)).to.include('BoardShip');
+    expect(orders(place(Fighter, player, 7, 2), 7, 2)).not.to.include(
+      'BoardShip'
+    );
+  });
+
+  it('should have nobody dig in until they’re ashore', async (): Promise<void> => {
+    const { order, orders, place, player, ship } = await inPort(),
+      warrior = place(Warrior, player, 7, 2);
+
+    expect(orders(warrior, 7, 2)).to.include('Fortify');
+    order(warrior, 'BoardShip', 7, 2);
+    expect(orders(warrior, 7, 2)).not.to.include('Fortify');
+    order(ship, 'Unload', 7, 2);
+    expect(orders(warrior, 7, 2)).to.include('Fortify');
+  });
+});
+
+describe('aircraft', (): void => {
+  it('should go only where they can land', async (): Promise<void> => {
+    const { found, orders, place, player } = await play(),
+      fighter = place(Fighter, player, 2, 2);
+
+    expect(orders(fighter, 3, 2)).to.eql([]);
+    found(player, 3, 2);
+    expect(orders(fighter, 3, 2)).to.include('Move');
+  });
+
+  it('should be aboard a ship they land on, and no more than it holds', async (): Promise<void> => {
+    const { found, game, order, orders, place, player } = await play();
+
+    found(player, 7, 2);
+    place(Carrier, player, 8, 2);
+
+    const fighters = [1, 2, 3, 4].map(() => place(Fighter, player, 7, 2));
+
+    fighters.slice(0, 3).forEach((fighter) => {
+      expect(orders(fighter, 8, 2)).to.include('LandAircraft');
+      expect(orders(fighter, 8, 2)).not.to.include('Move');
+      order(fighter, 'LandAircraft', 8, 2);
+      expect(game.transports.hasUnit(fighter)).to.equal(true);
+    });
+    expect(orders(fighters[3], 8, 2)).to.eql([]);
   });
 });
 

@@ -5,10 +5,11 @@ import {
 } from '@civ-clone/core-unit/Rules/Yield';
 import { KnownUnit, unitTable } from '../../unitTable';
 import { Movement, Visibility } from '@civ-clone/core-unit/Yields';
-import { Capacity } from '@civ-clone/core-unit-transport/Yields';
+import { Capacity, CargoWeight } from '@civ-clone/core-unit-transport/Yields';
 import Criterion from '@civ-clone/core-rule/Criterion';
 import Effect from '@civ-clone/core-rule/Effect';
 import { Game } from '@civ-clone/core-game';
+import { ITransport } from '@civ-clone/core-unit-transport/Transport';
 import Unit from '@civ-clone/core-unit/Unit';
 import Yield from '@civ-clone/core-yield/Yield';
 import { promoted } from '../../lib/modifiers';
@@ -30,7 +31,7 @@ export const baseStats = ({
 ] => [onlyDefensive ? 0 : combat, combat, moves, SIGHT];
 
 export const getRules = (
-  game: Pick<Game, 'unitImprovements'>
+  game: Pick<Game, 'transports' | 'unitImprovements'>
 ): (UnitYield | BaseYield)[] => [
   ...unitTable.flatMap((known): (UnitYield | BaseYield)[] =>
     unitYield(known.unit, ...baseStats(known))
@@ -51,6 +52,20 @@ export const getRules = (
           )
         )
     ),
+
+  // Everybody takes up as much room.
+  new UnitYield(
+    'civ4-unit:unit/yield/cargo-weight',
+    new Criterion(
+      (unit: Unit, unitYield: Yield): boolean =>
+        unitYield instanceof CargoWeight
+    ),
+    new Effect((unit: Unit, unitYield: Yield): void =>
+      unitYield.set(
+        game.transports.getByTransport(unit as unknown as ITransport).length
+      )
+    )
+  ),
 
   new UnitYield(
     'civ4-unit:unit/yield/movement/promotions',

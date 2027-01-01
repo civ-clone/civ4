@@ -4,6 +4,8 @@ import {
   Retreated,
   Unopposed,
 } from '@civ-clone/base-unit-action-attack/Attack';
+import { isSeenBy } from '@civ-clone/base-unit-seen/lib/seen';
+import { unitEntry } from '../../unitTable';
 import { isUndefended, takeAll, takesCities } from '../../lib/capture';
 import { StepGame, stepCost } from '../../lib/stepCost';
 import Action from '@civ-clone/core-unit/Action';
@@ -69,7 +71,12 @@ export const getRules = (
     new Unopposed(
       'civ4-unit:unit/unopposed',
       new Criterion((unit: Unit, defender: Unit, action: Action): boolean =>
-        game.units.getByTile(action.to()).every((other) => !canDefend(other))
+        game.units
+          .getByTile(action.to())
+          .every(
+            (other) =>
+              !canDefend(other) || !isSeenBy(other, unit.player(), game.rules)
+          )
       ),
       new Effect((unit: Unit, defender: Unit, action: Action): boolean => {
         began.set(action, unit.moves().value());
@@ -142,7 +149,10 @@ export const getRules = (
       new Effect((city: City, captor: Player): void => {
         const by = game.units
           .getByTile(city.tile())
-          .find((unit) => unit.player() === captor);
+          .find(
+            (unit) =>
+              unit.player() === captor && unitEntry(unit)?.invisible !== true
+          );
 
         if (by !== undefined) {
           takeAll(by, city.tile(), game);

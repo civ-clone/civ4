@@ -18,6 +18,11 @@ export declare const fights: (
   other: Unit,
   { interactions }: Pick<CaptureGame, 'interactions'>
 ) => boolean;
+/** Who `ship` carries. */
+export declare const aboard: (
+  ship: Unit,
+  { transports }: Pick<CaptureGame, 'transports'>
+) => Unit[];
 /** Whether nobody on `tile` stops `unit` from walking in: there are only its enemies, and none can defend itself. */
 export declare const isUndefended: (
   tile: Tile,
@@ -26,5 +31,8 @@ export declare const isUndefended: (
 ) => boolean;
 /** Whether `unit` ever takes a city: gunships don't, nor do beasts. */
 export declare const takesCities: (unit: Unit) => boolean;
-/** `by` has whoever on `tile` can't defend themselves: Settlers and Workers are put to work, and the rest are lost. */
+/**
+ * `by` has whoever on `tile` can't defend themselves: Settlers and Workers are put to work, and the rest are lost. So is
+ *  everybody aboard a ship that's lost, soldiers too.
+ */
 export declare const takeAll: (by: Unit, tile: Tile, game: CaptureGame) => void;

@@ -17,6 +17,6 @@ export declare const baseStats: ({
   visibility: number
 ];
 export declare const getRules: (
-  game: Pick<Game, 'unitImprovements'>
+  game: Pick<Game, 'transports' | 'unitImprovements'>
 ) => (UnitYield | BaseYield)[];
 export default getRules;

@@ -32,6 +32,7 @@ import { landPartnerOn } from './lib/territory';
 import { pillageTarget } from '@civ-clone/base-unit-action-pillage/lib/pillageTarget';
 import { improvementTable } from '../improvements/improvementTable';
 import { restow } from '@civ-clone/base-unit-orders/sleepAboard';
+import seen from './Rules/Unit/seen';
 import jobs from './Rules/Player/jobs';
 import underWay from './Rules/Player/under-way';
 import unitJobs from './Rules/Unit/jobs';
@@ -64,6 +65,8 @@ export const register = (game: Game): void => {
       removedOnActivate: [Fortified],
       // What each ship carries is the table's to say (`canStow`).
       stowable: [],
+      // A ship takes everybody aboard with it, in port too.
+      losesCargo: () => true,
       partnerOf: (unit: Unit, tile: Tile) => landPartnerOn(unit, tile, game),
       // The last of its moves takes a unit anywhere, whatever it costs.
       shortStep: {
@@ -108,6 +111,7 @@ export const register = (game: Game): void => {
     ...lifecycle.impassable,
     ...lifecycle.lostAtSea,
     ...healing(game),
+    ...seen(game),
     ...jobs(game),
     ...underWay(game),
     ...unitJobs(game),

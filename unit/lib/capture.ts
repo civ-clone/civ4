@@ -7,6 +7,7 @@ import { areEnemies } from '../../diplomacy/lib/enemies';
 import { canDefend } from './battle';
 import { hidesNationality } from './territory';
 import { isBarbarianUnit } from './barbarians';
+import { isSeenBy } from '@civ-clone/base-unit-seen/lib/seen';
 import { unitEntry } from '../unitTable';
 
 export type CaptureGame = Pick<
@@ -32,10 +33,42 @@ export const fights = (
     hidesNationality(other) ||
     areEnemies(unit.player(), other.player(), { interactions }));
 
-const othersOn = (tile: Tile, unit: Unit, { units }: CaptureGame): Unit[] =>
+/** The others on `tile` that `unit`'s player knows of: nobody is stopped, or given away, by one they can't see. */
+const othersOn = (
+  tile: Tile,
+  unit: Unit,
+  { rules, units }: CaptureGame
+): Unit[] =>
   units
     .getByTile(tile)
-    .filter((other) => other.player() !== unit.player() && !other.destroyed());
+    .filter(
+      (other) =>
+        other.player() !== unit.player() &&
+        !other.destroyed() &&
+        isSeenBy(other, unit.player(), rules)
+    );
+
+/** Those found once a city is taken: its harbour is searched, unseen ships and all, and only a spy gets away. */
+const foundIn = (tile: Tile, by: Unit, game: CaptureGame): Unit[] =>
+  game.cities.getByTile(tile) === null
+    ? othersOn(tile, by, game)
+    : game.units
+        .getByTile(tile)
+        .filter(
+          (other) =>
+            !other.destroyed() &&
+            unitEntry(other)?.invisible !== true &&
+            fights(by, other, game)
+        );
+
+/** Who `ship` carries. */
+export const aboard = (
+  ship: Unit,
+  { transports }: Pick<CaptureGame, 'transports'>
+): Unit[] =>
+  transports
+    .getByTransport(ship as never)
+    .map((manifest) => manifest.unit() as unknown as Unit);
 
 /** Whether nobody on `tile` stops `unit` from walking in: there are only its enemies, and none can defend itself. */
 export const isUndefended = (
@@ -54,32 +87,46 @@ export const takesCities = (unit: Unit): boolean => {
   return entry?.noCapture !== true && entry?.animal !== true;
 };
 
-/** `by` has whoever on `tile` can't defend themselves: Settlers and Workers are put to work, and the rest are lost. */
+/**
+ * `by` has whoever on `tile` can't defend themselves: Settlers and Workers are put to work, and the rest are lost. So is
+ *  everybody aboard a ship that's lost, soldiers too.
+ */
 export const takeAll = (by: Unit, tile: Tile, game: CaptureGame): void => {
   const player = by.player(),
     hauls = new Map<Player, Haul>(),
-    keeps = takesCities(by) && !isBarbarianUnit(by);
+    keeps = takesCities(by) && !isBarbarianUnit(by),
+    lost = foundIn(tile, by, game)
+      // Whoever is aboard goes the way of their ship.
+      .filter((other) => !canDefend(other) && !game.transports.hasUnit(other)),
+    isCaptured = (other: Unit): boolean =>
+      keeps && unitEntry(other)?.capture === 'Worker';
 
-  othersOn(tile, by, game)
-    .filter((other) => !canDefend(other))
-    .forEach((other): void => {
-      // Gone with what carried it.
-      if (other.destroyed()) {
-        return;
-      }
+  // All told of first, as losing one can be the end of their player, and of all the rest with them.
+  lost.forEach((other): void => {
+    const from = other.player(),
+      haul = hauls.get(from) ?? { from, captured: [], destroyed: [] };
 
-      const from = other.player(),
-        haul = hauls.get(from) ?? { from, captured: [], destroyed: [] },
-        put = keeps && unitEntry(other)?.capture === 'Worker';
+    (isCaptured(other) ? haul.captured : haul.destroyed).push(
+      other.sourceClass().name
+    );
+    haul.destroyed.push(
+      ...aboard(other, game)
+        // Nobody knew of a spy.
+        .filter((unit) => unitEntry(unit)?.invisible !== true)
+        .map((unit) => unit.sourceClass().name)
+    );
+    hauls.set(from, haul);
+  });
 
-      (put ? haul.captured : haul.destroyed).push(other.sourceClass().name);
-      hauls.set(from, haul);
+  lost.forEach((other): void => {
+    if (!other.destroyed()) {
       other.destroy(player);
+    }
 
-      if (put) {
-        new Workers(null, player, tile, game.rules).moves().set(0);
-      }
-    });
+    if (isCaptured(other)) {
+      new Workers(null, player, tile, game.rules).moves().set(0);
+    }
+  });
 
   hauls.forEach((haul): void => {
     game.engine.emit('units:captured', by, haul, tile);
