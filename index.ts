@@ -1,6 +1,7 @@
 // Every area's rules, in the order of their names: rules of the same priority run in the order they were registered.
 import './buildings';
 import './city';
+import './civics';
 import './civilizations';
 import './culture';
 import './difficulty';

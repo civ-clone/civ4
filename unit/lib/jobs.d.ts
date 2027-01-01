@@ -3,8 +3,11 @@ import { Game } from '@civ-clone/core-game';
 import Unit from '@civ-clone/core-unit/Unit';
 export type JobGame = Pick<
   Game,
+  | 'cities'
+  | 'cityImprovements'
   | 'clients'
   | 'difficulty'
+  | 'extension'
   | 'interactions'
   | 'pendingEffects'
   | 'playerResearch'

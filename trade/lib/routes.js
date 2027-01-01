@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.routesOf = exports.routesIn = void 0;
+const civics_1 = require("../../civics/lib/civics");
 const Declarations_1 = require("@civ-clone/library-diplomacy/Declarations");
 const advanceTable_1 = require("../../science/advanceTable");
 const apart_1 = require("../../world/lib/apart");
@@ -20,6 +21,7 @@ const routesIn = (city, game) => {
     return Math.min(defines_1.defines.MAX_TRADE_ROUTES, opensTrade
         .filter(({ advance }) => research.completed(advance))
         .reduce((total, { entry }) => total + entry.tradeRoutes, defines_1.defines.INITIAL_TRADE_ROUTES) +
+        (0, civics_1.civicTotal)(player, ({ tradeRoutes }) => tradeRoutes, game) +
         (0, buildings_1.workingIn)(city, game).reduce((total, { entry }) => { var _a; return total + ((_a = entry.tradeRoutes) !== null && _a !== void 0 ? _a : 0); }, 0) +
         ((0, isByWater_1.isByWater)(city.tile())
             ? (0, buildings_1.workingFor)(player, game).reduce((total, { entry }) => { var _a; return total + ((_a = entry.coastalTradeRoutes) !== null && _a !== void 0 ? _a : 0); }, 0)
@@ -58,7 +60,9 @@ const peaceModifier = (player, other, game) => {
 };
 const workOut = (player, game) => {
     const network = (0, network_1.networkOf)(game), { tradeProfitPercent } = (0, worldSize_1.worldSizeOf)(game.landMasses), partners = new Map(game.players
-        .filter((other) => other !== player && (0, borders_1.haveOpenBorders)(player, other, game))
+        .filter((other) => other !== player &&
+        (0, borders_1.haveOpenBorders)(player, other, game) &&
+        ![player, other].some((each) => (0, civics_1.hasCivic)(each, ({ noForeignTrade }) => noForeignTrade, game)))
         .map((other) => [other, peaceModifier(player, other, game)])), 
     // Every city they could trade with, by what it's joined to.
     markets = game.cities
@@ -114,6 +118,7 @@ const stateOf = (player, game) => [
     (0, network_1.networkOf)(game).groups(player),
     game.playerResearch.getByPlayer(player).complete().length,
     game.interactions.length,
+    ...game.players.entries().flatMap((each) => (0, civics_1.civicsOf)(each, game)),
     ...game.players
         .entries()
         .map((other) => other !== player && (0, borders_1.haveOpenBorders)(player, other, game)),

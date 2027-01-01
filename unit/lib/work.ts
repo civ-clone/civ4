@@ -1,5 +1,7 @@
 import { peacefulHolder } from './territory';
 import { BuildEntry } from '../../tables/builds';
+import { civicTotal } from '../../civics/lib/civics';
+import { workingFor } from '../../buildings/lib/buildings';
 import { Game } from '@civ-clone/core-game';
 import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
@@ -47,7 +49,15 @@ const quickening = advanceTable.filter(
 /** How much of a job `unit` does in a turn. */
 export const workRateOf = (
   unit: Unit,
-  game: Pick<Game, 'clients' | 'difficulty' | 'playerResearch'>
+  game: Pick<
+    Game,
+    | 'cities'
+    | 'cityImprovements'
+    | 'clients'
+    | 'difficulty'
+    | 'extension'
+    | 'playerResearch'
+  >
 ): number => {
   const player = unit.player(),
     research = game.playerResearch.getByPlayer(player),
@@ -57,7 +67,16 @@ export const workRateOf = (
       unitEntry(unit)?.workRate ?? 0,
       quickening
         .filter(({ advance }) => research.completed(advance))
-        .reduce((total, { entry }) => total + entry.workerSpeedModifier!, 0)
+        .reduce((total, { entry }) => total + entry.workerSpeedModifier!, 0) +
+        workingFor(player, game).reduce(
+          (total, { entry }) => total + (entry.workerSpeedModifier ?? 0),
+          0
+        ) +
+        civicTotal(
+          player,
+          ({ workerSpeedModifier }) => workerSpeedModifier,
+          game
+        )
     );
 
   return isHuman(player, game.clients) || isBarbarian(player)

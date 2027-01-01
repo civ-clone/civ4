@@ -1,5 +1,6 @@
 import { Cause, learnt } from '../../city/lib/causes';
 import { hasCleanPower, hasPower } from '../../city/lib/power';
+import { fromCivics } from '../../civics/lib/civics';
 import City from '@civ-clone/core-city/City';
 import { Game } from '@civ-clone/core-game';
 import { fromTraits } from '../../civilizations/lib/traits';
@@ -66,6 +67,16 @@ export const healthOf = (city: City, game: Game): Cause[] => {
       ],
       ...fromTraits(player, ({ health }) => health).map(
         ([source, amount]): Cause => [amount, source]
+      ),
+      ...fromCivics(player, ({ extraHealth }) => extraHealth, game).map(
+        ([source, amount]): Cause => [amount, source]
+      ),
+      ...working.flatMap(({ kind }) =>
+        fromCivics(
+          player,
+          ({ buildingHealthChanges }) => buildingHealthChanges?.[kind.key],
+          game
+        ).map(([source, amount]): Cause => [amount, source])
       ),
       ...learnt(player, 'health', game),
       ...bonuses

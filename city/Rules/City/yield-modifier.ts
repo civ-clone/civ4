@@ -2,13 +2,14 @@ import {
   commerceModifiers,
   productionModifiers,
   sharesOf,
+  tradeModifiers,
 } from '../../lib/modifiers';
 import Buildable from '@civ-clone/core-city-build/Buildable';
 import City from '@civ-clone/core-city/City';
 import Effect from '@civ-clone/core-rule/Effect';
 import { Game } from '@civ-clone/core-game';
-import { Low } from '@civ-clone/core-rule/Priorities';
-import { Production } from '../../Yields';
+import { High, Low } from '@civ-clone/core-rule/Priorities';
+import { Production, Trade } from '../../Yields';
 import Priority from '@civ-clone/core-rule/Priority';
 import Yield from '@civ-clone/core-yield/Yield';
 import YieldModifier from '@civ-clone/core-city/Rules/YieldModifier';
@@ -35,6 +36,17 @@ export const getRules = (game: Game): YieldModifier[] => [
       )
         .filter(([, amount]) => amount !== 0)
         .map(([source, amount]) => new Production(amount, source))
+    )
+  ),
+
+  // All of its commerce, before it is.
+  new YieldModifier(
+    'civ4-city:city/yield-modifier/trade',
+    new High(),
+    new Effect((city: City, yields: Yield[]): Yield[] =>
+      sharesOf(reduceYield(yields, Trade), tradeModifiers(city, game))
+        .filter(([, amount]) => amount !== 0)
+        .map(([source, amount]) => new Trade(amount, source))
     )
   ),
 

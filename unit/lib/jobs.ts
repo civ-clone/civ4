@@ -9,8 +9,11 @@ import { mayClear, workRateOf } from './work';
 
 export type JobGame = Pick<
   Game,
+  | 'cities'
+  | 'cityImprovements'
   | 'clients'
   | 'difficulty'
+  | 'extension'
   | 'interactions'
   | 'pendingEffects'
   | 'playerResearch'

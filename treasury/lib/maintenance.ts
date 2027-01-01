@@ -1,4 +1,5 @@
 import { buildingsIn, workingIn } from '../../buildings/lib/buildings';
+import { civicTotal } from '../../civics/lib/civics';
 import City from '@civ-clone/core-city/City';
 import { Game } from '@civ-clone/core-game';
 import { Palace } from '../../buildings/Buildings';
@@ -37,6 +38,11 @@ const distanceIn = (city: City, size: number, game: Game): number => {
     furthest = furthestApart(world),
     worldSize = worldSizeOf(game.landMasses),
     level = levelOf(city.player(), game.difficulty, game.clients),
+    byCivics = civicTotal(
+      city.player(),
+      ({ distanceMaintenanceModifier }) => distanceMaintenanceModifier,
+      game
+    ),
     costs = game.cities.getByPlayer(city.player()).map((other) => ({
       cost: Math.floor(
         times(
@@ -47,6 +53,7 @@ const distanceIn = (city: City, size: number, game: Game): number => {
               (size + 7)) /
               10
           ),
+          Math.max(0, 100 + byCivics),
           worldSize.distanceMaintenancePercent,
           level.distanceMaintenancePercent
         ) / furthest

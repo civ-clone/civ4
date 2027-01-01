@@ -1,10 +1,13 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.moodOf = void 0;
+exports.moodOf = exports.angerOf = void 0;
+const anger_1 = require("../../civics/lib/anger");
+const civics_1 = require("../../civics/lib/civics");
+const worldSize_1 = require("../../world/lib/worldSize");
 const TradeRates_1 = require("../../trade-rate/TradeRates");
 const traits_1 = require("../../civilizations/lib/traits");
 const bonuses_1 = require("../../tables/bonuses");
-const anger_1 = require("../../culture/lib/anger");
+const anger_2 = require("../../culture/lib/anger");
 const defines_1 = require("../../tables/defines");
 const improvementTable_1 = require("../../improvements/improvementTable");
 const level_1 = require("../../difficulty/level");
@@ -12,32 +15,46 @@ const resources_1 = require("../../network/lib/resources");
 const unitTable_1 = require("../../unit/unitTable");
 const buildings_1 = require("../../buildings/lib/buildings");
 const causes_1 = require("../../city/lib/causes");
+/** How many there are in `city` whom its people feel the safer for. */
+const guardsOf = (city, game) => game.units
+    .getByTile(city.tile())
+    .filter((unit) => { var _a; return unit.player() === city.player() && ((_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.militaryHappiness); }).length;
+/** Whether `city` is one of its player's largest, of as many as the world has room for: of two as large, the older is. */
+const isAmongLargest = (city, game) => {
+    const sizeOf = (each) => game.cityGrowth.getByCity(each).size(), size = sizeOf(city), all = game.cities.getByPlayer(city.player()), place = all.indexOf(city);
+    return (all.filter((other, index) => sizeOf(other) > size || (sizeOf(other) === size && index < place)).length < (0, worldSize_1.worldSizeOf)(game.landMasses).targetNumCities);
+};
 /** What makes `city`'s people unhappy in proportion to how many they are: in thousandths of them. */
 const angerOf = (city, game) => {
-    const isGuarded = game.units
-        .getByTile(city.tile())
-        .some((unit) => { var _a; return unit.player() === city.player() && ((_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.militaryHappiness); });
+    const isGuarded = guardsOf(city, game) > 0;
     return [
         // One each, and a little over, which only tells in a city of hundreds.
         [defines_1.defines.PERCENT_ANGER_DIVISOR + 1, 'people'],
         ...(isGuarded
             ? []
             : [[defines_1.defines.NO_MILITARY_PERCENT_ANGER, 'no-garrison']]),
-        [(0, anger_1.cultureAnger)(city, game), 'foreign-culture'],
+        [(0, anger_2.cultureAnger)(city, game), 'foreign-culture'],
+        ...(0, anger_1.civicAnger)(city, game),
     ];
 };
+exports.angerOf = angerOf;
 /**
  * What makes `city` happy, or unhappy where it's below nothing. What its people are unhappy about by how many they are
  *  comes to a whole number once it's all added up.
  */
 const moodOf = (city, game) => {
-    const size = game.cityGrowth.getByCity(city).size(), player = city.player(), working = (0, buildings_1.workingIn)(city, game), resources = (0, resources_1.resourcesOf)(city, game), culture = game.playerTradeRates.getByPlayer(player).get(TradeRates_1.Culture).value(), here = game.landMasses.getByTile(city.tile()), anger = angerOf(city, game), angryUpTo = (count) => Math.floor(((0, causes_1.added)(anger.slice(0, count)) * size) / defines_1.defines.PERCENT_ANGER_DIVISOR), causes = [
+    const size = game.cityGrowth.getByCity(city).size(), player = city.player(), working = (0, buildings_1.workingIn)(city, game), resources = (0, resources_1.resourcesOf)(city, game), culture = game.playerTradeRates.getByPlayer(player).get(TradeRates_1.Culture).value(), here = game.landMasses.getByTile(city.tile()), anger = (0, exports.angerOf)(city, game), angryUpTo = (count) => Math.floor(((0, causes_1.added)(anger.slice(0, count)) * size) / defines_1.defines.PERCENT_ANGER_DIVISOR), causes = [
         ...anger.map(([, source], index) => [
             angryUpTo(index) - angryUpTo(index + 1),
             source,
         ]),
         [(0, level_1.levelOf)(player, game.difficulty, game.clients).happyBonus, 'difficulty'],
         ...(0, traits_1.fromTraits)(player, ({ happiness }) => happiness).map(([source, amount]) => [amount, source]),
+        ...(0, civics_1.fromCivics)(player, ({ happyPerMilitaryUnit }) => happyPerMilitaryUnit, game).map(([source, amount]) => [amount * guardsOf(city, game), source]),
+        ...(isAmongLargest(city, game)
+            ? (0, civics_1.fromCivics)(player, ({ largestCityHappiness }) => largestCityHappiness, game).map(([source, amount]) => [amount, source])
+            : []),
+        ...working.flatMap(({ kind }) => (0, civics_1.fromCivics)(player, ({ buildingHappinessChanges }) => buildingHappinessChanges === null || buildingHappinessChanges === void 0 ? void 0 : buildingHappinessChanges[kind.key], game).map(([source, amount]) => [amount, source])),
         ...(0, causes_1.learnt)(player, 'happiness', game),
         ...bonuses_1.bonuses
             .filter(({ key }) => resources.has(key))

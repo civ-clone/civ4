@@ -29,6 +29,7 @@ import { reduceYield } from '@civ-clone/core-yield/lib/reduceYields';
 import { grantPromotion } from '@civ-clone/core-unit-promotion/promotions';
 import { register as registerBuildings } from '../../buildings/registerRules';
 import { register as registerCity } from '../../city/registerRules';
+import { register as registerCivics } from '../../civics/registerRules';
 import { register as registerCivilizations } from '../../civilizations/registerRules';
 import { register as registerCulture } from '../../culture/registerRules';
 import { register as registerCultureYield } from '@civ-clone/base-yield-culture/registerRules';
@@ -51,6 +52,7 @@ const rows = 7,
 export const withRules = (game: Game): Game => {
   registerBuildings(game);
   registerCity(game);
+  registerCivics(game);
   registerCivilizations(game);
   registerCultureYield(game);
   registerCulture(game);
