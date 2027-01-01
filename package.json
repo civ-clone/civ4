@@ -20,6 +20,7 @@
   "devDependencies": {
     "@civ-clone/base-city-improvement-monument": "github:civ-clone/plugin-culture#c37c82616526d797e142a5fe735540dc86f3f4ac&path:/packages/base-city-improvement-monument",
     "@civ-clone/base-yield-culture": "github:civ-clone/plugin-culture#c37c82616526d797e142a5fe735540dc86f3f4ac&path:/packages/base-yield-culture",
+    "@civ-clone/core-agreement": "^0.1.0",
     "@civ-clone/core-save-game": "^0.1.28",
     "@civ-clone/library-diplomacy": "^0.1.11",
     "@civ-clone/simple-world-path": "github:civ-clone/simple-world-path#a60b355a25ffbefb49af93f5bc66de690749b82c",
@@ -36,10 +37,12 @@
   "peerDependencies": {
     "@civ-clone/base-barbarians": "^0.1.1",
     "@civ-clone/base-city-auto-build": "^0.1.0",
+    "@civ-clone/base-city-happiness-status": "^0.1.1",
     "@civ-clone/base-city-improvement-airport": "^0.1.0",
     "@civ-clone/base-city-improvement-aqueduct": "^0.1.0",
     "@civ-clone/base-city-improvement-bank": "^0.1.0",
     "@civ-clone/base-city-improvement-barracks": "^0.1.0",
+    "@civ-clone/base-city-improvement-capitalization": "^0.1.0",
     "@civ-clone/base-city-improvement-citywalls": "^0.1.0",
     "@civ-clone/base-city-improvement-colosseum": "^0.1.0",
     "@civ-clone/base-city-improvement-courthouse": "^0.1.0",
@@ -61,6 +64,7 @@
     "@civ-clone/base-city-yield-happiness": "^0.1.0",
     "@civ-clone/base-city-yield-unhappiness": "^0.1.1",
     "@civ-clone/base-civilization-barbarian": "^0.1.1",
+    "@civ-clone/base-deal-term-right-of-passage": "^0.1.0",
     "@civ-clone/base-difficulty": "^0.1.0",
     "@civ-clone/base-diplomacy": "^0.1.17",
     "@civ-clone/base-diplomacy-interaction-contact": "^0.1.3",

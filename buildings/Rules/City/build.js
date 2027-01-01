@@ -9,25 +9,21 @@ const Criterion_1 = require("@civ-clone/core-rule/Criterion");
 const Effect_1 = require("@civ-clone/core-rule/Effect");
 const NationalWonders_1 = require("../../NationalWonders");
 const Yields_1 = require("../../../world/Yields");
+const isByWater_1 = require("../../../world/lib/isByWater");
 const buildRules_1 = require("@civ-clone/base-wonder/lib/buildRules");
 const defines_1 = require("../../../tables/defines");
 const ever_1 = require("../../lib/ever");
 const latitude_1 = require("../../../world/lib/latitude");
 const build_1 = require("@civ-clone/base-city-improvement-rules/lib/build");
 const oneEach_1 = require("@civ-clone/base-wonder/lib/oneEach");
-const waterBody_1 = require("@civ-clone/base-barbarians/lib/waterBody");
 const worldSize_1 = require("../../../world/lib/worldSize");
-/** Whether `tile` is by a stretch of water of at least `size` tiles. */
-const isByWater = (tile, size) => tile
-    .getNeighbours()
-    .some((beside) => beside.isWater() && (0, waterBody_1.default)(beside, size));
 /** Whether a building of `entry`'s may stand where `tile` is: by the sea, by a river, or on land enough. */
 const isValidSite = ({ entry }, tile, game) => {
     var _a, _b, _c;
     const size = (_a = entry.minAreaSize) !== null && _a !== void 0 ? _a : 1, byRiver = () => (0, onTile_1.isOnRiver)(tile, game.terrainFeatures);
     // With both, either does.
     return entry.water
-        ? (entry.river === true && byRiver()) || isByWater(tile, size)
+        ? (entry.river === true && byRiver()) || (0, isByWater_1.isByWater)(tile, size)
         : ((_c = (_b = game.landMasses.getByTile(tile)) === null || _b === void 0 ? void 0 : _b.tiles().length) !== null && _c !== void 0 ? _c : 0) >= size &&
             (!entry.river || byRiver());
 };

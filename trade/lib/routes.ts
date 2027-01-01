@@ -1,0 +1,239 @@
+import City from '@civ-clone/core-city/City';
+import { Game } from '@civ-clone/core-game';
+import { Peace } from '@civ-clone/library-diplomacy/Declarations';
+import Player from '@civ-clone/core-player/Player';
+import { advanceTable } from '../../science/advanceTable';
+import { apart } from '../../world/lib/apart';
+import { defines } from '../../tables/defines';
+import { haveOpenBorders } from '../../diplomacy/lib/borders';
+import { isByWater } from '../../world/lib/isByWater';
+import { networkOf } from '../../network/lib/network';
+import { warsBetween } from './warsBetween';
+import { workingFor, workingIn } from '../../buildings/lib/buildings';
+import { worldSizeOf } from '../../world/lib/worldSize';
+
+/** A city that another trades with, and the commerce that brings a turn. */
+export type TradeLink = { city: City; commerce: number };
+
+const opensTrade = advanceTable.filter(
+  ({ entry }) => entry.tradeRoutes !== undefined
+);
+
+const sizeOf = (city: City, { cityGrowth }: Pick<Game, 'cityGrowth'>): number =>
+  cityGrowth.getByCity(city).size();
+
+const modifiersOf = (
+  city: City,
+  kind: 'foreignTradeRouteModifier' | 'tradeRouteModifier',
+  game: Game
+): number =>
+  workingIn(city, game).reduce(
+    (total, { entry }) => total + (entry[kind] ?? 0),
+    0
+  );
+
+/** How many cities `city` can trade with at a time. */
+export const routesIn = (city: City, game: Game): number => {
+  const player = city.player(),
+    research = game.playerResearch.getByPlayer(player);
+
+  return Math.min(
+    defines.MAX_TRADE_ROUTES,
+    opensTrade
+      .filter(({ advance }) => research.completed(advance))
+      .reduce(
+        (total, { entry }) => total + entry.tradeRoutes!,
+        defines.INITIAL_TRADE_ROUTES
+      ) +
+      workingIn(city, game).reduce(
+        (total, { entry }) => total + (entry.tradeRoutes ?? 0),
+        0
+      ) +
+      (isByWater(city.tile())
+        ? workingFor(player, game).reduce(
+            (total, { entry }) => total + (entry.coastalTradeRoutes ?? 0),
+            0
+          )
+        : 0)
+  );
+};
+
+/** What a city's own people, place and buildings do to all its trade, as what 100 becomes. */
+const ownModifier = (city: City, game: Game): number => {
+  const network = networkOf(game),
+    capital = network.capitalOf(city.player());
+
+  return (
+    100 +
+    modifiersOf(city, 'tradeRouteModifier', game) +
+    Math.max(
+      0,
+      (sizeOf(city, game) + defines.OUR_POPULATION_TRADE_MODIFIER_OFFSET) *
+        defines.OUR_POPULATION_TRADE_MODIFIER
+    ) +
+    (capital !== null &&
+    network.groupAt(city.player(), city.tile())?.cities.has(capital)
+      ? defines.CAPITAL_TRADE_MODIFIER
+      : 0)
+  );
+};
+
+/** What trade with `other` gains from how long there has been peace with them: all of it, if there has never been a war. */
+const peaceModifier = (
+  player: Player,
+  other: Player,
+  game: Pick<Game, 'interactions' | 'turn'>
+): number => {
+  if (warsBetween(player, other, game).length === 0) {
+    return defines.FOREIGN_TRADE_MODIFIER;
+  }
+
+  const since = Math.max(
+      0,
+      ...game.interactions
+        .getByPlayers(player, other)
+        .filter((interaction) => interaction instanceof Peace)
+        .map((peace) => peace.when())
+    ),
+    full = defines.FOREIGN_TRADE_FULL_CREDIT_PEACE_TURNS;
+
+  return Math.floor(
+    (defines.FOREIGN_TRADE_MODIFIER *
+      Math.min(full, game.turn.value() - since)) /
+      full
+  );
+};
+
+const workOut = (player: Player, game: Game): Map<City, TradeLink[]> => {
+  const network = networkOf(game),
+    { tradeProfitPercent } = worldSizeOf(game.landMasses),
+    partners = new Map(
+      game.players
+        .filter(
+          (other) => other !== player && haveOpenBorders(player, other, game)
+        )
+        .map((other) => [other, peaceModifier(player, other, game)])
+    ),
+    // Every city they could trade with, by what it's joined to.
+    markets = game.cities
+      .filter(
+        (city) =>
+          !city.destroyed() &&
+          (city.player() === player || partners.has(city.player()))
+      )
+      .map((city) => ({
+        city,
+        group: network.groupAt(player, city.tile()),
+        land: game.landMasses.getByTile(city.tile()),
+        most: sizeOf(city, game) * defines.THEIR_POPULATION_TRADE_PERCENT,
+      })),
+    taken = new Set<City>();
+
+  return new Map(
+    markets
+      .filter(({ city }) => city.player() === player)
+      .map((market) => ({ ...market, own: ownModifier(market.city, game) }))
+      // Those who make the most of it have the first choice.
+      .sort((a, b) => b.own - a.own)
+      .map(({ city, group, land, own }): [City, TradeLink[]] => {
+        const abroad = modifiersOf(city, 'foreignTradeRouteModifier', game),
+          links =
+            group === null
+              ? []
+              : markets
+                  .filter(
+                    (other) =>
+                      other.city !== city &&
+                      other.group === group &&
+                      !taken.has(other.city)
+                  )
+                  .map((other): TradeLink => {
+                    const peace = partners.get(other.city.player()),
+                      base = Math.max(
+                        100,
+                        Math.floor(
+                          (Math.min(
+                            other.most,
+                            apart(city.tile(), other.city.tile()).distance *
+                              tradeProfitPercent
+                          ) *
+                            defines.TRADE_PROFIT_PERCENT) /
+                            100
+                        )
+                      );
+
+                    return {
+                      city: other.city,
+                      commerce: Math.floor(
+                        (base *
+                          (own +
+                            (land !== other.land
+                              ? defines.OVERSEAS_TRADE_MODIFIER
+                              : 0) +
+                            (peace === undefined ? 0 : abroad + peace))) /
+                          10000
+                      ),
+                    };
+                  })
+                  .sort((a, b) => b.commerce - a.commerce)
+                  .slice(0, routesIn(city, game));
+
+        // A city abroad trades with only one of theirs, but their own with as many as like.
+        links
+          .filter((link) => link.city.player() !== player)
+          .forEach((link) => taken.add(link.city));
+
+        return [city, links];
+      })
+  );
+};
+
+const known = new WeakMap<
+  Game,
+  Map<Player, [state: unknown[], routes: Map<City, TradeLink[]>]>
+>();
+
+// All that what `player`'s cities trade comes of, which is a good deal quicker to go through than to work out.
+const stateOf = (player: Player, game: Game): unknown[] => [
+  game.turn.value(),
+  networkOf(game).groups(player),
+  game.playerResearch.getByPlayer(player).complete().length,
+  game.interactions.length,
+  ...game.players
+    .entries()
+    .map((other) => other !== player && haveOpenBorders(player, other, game)),
+  ...game.cities
+    .entries()
+    .flatMap((city) => [
+      city,
+      city.player(),
+      sizeOf(city, game),
+      game.cityImprovements.getByCity(city).length,
+    ]),
+];
+
+/** Who `city` trades with, the best first. Nobody chooses it: each city has the best it can get. */
+export const routesOf = (city: City, game: Game): TradeLink[] => {
+  const player = city.player(),
+    players = known.get(game) ?? new Map(),
+    state = stateOf(player, game),
+    held = players.get(player);
+
+  known.set(game, players);
+
+  if (
+    held !== undefined &&
+    held[0].length === state.length &&
+    state.every((part, index) => part === held[0][index])
+  ) {
+    return held[1].get(city) ?? [];
+  }
+
+  const routes = workOut(player, game);
+
+  players.set(player, [state, routes]);
+
+  return routes.get(city) ?? [];
+};
+
+export default routesOf;

@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.register = void 0;
+const capitalizationRules_1 = require("@civ-clone/base-city-improvement-capitalization/lib/capitalizationRules");
 const core_game_1 = require("@civ-clone/core-game");
 const TileImprovements_1 = require("../improvements/TileImprovements");
 const enemies_1 = require("../diplomacy/lib/enemies");
@@ -35,7 +36,7 @@ const register = (game) => {
                 .getByPlayer(city.player())
                 .completed((0, advanceTable_1.advanceOf)(needs)));
     }, shared = (0, cityRules_1.cityRules)('civ4-city', game, {
-        autoBuildable: autoBuild_1.improvementsOnly,
+        autoBuildable: (buildItem) => (0, autoBuild_1.improvementsOnly)(buildItem) && !(0, capitalizationRules_1.isCapitalization)(buildItem.item()),
         isHuman: (player) => (0, isHuman_1.default)(player, game.clients),
         clearedByCity: (improvement) => (0, improvementTable_1.knownRoute)(improvement) === null,
         givenToTile: [

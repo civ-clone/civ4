@@ -1,3 +1,4 @@
+import { isCapitalization } from '@civ-clone/base-city-improvement-capitalization/lib/capitalizationRules';
 import { Game, defaultGame } from '@civ-clone/core-game';
 import { Railroad, Road } from '../improvements/TileImprovements';
 import City from '@civ-clone/core-city/City';
@@ -42,7 +43,8 @@ export const register = (game: Game): void => {
       );
     },
     shared = cityRules('civ4-city', game, {
-      autoBuildable: improvementsOnly,
+      autoBuildable: (buildItem) =>
+        improvementsOnly(buildItem) && !isCapitalization(buildItem.item()),
       isHuman: (player) => isHuman(player, game.clients),
       clearedByCity: (improvement) => knownRoute(improvement) === null,
       givenToTile: [

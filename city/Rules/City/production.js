@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getRules = exports.produce = void 0;
+const capitalizationRules_1 = require("@civ-clone/base-city-improvement-capitalization/lib/capitalizationRules");
 const modifiers_1 = require("../../lib/modifiers");
 const BuildOverflow_1 = require("@civ-clone/core-city-build/Rules/BuildOverflow");
 const BulidingCancelled_1 = require("@civ-clone/core-city-build/Rules/BulidingCancelled");
@@ -33,6 +34,11 @@ const produce = (game) => (production, city, yields) => {
             has.addSpare(Math.floor((made * 100) / Math.max(1, percent)));
             has.setIdle(true);
         }
+        return;
+    }
+    // It has gone elsewhere already, but something else may be waiting its turn.
+    if ((0, capitalizationRules_1.isCapitalization)(item)) {
+        cityBuild.check();
         return;
     }
     const spare = (_d = (_c = works.getByCity(city)) === null || _c === void 0 ? void 0 : _c.takeSpare()) !== null && _d !== void 0 ? _d : 0;

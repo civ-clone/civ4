@@ -1,3 +1,4 @@
+import { isCapitalization } from '@civ-clone/base-city-improvement-capitalization/lib/capitalizationRules';
 import { percentOf, productionModifiers } from '../../lib/modifiers';
 import BuildOverflow from '@civ-clone/core-city-build/Rules/BuildOverflow';
 import Buildable, { IBuildable } from '@civ-clone/core-city-build/Buildable';
@@ -50,6 +51,13 @@ export const produce =
         has.addSpare(Math.floor((made * 100) / Math.max(1, percent)));
         has.setIdle(true);
       }
+
+      return;
+    }
+
+    // It has gone elsewhere already, but something else may be waiting its turn.
+    if (isCapitalization(item)) {
+      cityBuild.check();
 
       return;
     }

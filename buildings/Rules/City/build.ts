@@ -11,6 +11,7 @@ import { IConstructor } from '@civ-clone/core-registry/Registry';
 import { NationalWonder } from '../../NationalWonders';
 import { Production } from '../../../world/Yields';
 import Tile from '@civ-clone/core-world/Tile';
+import { isByWater } from '../../../world/lib/isByWater';
 import { builtOnceRule } from '@civ-clone/base-wonder/lib/buildRules';
 import { defines } from '../../../tables/defines';
 import { bestLevelEver, civilizationsEver } from '../../lib/ever';
@@ -20,14 +21,7 @@ import {
   siteRule,
 } from '@civ-clone/base-city-improvement-rules/lib/build';
 import { oneEachRules } from '@civ-clone/base-wonder/lib/oneEach';
-import waterBodyHasAtLeast from '@civ-clone/base-barbarians/lib/waterBody';
 import { worldSizeOf } from '../../../world/lib/worldSize';
-
-/** Whether `tile` is by a stretch of water of at least `size` tiles. */
-const isByWater = (tile: Tile, size: number): boolean =>
-  tile
-    .getNeighbours()
-    .some((beside) => beside.isWater() && waterBodyHasAtLeast(beside, size));
 
 /** Whether a building of `entry`'s may stand where `tile` is: by the sea, by a river, or on land enough. */
 export const isValidSite = (
