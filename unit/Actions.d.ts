@@ -3,6 +3,11 @@ import {
   Pillage as SharedPillage,
   Unload as SharedUnload,
 } from '@civ-clone/library-unit/Actions';
+import { ITransport } from '@civ-clone/core-unit-transport/Transport';
+import { RuleRegistry } from '@civ-clone/core-rule/RuleRegistry';
+import Tile from '@civ-clone/core-world/Tile';
+import Action from '@civ-clone/core-unit/Action';
+import Unit from '@civ-clone/core-unit/Unit';
 export {
   AbortMove,
   Activate,
@@ -52,7 +57,22 @@ export declare class ScrubFallout extends WorkerJob {}
 export declare class Pillage extends SharedPillage {
   perform(...args: unknown[]): void;
 }
-/** Wakes whoever is aboard, to go ashore with what moves they have left, where in the other games they're rested. */
+/** Goes aboard a ship that's in the same port, which is as good as asleep until it's told otherwise. */
+export declare class BoardShip extends Action {
+  private _transport;
+  constructor(
+    from: Tile,
+    to: Tile,
+    unit: Unit,
+    transport: ITransport,
+    ruleRegistry: RuleRegistry
+  );
+  perform(): void;
+}
+/**
+ * Puts whoever is aboard a ship in port ashore, where they stand guard like anybody else. At sea it only wakes them, to go
+ *  ashore with what moves they have left, where in the other games they're rested.
+ */
 export declare class Unload extends SharedUnload {
   perform(): void;
 }

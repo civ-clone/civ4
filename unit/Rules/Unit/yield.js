@@ -21,6 +21,8 @@ const getRules = (game) => [
     ...unitTable_1.unitTable
         .filter(({ entry }) => entry.cargo !== undefined)
         .map(({ unit: UnitType, entry }) => new Yield_1.Yield(`civ4-unit:unit/yield/capacity/${entry.key}`, new Criterion_1.default((unit, unitYield) => unitYield instanceof Yields_2.Capacity && unit instanceof UnitType), new Effect_1.default((unit, unitYield) => unitYield.set(entry.cargo)))),
+    // Everybody takes up as much room.
+    new Yield_1.Yield('civ4-unit:unit/yield/cargo-weight', new Criterion_1.default((unit, unitYield) => unitYield instanceof Yields_2.CargoWeight), new Effect_1.default((unit, unitYield) => unitYield.set(game.transports.getByTransport(unit).length))),
     new Yield_1.Yield('civ4-unit:unit/yield/movement/promotions', new Criterion_1.default((unit, unitYield) => unitYield instanceof Yields_1.Movement), new Effect_1.default((unit, unitYield) => unitYield.add((0, modifiers_1.promoted)(unit, 'movesChange', game), 'promotions'))),
     new Yield_1.Yield('civ4-unit:unit/yield/visibility/promotions', new Criterion_1.default((unit, unitYield) => unitYield instanceof Yields_1.Visibility), new Effect_1.default((unit, unitYield) => unitYield.add((0, modifiers_1.promoted)(unit, 'visibilityChange', game), 'promotions'))),
 ];

@@ -4,7 +4,7 @@ import {
   isCurrentTile,
 } from '@civ-clone/core-unit/Rules/Action';
 import { Air, Land } from '../../Types';
-import { Pillage, RailroadTo, RoadTo, Unload } from '../../Actions';
+import { BoardShip, Pillage, RailroadTo, RoadTo, Unload } from '../../Actions';
 import actionRules, {
   ActionRow,
 } from '@civ-clone/base-unit-action-rules/lib/actionRules';
@@ -22,6 +22,8 @@ import {
   knownImprovement,
   knownRoute,
 } from '../../../improvements/improvementTable';
+import { ITransport } from '@civ-clone/core-unit-transport/Transport';
+import { NavalTransport } from '@civ-clone/library-unit/Types';
 import Criterion from '@civ-clone/core-rule/Criterion';
 import { Game } from '@civ-clone/core-game';
 import Tile from '@civ-clone/core-world/Tile';
@@ -89,7 +91,10 @@ export const getRules = (game: Game): Action[] => {
       // Nobody can tell whose a privateer is, but they can whose waters it's in.
       unnoticed: (unit: Unit, to: Tile): boolean =>
         hidesNationality(unit) ||
-        (units.getByTile(to).every(hidesNationality) &&
+        (units
+          .getByTile(to)
+          .filter((other) => other.player() !== unit.player())
+          .every(hidesNationality) &&
           landPartnerOn(unit, to, game) === null),
       // None of ours being there lets the others in after them, whether it's let by or was there when peace was made.
       isHarmless: (): boolean => true,
@@ -175,6 +180,19 @@ export const getRules = (game: Game): Action[] => {
     }
   );
 
+  /** A ship of the same player's on `to` that has room for `unit`. */
+  const shipFor = (unit: Unit, to: Tile): ITransport | undefined =>
+    game.units
+      .getByTile(to)
+      .filter(
+        (other) =>
+          other !== unit &&
+          other.player() === unit.player() &&
+          other instanceof NavalTransport
+      )
+      .map((other) => other as unknown as ITransport)
+      .find((ship) => ship.hasCapacity() && ship.canStow(unit));
+
   return actionRules(
     'civ4-unit',
     // In the order they're offered: a computer player takes the first, and a menu lists them so.
@@ -212,8 +230,35 @@ export const getRules = (game: Game): Action[] => {
       alsoIf(rows.disembark, hasMovesLeft),
       alsoIf(rows.sneakDisembark, hasMovesLeft),
       alsoIf(rows.abortDisembark, hasMovesLeft),
+      // In port, where it's already beside them.
+      {
+        name: 'board-ship',
+        criteria: [
+          isCurrentTile,
+          new Criterion(
+            (unit: Unit): boolean => !game.transports.hasUnit(unit)
+          ),
+          new Criterion(
+            (unit: Unit, to: Tile): boolean => shipFor(unit, to) !== undefined
+          ),
+        ],
+        effect: (unit: Unit, to: Tile, from: Tile = unit.tile()): UnitAction =>
+          new BoardShip(from, to, unit, shipFor(unit, to)!, game.rules),
+      },
+      // It costs a ship nothing, so one that has no moves left does it as well.
       {
         ...rows.unload,
+        criteria: [
+          isCurrentTile,
+          new Criterion(
+            (unit: Unit): boolean =>
+              unit instanceof NavalTransport && unit.hasCargo()
+          ),
+          new Criterion(
+            (unit: Unit, to: Tile): boolean =>
+              to.isLand() || to.getNeighbours().some((tile) => tile.isLand())
+          ),
+        ],
         effect: (unit: Unit, to: Tile, from: Tile = unit.tile()): UnitAction =>
           new Unload(from, to, unit, game.rules),
       },

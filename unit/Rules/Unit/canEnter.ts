@@ -3,12 +3,14 @@ import CanEnter from '@civ-clone/core-unit/Rules/CanEnter';
 import Criterion from '@civ-clone/core-rule/Criterion';
 import Effect from '@civ-clone/core-rule/Effect';
 import { Game } from '@civ-clone/core-game';
-import { Naval } from '../../Types';
+import { Air, Naval } from '../../Types';
+import { NavalTransport } from '@civ-clone/library-unit/Types';
 import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
 import { advanceOf } from '../../../science/advanceTable';
 import { holderOf } from '@civ-clone/core-territory/TileOwner';
 import { isAnimal } from '../../lib/barbarians';
+import { isCityTo } from '../../../improvements/lib/fort';
 import { isForAnimals } from '../../lib/animals';
 import { isPeak } from '../../../world/lib/onTile';
 import { unitEntry } from '../../unitTable';
@@ -28,6 +30,24 @@ export const getRules = (
     'civ4-unit:unit/can-enter/animal',
     new Criterion(isAnimal),
     new Effect((unit: Unit, to: Tile): boolean => isForAnimals(to, game))
+  ),
+  // Somewhere they can land: a city, a Fort, or a ship with room for them.
+  new CanEnter(
+    'civ4-unit:unit/can-enter/aircraft',
+    new Criterion((unit: Unit): boolean => unit instanceof Air),
+    new Effect(
+      (unit: Unit, to: Tile): boolean =>
+        isCityTo(to, unit.player(), game) ||
+        game.units
+          .getByTile(to)
+          .some(
+            (other) =>
+              other.player() === unit.player() &&
+              other instanceof NavalTransport &&
+              other.hasCapacity() &&
+              other.canStow(unit)
+          )
+    )
   ),
   new CanEnter(
     'civ4-unit:unit/can-enter/impassable',

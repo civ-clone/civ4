@@ -18,7 +18,8 @@ the original game's, as the game does.
 
 ## Not yet
 
-- Air battles are to come: until then, aircraft go from tile to tile like anything else. Missionaries, executives, spies'
+- Air battles are to come: until then, aircraft go no further than a city,
+  Fort or ship beside them. Missionaries, executives, spies'
   missions and Great People wait for their own rules, and nuclear weapons for the Manhattan Project.
 - A unit upgrades on its player's own land but not aboard a ship, where in the original it can there too.
 - A submarine or stealth ship in a city that's taken is lost, where in the original one that nobody saw stays there.
