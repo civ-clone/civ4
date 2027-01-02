@@ -1,22 +1,19 @@
 import { Desert } from '../../world/Terrains';
 import { Fallout } from '../../world/TerrainFeatures';
+import { GLOBAL_WARMING } from '@civ-clone/base-global-warming/lib/globalWarming';
 import { Game } from '@civ-clone/core-game';
 import Tile from '@civ-clone/core-world/Tile';
 import { currentWorld } from '../../world/lib/currentWorld';
 import { defines } from '../../tables/defines';
-import { featureEntry, terrainEntry } from '../../world/terrainTable';
+import { featureEntry } from '../../world/terrainTable';
 import {
   globalWarmingState,
   setGlobalWarmingState,
 } from '@civ-clone/base-global-warming/lib/state';
-import { holderOf } from '@civ-clone/core-territory/TileOwner';
-import { isRiverSide } from '../../world/lib/onTile';
 import { layBare } from '../../improvements/lib/layBare';
+import { natureOf } from '../../world/Rules/Tile/yield';
 import { putToWork } from '../../culture/lib/putToWork';
-import { resourceOn } from '../../resources/lib/resourceOn';
 import { workingIn } from '../../buildings/lib/buildings';
-
-type Yields = { food?: number; production?: number; commerce?: number };
 
 const {
   GLOBAL_WARMING_FOREST,
@@ -27,9 +24,6 @@ const {
 
 /** What a tile of nothing but its ground has to make for it to have any further to go. */
 const WORTH_LOSING = 1;
-
-const sum = ({ commerce = 0, food = 0, production = 0 }: Yields = {}): number =>
-  commerce + food + production;
 
 /** How many nuclear explosions there have been. Kept as the level of warming, which is saved, and never comes down here. */
 export const explosions = ({
@@ -46,18 +40,15 @@ export const countExplosion = ({
   setGlobalWarmingState({ ...state, level: state.level + 1 }, pendingEffects);
 };
 
-/** How ill the buildings of everybody's cities make their people, all told. */
+/**
+ * How ill the buildings of everybody's cities make their people, all told. One that keeps them from it, as a Recycling
+ *  Center does, doesn't help the world.
+ */
 const illness = (game: Game): number =>
-  game.cities.entries().reduce((total, city) => {
-    const working = workingIn(city, game);
-
-    return working.some(({ entry }) => entry.buildingOnlyHealthy)
-      ? total
-      : working.reduce(
-          (sum, { entry }) => sum + Math.max(0, -(entry.health ?? 0)),
-          total
-        );
-  }, 0);
+  game.cities
+    .entries()
+    .flatMap((city) => workingIn(city, game))
+    .reduce((total, { entry }) => total + Math.max(0, -(entry.health ?? 0)), 0);
 
 /** How often the world may warm in a turn: by what its cities do to it, for its size, and by every nuclear explosion. */
 export const timesWarmed = (tiles: number, game: Game): number =>
@@ -78,18 +69,12 @@ export const chanceOfWarming = (land: Tile[], game: Game): number => {
   );
 };
 
-/** What `tile` makes with nobody at work on it, but for what grows there. */
-const madeBy = (tile: Tile, game: Game): number => {
-  const entry = terrainEntry(tile.terrain());
-
-  return (
-    sum(entry?.yields) +
-    (isRiverSide(tile, game.terrainFeatures)
-      ? sum(entry?.riverYieldChange)
-      : 0) +
-    sum(resourceOn(tile, game.terrainFeatures)?.entry.yieldChanges)
+/** What `tile` makes with nobody at work on it, and whatever there is in it left out. */
+const madeBy = (tile: Tile, game: Game): number =>
+  Object.values(natureOf(tile, game.terrainFeatures)).reduce(
+    (total, amount) => total + amount,
+    0
   );
-};
 
 /** `tile` loses what grows on it, or else turns to desert, and what was made of it goes. Says whether it had any to lose. */
 export const warmTile = (tile: Tile, game: Game): boolean => {
@@ -117,7 +102,7 @@ export const warmTile = (tile: Tile, game: Game): boolean => {
   return true;
 };
 
-/** A turn's warming of the world, which those whose land it is are told of. */
+/** A turn's warming of the world: what has changed is told of all together, as other games tell of theirs. */
 export const warm = (game: Game): void => {
   const tiles = currentWorld(game.landMasses)?.entries() ?? [],
     times = tiles.length === 0 ? 0 : timesWarmed(tiles.length, game);
@@ -129,6 +114,8 @@ export const warm = (game: Game): void => {
   const land = tiles.filter((tile) => tile.isLand()),
     chance = chanceOfWarming(land, game),
     open = land.filter((tile) => game.cities.getByTile(tile) === null);
+
+  const changed = new Set<Tile>();
 
   for (let time = 0; time < times && open.length > 0; time++) {
     if (Math.floor(game.rng() * 100) >= chance) {
@@ -144,9 +131,19 @@ export const warm = (game: Game): void => {
         putToWork(farmers, game);
       }
 
-      game.engine.emit('tile:warmed', tile, holderOf(tile));
+      changed.add(tile);
     }
   }
+
+  if (changed.size === 0) {
+    return;
+  }
+
+  const state = globalWarmingState(game.pendingEffects),
+    warmings = state.warmings + 1;
+
+  setGlobalWarmingState({ ...state, warmings }, game.pendingEffects);
+  game.engine.emit(GLOBAL_WARMING, warmings, [...changed]);
 };
 
 export default warm;

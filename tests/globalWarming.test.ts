@@ -10,7 +10,8 @@ import {
   timesWarmed,
   warmTile,
 } from '../nature/lib/globalWarming';
-import { IndustrialPark } from '../buildings/Buildings';
+import { Deer } from '../resources/Resources';
+import { IndustrialPark, RecyclingCenter } from '../buildings/Buildings';
 import End from '@civ-clone/core-turn-based-game/Rules/End';
 import { expect } from 'chai';
 import { explode } from '../nuclear/lib/explode';
@@ -18,7 +19,6 @@ import { featureEntry } from '../world/terrainTable';
 import { play as playOn } from './lib/play';
 import { reload } from './lib/reload';
 import Tile from '@civ-clone/core-world/Tile';
-import { tileOwners } from '@civ-clone/core-territory/TileOwner';
 
 const play = async () => {
   const world = await playOn(1, (x, y) =>
@@ -31,10 +31,11 @@ const play = async () => {
         : new Grassland()
     ),
     { at, game, player } = world,
-    told: [Tile, unknown][] = [];
+    told: [number, Tile[]][] = [];
 
-  game.engine.on('tile:warmed' as any, (tile: Tile, by: unknown) =>
-    told.push([tile, by])
+  game.engine.on(
+    'world:global-warming' as any,
+    (warmings: number, changed: Tile[]) => told.push([warmings, changed])
   );
 
   return {
@@ -76,6 +77,10 @@ describe('global warming', (): void => {
     new IndustrialPark(city, game.rules);
     expect([times(40), times(41), times(20)]).to.eql([1, 0, 2]);
 
+    // It keeps the people well, and not the world.
+    new RecyclingCenter(city, game.rules);
+    expect(times(20)).to.equal(2);
+
     explode(at(5, 5), 1, null, game);
     expect([explosions(game), times()]).to.eql([1, 0]);
     countExplosion(game);
@@ -109,7 +114,8 @@ describe('global warming', (): void => {
     expect(on(1, 1)).to.eql(['Desert', 'Road']);
     expect(warm(1, 1)).to.equal(false);
 
-    // Nothing to lose, or poisoned already.
+    // Nothing to lose, whatever there is in the ground, or poisoned already.
+    grow(Deer, 7, 3);
     expect(warm(7, 3)).to.equal(false);
     expect(warm(6, 0)).to.equal(false);
     grow(Fallout, 3, 3);
@@ -117,14 +123,13 @@ describe('global warming', (): void => {
     expect(on(3, 3)).to.eql(['Grassland', 'Fallout']);
   });
 
-  it('should come as a turn ends, told of with whose land it was, and to no city', async (): Promise<void> => {
+  it('should come as a turn ends, told of all together, and to no city', async (): Promise<void> => {
     const { at, end, found, game, luck, player, told } = await play(),
       city = found(player, 0, 0);
 
-    game.extension(tileOwners).claim(at(1, 0), city);
     luck(0);
     end();
-    expect(told).to.eql([]);
+    expect(told).to.have.length(0);
 
     countExplosion(game);
     countExplosion(game);
@@ -132,15 +137,14 @@ describe('global warming', (): void => {
     end();
     expect(told).to.have.length(0);
 
-    // The first tile there is but for the city's own.
+    // The first tile there is but for the city's own, twice over: it had nothing growing, so once was all it took.
+    countExplosion(game);
+    countExplosion(game);
     luck(0);
     end();
-    expect(
-      told.map(([tile, by]) => [
-        tile.terrain() instanceof Desert,
-        by === player,
-      ])
-    ).to.eql([[true, true]]);
+    expect(told.map(([warmings]) => warmings)).to.eql([1]);
+    expect(told[0][1].map((tile) => tile === at(1, 0))).to.eql([true]);
+    expect(at(1, 0).terrain()).to.be.instanceOf(Desert);
     expect(city.tile().terrain()).to.be.instanceOf(Grassland);
   });
 });

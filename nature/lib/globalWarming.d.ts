@@ -14,6 +14,6 @@ export declare const timesWarmed: (tiles: number, game: Game) => number;
 export declare const chanceOfWarming: (land: Tile[], game: Game) => number;
 /** `tile` loses what grows on it, or else turns to desert, and what was made of it goes. Says whether it had any to lose. */
 export declare const warmTile: (tile: Tile, game: Game) => boolean;
-/** A turn's warming of the world, which those whose land it is are told of. */
+/** A turn's warming of the world: what has changed is told of all together, as other games tell of theirs. */
 export declare const warm: (game: Game) => void;
 export default warm;
