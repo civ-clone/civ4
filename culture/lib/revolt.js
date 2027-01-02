@@ -80,7 +80,8 @@ const goOver = (city, player, game) => {
         .getByTile(city.tile())
         .filter((unit) => unit.player() !== player), isEnemy = (unit) => (0, enemies_1.areEnemies)(unit.player(), player, game);
     others.filter(isEnemy).forEach((unit) => {
-        if (!unit.destroyed()) {
+        // Nobody knows of a spy.
+        if (!unit.destroyed() && !(0, guests_1.isUnseen)(unit)) {
             unit.destroy(player);
         }
     });

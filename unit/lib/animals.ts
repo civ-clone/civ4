@@ -1,3 +1,4 @@
+import { isUnseen } from './guests';
 import { Game } from '@civ-clone/core-game';
 import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
@@ -20,4 +21,5 @@ export const isForAnimals = (
   game.tileImprovements
     .getByTile(tile)
     .every((improvement) => knownImprovement(improvement) === null) &&
-  game.units.getByTile(tile).length === 0;
+  // But for a spy, whom nobody knows of.
+  game.units.getByTile(tile).every(isUnseen);

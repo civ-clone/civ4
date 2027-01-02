@@ -13,6 +13,7 @@ import { defines } from '../../tables/defines';
 import { knownImprovement } from '../../improvements/improvementTable';
 import { levelOf } from '../../difficulty/level';
 import { resourcesOf } from '../../network/lib/resources';
+import { sufferedBy } from '../../espionage/CitySabotage';
 import { unitEntry } from '../../unit/unitTable';
 import { warAnger } from '../../war-weariness/lib/anger';
 import { workingIn } from '../../buildings/lib/buildings';
@@ -83,6 +84,7 @@ export const moodOf = (city: City, game: Game): Cause[] => {
           source,
         ]
       ),
+      [-sufferedBy(city, game).unhappy, 'stirred-up'],
       [levelOf(player, game.difficulty, game.clients).happyBonus, 'difficulty'],
       ...fromTraits(player, ({ happiness }) => happiness).map(
         ([source, amount]): Cause => [amount, source]

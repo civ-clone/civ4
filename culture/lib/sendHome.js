@@ -14,6 +14,8 @@ const sendOff = (units, game) => (0, withdraw_1.withdrawal)(game, {
     distance: (from, to) => (0, apart_1.apart)(from, to).distance,
     isByLand: (unit) => unit instanceof Types_1.Land,
     isByAir: (unit) => unit instanceof Types_1.Air,
+    // Nobody knows of a spy, so none keeps anybody off.
+    mayShare: (_, other) => (0, guests_1.isUnseen)(other),
     // Nobody is sent to open a village.
     isSafe: (_, tile) => game.goodyHuts.getByTile(tile) === null,
     isPort: (city) => (0, isByWater_1.isByWater)(city.tile()),
@@ -25,9 +27,10 @@ const sendOff = (units, game) => (0, withdraw_1.withdrawal)(game, {
 exports.sendOff = sendOff;
 /** The same of whoever is in a city that's somebody else's now, who can't stay: those there's nowhere for are lost. */
 const turnOut = (units, game) => {
-    const from = new Map(units.map((unit) => [unit, unit.tile()]));
-    (0, exports.sendOff)(units, game);
-    units
+    // Nobody knows of a spy, to turn them out.
+    const found = units.filter((unit) => !(0, guests_1.isUnseen)(unit)), from = new Map(found.map((unit) => [unit, unit.tile()]));
+    (0, exports.sendOff)(found, game);
+    found
         .filter((unit) => !unit.destroyed() &&
         unit.tile() === from.get(unit) &&
         !game.transports.hasUnit(unit))
@@ -43,6 +46,7 @@ const sendHome = (game) => {
         var _a, _b;
         const city = game.cities.getByTile(unit.tile()), holder = city !== null &&
             (0, guests_1.isGuest)(unit, game) &&
+            !(0, guests_1.isUnseen)(unit) &&
             (0, enemies_1.areEnemies)(unit.player(), city.player(), game)
             ? city.player()
             : (0, territory_1.landPartnerOn)(unit, unit.tile(), game);

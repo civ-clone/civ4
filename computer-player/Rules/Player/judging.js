@@ -33,6 +33,7 @@ const UnitWorth_1 = require("@civ-clone/base-strategy-ai/Rules/UnitWorth");
 const SeaWork_1 = require("../../lib/SeaWork");
 const Units_1 = require("../../../unit/Units");
 const enemies_1 = require("../../../diplomacy/lib/enemies");
+const spies_1 = require("../../lib/spies");
 const missions_1 = require("../../lib/missions");
 const buildingWorth_1 = require("../../lib/buildingWorth");
 const territory_1 = require("../../../unit/lib/territory");
@@ -43,6 +44,8 @@ const nuclear_1 = require("../../lib/nuclear");
 const internetWorth_1 = require("../../lib/internetWorth");
 const buildingTable_1 = require("../../../buildings/buildingTable");
 const odds_1 = require("../../lib/odds");
+/** How keen a player with something to spend on spies is on one. */
+const A_SPY = 6;
 /** How keen a player with no Workers is on some, beside other units. */
 const WORKERS = 8;
 /** And one large enough for Settlers, with nobody to go with them. */
@@ -112,6 +115,16 @@ const getRules = (game) => {
             return ((_a = wanted
                 .filter(({ have, wanted }) => have < wanted)
                 .sort((one, other) => other.need - one.need)[0]) !== null && _a !== void 0 ? _a : null);
+        })),
+        // A spy to spend what's been gathered against others.
+        new UnitsWanted_1.default('civ4-computer-player:city/units-wanted/spies', new Criterion_1.default((_, offers) => offers.some(({ unit }) => { var _a; return ((_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.spy) === true; })), new Effect_1.default((city, offers) => {
+            const { unit } = offers.find((offer) => { var _a; return ((_a = (0, unitTable_1.unitEntry)(offer.unit)) === null || _a === void 0 ? void 0 : _a.spy) === true; });
+            return {
+                unit,
+                need: A_SPY,
+                have: countOf(city.player(), unit),
+                wanted: (0, spies_1.spiesWanted)(city.player(), game),
+            };
         })),
         // Strength tells by far more than its own amount in a battle, so a few who are strong are worth more than many who aren't.
         new UnitWorth_1.default('civ4-computer-player:city/unit-worth', new Effect_1.default((city, UnitType, YieldType, strength) => {

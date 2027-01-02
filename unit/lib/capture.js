@@ -28,12 +28,7 @@ const foundIn = (tile, by, game) => game.cities.getByTile(tile) === null
     ? othersOn(tile, by, game)
     : game.units
         .getByTile(tile)
-        .filter((other) => {
-        var _a;
-        return !other.destroyed() &&
-            ((_a = (0, unitTable_1.unitEntry)(other)) === null || _a === void 0 ? void 0 : _a.invisible) !== true &&
-            (0, exports.fights)(by, other, game);
-    });
+        .filter((other) => !other.destroyed() && !(0, guests_1.isUnseen)(other) && (0, exports.fights)(by, other, game));
 /** Who `ship` carries. */
 const aboard = (ship, { transports }) => transports
     .getByTransport(ship)

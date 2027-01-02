@@ -10,6 +10,7 @@ import { featureEntry } from '../../world/terrainTable';
 import { hasFreshWater } from '../../world/lib/freshWater';
 import { levelOf } from '../../difficulty/level';
 import { resourcesOf } from '../../network/lib/resources';
+import { sufferedBy } from '../../espionage/CitySabotage';
 import { workingFor, workingIn } from '../../buildings/lib/buildings';
 
 /** What keeps `city`'s people well, or makes them ill where it's below nothing. */
@@ -52,6 +53,7 @@ export const healthOf = (city: City, game: Game): Cause[] => {
           : 0,
         'fresh-water',
       ],
+      [-sufferedBy(city, game).ill, 'poisoned-water'],
       [grown(true), 'land'],
       [grown(false), 'land'],
       [isPowered ? defines.POWER_HEALTH_CHANGE : 0, 'power'],

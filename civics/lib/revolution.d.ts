@@ -34,6 +34,12 @@ export declare const civicsToAdopt: (
 ) => CivicEntry[];
 /** What `player`'s people do and their tiles make goes by their civics, so it's all worked out again. */
 export declare const resettle: (player: Player, game: Game) => void;
+/** Somebody else has `player` take up the civic called `key`, and hold to it: no Anarchy comes of it, as it wasn't their idea. */
+export declare const forceCivic: (
+  player: Player,
+  key: string,
+  game: Game
+) => void;
 /**
  * `player` takes up each of `keys`, in the place of what they have of its kind: one revolution, however many they change.
  *  They have them at once, though there's nothing to be had of them while there's Anarchy. Says whether anything changed.
