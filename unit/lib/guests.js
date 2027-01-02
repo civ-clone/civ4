@@ -41,7 +41,7 @@ exports.isWelcome = isWelcome;
 const mayVisit = (unit, to, game) => {
     const city = game.cities.getByTile(to);
     if ((0, exports.isUnseen)(unit)) {
-        return to.isLand() && isTaken(unit, to, game);
+        return (to.isLand() && (city === null || city === void 0 ? void 0 : city.player()) !== unit.player() && isTaken(unit, to, game));
     }
     return (city !== null &&
         city.player() !== unit.player() &&

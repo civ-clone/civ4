@@ -29,6 +29,8 @@ export const sendOff = (units: Unit[], game: SendHomeGame): Unit[] =>
     distance: (from, to) => apart(from, to).distance,
     isByLand: (unit) => unit instanceof Land,
     isByAir: (unit) => unit instanceof Air,
+    // Nobody knows of a spy, so none keeps anybody off.
+    mayShare: (_, other) => isUnseen(other),
     // Nobody is sent to open a village.
     isSafe: (_, tile) => game.goodyHuts.getByTile(tile) === null,
     isPort: (city) => isByWater(city.tile()),
@@ -43,10 +45,12 @@ export const sendOff = (units: Unit[], game: SendHomeGame): Unit[] =>
 
 /** The same of whoever is in a city that's somebody else's now, who can't stay: those there's nowhere for are lost. */
 export const turnOut = (units: Unit[], game: SendHomeGame): void => {
-  const from = new Map(units.map((unit) => [unit, unit.tile()]));
+  // Nobody knows of a spy, to turn them out.
+  const found = units.filter((unit) => !isUnseen(unit)),
+    from = new Map(found.map((unit) => [unit, unit.tile()]));
 
-  sendOff(units, game);
-  units
+  sendOff(found, game);
+  found
     .filter(
       (unit) =>
         !unit.destroyed() &&

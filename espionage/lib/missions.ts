@@ -9,7 +9,6 @@ import { Gold } from '../../city/Yields';
 import Pillaged from '@civ-clone/core-tile-improvement/Rules/Pillaged';
 import Player from '@civ-clone/core-player/Player';
 import Removed from '@civ-clone/core-tile-improvement/Rules/Removed';
-import { Road } from '../../improvements/TileImprovements';
 import Tile from '@civ-clone/core-world/Tile';
 import TileImprovement from '@civ-clone/core-tile-improvement/TileImprovement';
 import Unit from '@civ-clone/core-unit/Unit';
@@ -21,7 +20,10 @@ import { dossiers } from '../Dossier';
 import { civicsToAdopt, forceCivic } from '../../civics/lib/revolution';
 import { forceReligion } from '../../religion/lib/convert';
 import { isWatchingFor } from './points';
-import { knownImprovement } from '../../improvements/improvementTable';
+import {
+  knownImprovement,
+  knownRoute,
+} from '../../improvements/improvementTable';
 import { redraw } from '../../culture/lib/redraw';
 import { religionCalled } from '../../religion/religionTable';
 import { religionsToAdopt } from '../../religion/lib/convert';
@@ -73,7 +75,7 @@ const builtOn = (tile: Tile, game: Game): TileImprovement | null => {
 
   return (
     there.find((improvement) => knownImprovement(improvement) !== null) ??
-    there.find((improvement) => improvement instanceof Road) ??
+    there.find((improvement) => knownRoute(improvement) !== null) ??
     null
   );
 };
@@ -143,7 +145,7 @@ export const missions: Mission[] = [
       const improvement = builtOn(tile, game)!;
 
       game.rules.process(
-        improvement instanceof Road ? Removed : Pillaged,
+        knownRoute(improvement) === null ? Pillaged : Removed,
         tile,
         improvement
       );
@@ -263,17 +265,20 @@ export const missions: Mission[] = [
       const research = game.playerResearch.getByPlayer(player),
         theirs = game.playerResearch.getByPlayer(on);
 
-      return research
-        .available()
-        .filter((advance) => theirs.completed(advance))
-        .map((advance) => [
-          advance.name,
-          cost +
-            timesOver(
-              researchCost(advance, research, game),
-              buyTechCostFactor!
-            ),
-        ]);
+      return (
+        research
+          .available()
+          // There's nothing of theirs to take in one that may be learnt over and over.
+          .filter((advance) => !advance.repeatable && theirs.completed(advance))
+          .map((advance) => [
+            advance.name,
+            cost +
+              timesOver(
+                researchCost(advance, research, game),
+                buyTechCostFactor!
+              ),
+          ])
+      );
     },
     ({ game, player }, target) =>
       game.playerResearch.getByPlayer(player).addAdvance(advanceOf(target!)!)

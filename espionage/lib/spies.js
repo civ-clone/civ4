@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.infiltrate = exports.infiltrationOf = exports.carryOut = exports.offersFor = exports.lieLow = exports.isCaught = exports.chanceOfCapture = exports.riskOf = exports.hostOf = exports.isSpy = void 0;
+const Stowed_1 = require("@civ-clone/base-unit-action-embark/Busy/Stowed");
 const missions_1 = require("./missions");
 const points_1 = require("./points");
 const Buildings_1 = require("../../buildings/Buildings");
@@ -128,6 +129,10 @@ const carryOut = (spy, mission, target, game) => {
             // They may have been aboard a ship, as whoever is after Fishing Boats is.
             if (game.transports.hasUnit(spy)) {
                 game.transports.getByUnit(spy).transport().unload(spy);
+            }
+            // It's for whoever takes them off a ship to have them free to move again.
+            if (spy.busy() instanceof Stowed_1.default) {
+                spy.setBusy();
             }
             spy.setTile(home.tile());
         }

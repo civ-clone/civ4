@@ -1,3 +1,4 @@
+import { shareLand } from '../../diplomacy/lib/land';
 import { MissionOffer, missionsFor } from '../../espionage/lib/missions';
 import { hostOf, isSpy } from '../../espionage/lib/spies';
 import { pointsAgainst, rivalsOf } from '../../espionage/lib/points';
@@ -83,9 +84,12 @@ export const waysIn = (spy: Unit, mark: Player, game: Game): City[] =>
         other.tile().distanceFrom(spy.tile())
     );
 
-/** How many spies `player` has any use for: one for each of those they'd spy on, and no more than a couple. */
+/** How many spies `player` has any use for: one for each of those they'd spy on with land in common, as they go on foot, and no more than a couple. */
 export const spiesWanted = (player: Player, game: Game): number =>
-  Math.min(MOST_SPIES, marksOf(player, game).length);
+  Math.min(
+    MOST_SPIES,
+    marksOf(player, game).filter((mark) => shareLand(player, mark, game)).length
+  );
 
 /** Whose land `spy` is at work on, if it's a city of somebody worth spying on. */
 export const placeOfWork = (spy: Unit, game: Game): Player | null => {

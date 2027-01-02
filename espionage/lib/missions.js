@@ -9,7 +9,6 @@ const advanceTable_1 = require("../../science/advanceTable");
 const Yields_1 = require("../../city/Yields");
 const Pillaged_1 = require("@civ-clone/core-tile-improvement/Rules/Pillaged");
 const Removed_1 = require("@civ-clone/core-tile-improvement/Rules/Removed");
-const TileImprovements_1 = require("../../improvements/TileImprovements");
 const buildings_1 = require("../../buildings/lib/buildings");
 const CityTemper_1 = require("../../culture/CityTemper");
 const CultureInCity_1 = require("../../culture/CultureInCity");
@@ -35,7 +34,7 @@ const timesOver = (amount, percent) => Math.floor((amount * (100 + percent)) / 1
 const builtOn = (tile, game) => {
     var _a, _b;
     const there = game.tileImprovements.getByTile(tile);
-    return ((_b = (_a = there.find((improvement) => (0, improvementTable_1.knownImprovement)(improvement) !== null)) !== null && _a !== void 0 ? _a : there.find((improvement) => improvement instanceof TileImprovements_1.Road)) !== null && _b !== void 0 ? _b : null);
+    return ((_b = (_a = there.find((improvement) => (0, improvementTable_1.knownImprovement)(improvement) !== null)) !== null && _a !== void 0 ? _a : there.find((improvement) => (0, improvementTable_1.knownRoute)(improvement) !== null)) !== null && _b !== void 0 ? _b : null);
 };
 /** The gold `city` has of its player's: as much as it has of their people. */
 const goldIn = ({ city, game, on }, percent) => Math.floor((Math.floor((Math.max(0, game.playerTreasuries.getByPlayerAndType(on, Yields_1.Gold).value()) *
@@ -67,7 +66,7 @@ const once = (isPossible, base = 0) => isPossible ? [[null, base]] : [];
 exports.missions = [
     mission('DestroyImprovement', ({ city, game, tile }, { cost }) => once(city === null && builtOn(tile, game) !== null, cost), ({ game, tile }) => {
         const improvement = builtOn(tile, game);
-        game.rules.process(improvement instanceof TileImprovements_1.Road ? Removed_1.default : Pillaged_1.default, tile, improvement);
+        game.rules.process((0, improvementTable_1.knownRoute)(improvement) === null ? Pillaged_1.default : Removed_1.default, tile, improvement);
     }),
     mission('DestroyBuilding', ({ city, game }, { cost = 0, destroyBuildingCostFactor }) => (0, buildings_1.buildingsIn)(city, game)
         .filter(({ entry, limit }) => { var _a; return limit === null && ((_a = entry.cost) !== null && _a !== void 0 ? _a : 0) > 0; })
@@ -126,14 +125,15 @@ exports.missions = [
     }),
     mission('BuyTech', ({ game, on, player }, { cost = 0, buyTechCostFactor }) => {
         const research = game.playerResearch.getByPlayer(player), theirs = game.playerResearch.getByPlayer(on);
-        return research
+        return (research
             .available()
-            .filter((advance) => theirs.completed(advance))
+            // There's nothing of theirs to take in one that may be learnt over and over.
+            .filter((advance) => !advance.repeatable && theirs.completed(advance))
             .map((advance) => [
             advance.name,
             cost +
                 timesOver((0, cost_2.researchCost)(advance, research, game), buyTechCostFactor),
-        ]);
+        ]));
     }, ({ game, player }, target) => game.playerResearch.getByPlayer(player).addAdvance((0, advanceTable_1.advanceOf)(target))),
     mission('SwitchCivic', ({ game, on, player }, { cost = 0, switchCivicCostFactor }) => {
         // Nobody in Anarchy, or who has just changed theirs, can be made to again.

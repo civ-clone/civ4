@@ -1,8 +1,23 @@
+import { cultureStores } from '@civ-clone/base-yield-culture/CultureStore';
+import { cityTempers } from '../culture/CityTemper';
+import { mayRevolt } from '../culture/lib/revolt';
+import { cultureOnTiles } from '../culture/CultureOnTile';
+import { Embark } from '../unit/Actions';
+import { espionage } from '../tables/espionage';
+import { priceAt } from '../espionage/lib/cost';
+import { isForAnimals } from '../unit/lib/animals';
+import { sendOff, turnOut } from '../culture/lib/sendHome';
+import Tile from '@civ-clone/core-world/Tile';
 import '../index';
 import { WeighRival } from '../espionage/PlayerActions';
 import { sendHome } from '../culture/lib/sendHome';
 import { goToWar } from '../diplomacy/lib/wars';
-import { Courthouse, Palace, Colosseum } from '../buildings/Buildings';
+import {
+  Courthouse,
+  Palace,
+  Colosseum,
+  SecurityBureau,
+} from '../buildings/Buildings';
 import { Espionage, Gold } from '../city/Yields';
 import {
   Galleon,
@@ -46,7 +61,7 @@ import { CarryOutMission } from '../espionage/Actions/CarryOutMission';
 import City from '@civ-clone/core-city/City';
 import Client from '@civ-clone/core-client/Client';
 import Contact from '@civ-clone/base-diplomacy-interaction-contact/Contact';
-import { Farm, Road } from '../improvements/TileImprovements';
+import { Farm, Railroad, Road } from '../improvements/TileImprovements';
 import { Grassland, Ocean } from '../world/Terrains';
 import { Infiltrate } from '../espionage/Actions/Infiltrate';
 import Player from '@civ-clone/core-player/Player';
@@ -417,6 +432,81 @@ describe('missions', (): void => {
     next.moves().set(1);
     carryOut(next, 'DestroyImprovement', null, game);
     expect(left()).to.eql([]);
+
+    const last = place(Spy, player, 5, 5);
+
+    game.tileImprovements.register(new Railroad(tile, game.rules));
+    last.moves().set(1);
+    carryOut(last, 'DestroyImprovement', null, game);
+    expect(left()).to.not.include('Railroad');
+  });
+
+  it('should cost more or less by what the city is to whoever does it', async (): Promise<void> => {
+    const { game, player, rival, theirs } = await ready(),
+      revolt = espionage.find(({ key }) => key === 'CityRevolt')!,
+      price = (): number =>
+        priceAt(revolt, player, rival, theirs.tile(), null, game)(100000),
+      // By how much it's dearer than before, in percent.
+      since = (before: number): number =>
+        Math.round((price() * 100) / before) - 100,
+      plain = price();
+
+    const bureau = new SecurityBureau(theirs, game.rules);
+
+    game.cityImprovements.register(bureau);
+    // As each is counted in whole percents.
+    expect(since(plain)).to.be.closeTo(50, 1);
+    game.cityImprovements.unregister(bureau);
+    expect(since(plain)).to.equal(0);
+
+    game.cityGrowth.getByCity(theirs).grow();
+    expect(since(plain)).to.be.closeTo(defines.ESPIONAGE_CITY_POP_EACH_MOD, 1);
+    game.cityGrowth.getByCity(theirs).shrink();
+
+    game.extension(cultureStores).forCity(theirs).add(100);
+    game.extension(cultureInCities).forPlayer(theirs, player).setCulture(100);
+    expect(since(plain)).to.be.closeTo(
+      -defines.ESPIONAGE_CULTURE_MULTIPLIER_MOD / 2,
+      1
+    );
+    game.extension(cultureInCities).forPlayer(theirs, player).setCulture(0);
+
+    const faith = religionCalled('Buddhism')!;
+
+    foundReligion(player, faith, game);
+    game
+      .extension(playerReligions)
+      .forPlayer(player)
+      .change(game.extension(foundedReligions).byReligion(faith.religion), 0);
+    expect(since(plain)).to.equal(0);
+    giveReligion(theirs, faith, game);
+    // Ours is its holy city too, and it isn't their state's.
+    expect(price()).to.be.closeTo(
+      Math.trunc(
+        (plain *
+          (100 +
+            defines.ESPIONAGE_CITY_RELIGION_STATE_MOD +
+            defines.ESPIONAGE_CITY_HOLY_CITY_MOD)) /
+          100
+      ),
+      plain / 50
+    );
+  });
+
+  it('should go by how hard it is to do', async (): Promise<void> => {
+    const { game, luck, player, rival, spy } = await ready(),
+      { difficultyMod = 0 } = espionage.find(
+        ({ key }) => key === 'CityPoisonWater'
+      )!,
+      chance = (by: number): number => chanceOfCapture(spy, rival, by, game);
+
+    gather(rival, player, 200000, game);
+
+    const [plain, hard] = [0, difficultyMod].map(chance);
+
+    expect(hard).to.not.equal(plain);
+    luck((plain + hard) / 200);
+    expect(carryOut(spy, 'CityPoisonWater', null, game)).to.equal(hard < plain);
   });
 
   it('should undo what a city has made of something', async (): Promise<void> => {
@@ -443,8 +533,27 @@ describe('missions', (): void => {
     expect(targets(send(), 'CityPoisonWater')).to.eql([]);
     start(rival);
     expect([amount('poisoned-water'), amount('stirred-up')]).to.eql([-7, -7]);
-    Array.from({ length: 7 }, () => start(rival));
+    for (let size = 1; size < 6; size++) {
+      game.cityGrowth.getByCity(theirs).grow();
+    }
+
+    settle(theirs, game);
+
+    const working = (): number => game.workedTiles.getByCity(theirs).length,
+      before = working();
+
+    for (let turn = 0; turn < 7; turn++) {
+      start(rival);
+
+      const now = working();
+
+      // They're at work as soon as they'd be willing to be.
+      settle(theirs, game);
+      expect(working()).to.equal(now);
+    }
+
     expect(game.extension(sabotages).length).to.equal(0);
+    expect(working()).to.be.greaterThan(before);
   });
 
   it('should raise a city against its player, in their next turn', async (): Promise<void> => {
@@ -562,13 +671,25 @@ describe('missions', (): void => {
 
     game.extension(tileOwners).claim(at(5, 5), theirs);
     game.tileImprovements.register(new Farm(at(5, 5), game.rules));
-    spy.setTile(at(5, 5));
-    galleon.stow(spy, spy.tile());
+    spy.setTile(at(5, 4));
+    spy.moves().set(1);
+    expect(
+      new Embark(
+        at(5, 4),
+        at(5, 5),
+        spy,
+        galleon as ITransport,
+        game.rules
+      ).perform()
+    ).to.equal(true);
     expect(game.transports.hasUnit(spy)).to.equal(true);
+    spy.moves().set(1);
     expect(carryOut(spy, 'DestroyImprovement', null, game)).to.equal(true);
     expect(spy.tile() === home.tile()).to.equal(true);
     expect(game.transports.hasUnit(spy)).to.equal(false);
     expect(turnsStill(spy, game)).to.equal(0);
+    // As free to go on as any other.
+    expect(spy.busy()).to.equal(null);
   });
 
   it('should have nothing to do with barbarians, or anybody they haven’t met', async (): Promise<void> => {
@@ -831,6 +952,54 @@ describe('where spies go', (): void => {
     carryOut(spy, 'CityPoisonWater', null, game);
     expect(spy.destroyed()).to.equal(true);
     expect(remembered(game, rival, player, 'SpyCaught')).to.equal(0);
+  });
+
+  it('should keep nobody off a tile, nor be told of by who’s turned out', async (): Promise<void> => {
+    const { at, game, place, player, rival } = await playOn(),
+      goesTo = (): Tile => {
+        const unit = place(Warrior, player, 3, 3);
+
+        sendOff([unit], game);
+
+        const to = unit.tile();
+
+        unit.destroy();
+
+        return to;
+      },
+      to = goesTo(),
+      spy = place(Spy, rival, to.x(), to.y());
+
+    expect(goesTo() === to).to.equal(true);
+    expect(isForAnimals(at(3, 5), game)).to.equal(true);
+    place(Spy, rival, 3, 5);
+    expect(isForAnimals(at(3, 5), game)).to.equal(true);
+    turnOut([spy], game);
+    expect(spy.tile() === to && !spy.destroyed()).to.equal(true);
+  });
+
+  it('should stay as they are as a city goes over to somebody else', async (): Promise<void> => {
+    const { game, home, place, player, rival, send, theirs } = await play(),
+      spy = send(),
+      own = place(Spy, rival, 5, 4);
+
+    goToWar(player, rival, game);
+    // Near enough to a city of great culture.
+    game.extension(cultureStores).forCity(home).add(100000);
+    game.extension(cultureOnTiles).add(theirs.tile(), player, 100000);
+
+    // The first time's a warning.
+    for (let time = 0; time < 2; time++) {
+      const rolls = [0, 0.99];
+
+      (game as any).rng = Object.assign(() => rolls.shift() ?? 0, game.rng);
+      game.extension(cityTempers).forCity(theirs).setUnrest(0);
+      mayRevolt(theirs, game);
+    }
+
+    expect(theirs.player() === player).to.equal(true);
+    expect([spy.destroyed(), own.destroyed()]).to.eql([false, false]);
+    expect(own.tile() === theirs.tile()).to.equal(true);
   });
 
   it('should leave nothing behind in a city that’s gone', async (): Promise<void> => {

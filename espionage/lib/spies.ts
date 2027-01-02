@@ -1,3 +1,4 @@
+import Stowed from '@civ-clone/base-unit-action-embark/Busy/Stowed';
 import { MissionOffer, missionCalled, missionsFor } from './missions';
 import { isWatchingFor, pointsEver } from './points';
 import { ITransport } from '@civ-clone/core-unit-transport/Transport';
@@ -190,6 +191,11 @@ export const carryOut = (
         (
           game.transports.getByUnit(spy).transport() as unknown as ITransport
         ).unload(spy);
+      }
+
+      // It's for whoever takes them off a ship to have them free to move again.
+      if (spy.busy() instanceof Stowed) {
+        spy.setBusy();
       }
 
       spy.setTile(home.tile());

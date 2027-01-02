@@ -62,7 +62,9 @@ export const mayVisit = (
   const city = game.cities.getByTile(to);
 
   if (isUnseen(unit)) {
-    return to.isLand() && isTaken(unit, to, game);
+    return (
+      to.isLand() && city?.player() !== unit.player() && isTaken(unit, to, game)
+    );
   }
 
   return (
