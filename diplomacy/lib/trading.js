@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.mayAskForPeace = exports.refusesFor = exports.knowsTrading = void 0;
+exports.mayAskForPeace = exports.hasDeals = exports.refusesFor = exports.knowsTrading = void 0;
 const attitude_1 = require("./attitude");
 const MayOpenTalks_1 = require("@civ-clone/base-diplomacy/Rules/MayOpenTalks");
 const advanceTable_1 = require("../../science/advanceTable");
@@ -20,6 +20,9 @@ const refusesFor = (player, other, what, game) => {
             attitude_1.attitudeLevels.indexOf(refuses));
 };
 exports.refusesFor = refusesFor;
+/** Whether the game has somewhere for leaders to trade, as with the Deals add-on: its rules let somebody talk to them. */
+const hasDeals = ({ rules }) => rules.get(MayOpenTalks_1.default).length > 0;
+exports.hasDeals = hasDeals;
 /**
  * Whether a person who plays `other` has any way to talk to `player`'s leader, as where the game has its deals. Not whether
  *  it would hear them just now, which it won't in a war's first turns: what counts is that there's a way for one to end.

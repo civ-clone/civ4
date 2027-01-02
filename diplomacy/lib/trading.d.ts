@@ -28,6 +28,8 @@ export declare const refusesFor: (
   what: RefusedAt,
   game: Game
 ) => boolean;
+/** Whether the game has somewhere for leaders to trade, as with the Deals add-on: its rules let somebody talk to them. */
+export declare const hasDeals: ({ rules }: Pick<Game, 'rules'>) => boolean;
 /**
  * Whether a person who plays `other` has any way to talk to `player`'s leader, as where the game has its deals. Not whether
  *  it would hear them just now, which it won't in a war's first turns: what counts is that there's a way for one to end.
