@@ -27,11 +27,10 @@ import TermCarriedOut from '@civ-clone/core-deal/Rules/TermCarriedOut';
 import TermInRules from '@civ-clone/core-deal/Rules/TermInRules';
 import TermOffered from '@civ-clone/base-diplomacy/Rules/TermOffered';
 import TermValid from '@civ-clone/core-deal/Rules/TermValid';
-import { Agreement, agreements } from '@civ-clone/core-agreement/Agreement';
 import { areEnemies } from '../../diplomacy/lib/enemies';
-import { breakOff } from '@civ-clone/core-agreement/agreeing';
 import { civilizations } from '@civ-clone/base-game-end/lib/civilizations';
 import { hasMet } from '../../diplomacy/lib/hasMet';
+import { sharedBy, stopTrading } from '../../diplomacy/lib/stopTrading';
 
 /** What a leader asks of a person that isn't theirs to hand over: when it still can be done, and doing it. */
 export const getRules = (
@@ -59,9 +58,6 @@ export const getRules = (
       new Effect((term: Term): void => carryOut(term as T))
     ),
   ];
-
-  const sharedBy = (term: StopTradingTerm): Agreement[] =>
-    game.extension(agreements).getByPlayers(term.from(), term.against());
 
   return [
     ...[AdvanceTerm, GoldTerm, RightOfPassageTerm].map(
@@ -112,12 +108,9 @@ export const getRules = (
     ...kind(
       StopTradingTerm,
       'stop-trading',
-      (term) => sharedBy(term).length > 0,
+      (term) => sharedBy(term.from(), term.against(), game).length > 0,
       (term): void => {
-        sharedBy(term).forEach((agreement) =>
-          breakOff(game, agreement, term.from())
-        );
-        remember(game, term.against(), term.from(), 'StoppedTrading', 1);
+        stopTrading(term.from(), term.against(), game);
         remember(game, term.against(), term.to(), 'HiredTradeEmbargo', 1);
       }
     ),

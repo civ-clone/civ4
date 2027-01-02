@@ -28,15 +28,16 @@ export const getRules = (game: Game): TurnStart[] => [
         game.engine.emit('player:anarchy-over', player);
       }
 
-      // Nobody has anything to lose by what they can't govern by any more.
-      if (own && own.anarchy() === 0) {
+      // Nobody has anything to lose by what they can't govern by any more. Somebody who has never changed theirs has none of
+      //  their own yet, and may have to have one that everybody does.
+      if ((own?.anarchy() ?? 0) === 0) {
         const now = civicsOf(player, game),
           next = stillChosen(player, game);
 
         if (next.some((civic, index) => civic !== now[index])) {
           const keys = next.map(({ key }) => key);
 
-          own.fallBackOn(keys);
+          game.extension(playerCivics).forPlayer(player, keys).fallBackOn(keys);
           resettle(player, game);
           game.engine.emit('player:civics-changed', player, keys, 0);
         }

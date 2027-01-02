@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.stillChosen = exports.mayChoose = exports.anarchyFor = exports.hasCivic = exports.civicTotal = exports.fromCivics = exports.civicsOf = exports.civicCalled = exports.civicOptions = void 0;
 const civics_1 = require("../../tables/civics");
 const advanceTable_1 = require("../../science/advanceTable");
+const inForce_1 = require("../../councils/lib/inForce");
 const PlayerCivics_1 = require("../PlayerCivics");
 const buildings_1 = require("../../buildings/lib/buildings");
 /** The kinds of civic, in the tables' order, which is also what each one's upkeep goes by. */
@@ -42,11 +43,20 @@ exports.hasCivic = hasCivic;
 /** For how many turns yet there's Anarchy among `player`'s people. */
 const anarchyFor = (player, game) => { var _a, _b; return (_b = (_a = game.extension(PlayerCivics_1.playerCivics).getByPlayer(player)) === null || _a === void 0 ? void 0 : _a.anarchy()) !== null && _b !== void 0 ? _b : 0; };
 exports.anarchyFor = anarchyFor;
-/** Whether `player` knows how to govern by `civic`, or has a wonder that shows them. */
-const mayChoose = (player, { civicOptionType, techPrereq }, game) => techPrereq === undefined ||
+/**
+ * Whether `player` knows how to govern by `civic`, or has a wonder that shows them. Where the United Nations has everybody
+ *  govern by one, it's that and no other of its kind, whether or not they know how.
+ */
+const mayChoose = (player, { civicOptionType, key, techPrereq }, game) => {
+    const forced = (0, inForce_1.forcedCivics)(game).find((each) => { var _a; return ((_a = byKey.get(each)) === null || _a === void 0 ? void 0 : _a.civicOptionType) === civicOptionType; });
+    return forced === undefined
+        ? knowsHow(player, { civicOptionType, techPrereq }, game)
+        : forced === key;
+};
+exports.mayChoose = mayChoose;
+const knowsHow = (player, { civicOptionType, techPrereq, }, game) => techPrereq === undefined ||
     game.playerResearch.getByPlayer(player).completed((0, advanceTable_1.advanceOf)(techPrereq)) ||
     (0, buildings_1.workingFor)(player, game).some(({ entry }) => entry.civicOption === civicOptionType);
-exports.mayChoose = mayChoose;
 /** What `player` governs by, with the first they may have of its kind in place of any they no longer may: they've lost the wonder that showed them how. */
 const stillChosen = (player, game) => (0, exports.civicsOf)(player, game).map((civic) => (0, exports.mayChoose)(player, civic, game)
     ? civic

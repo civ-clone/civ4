@@ -3,7 +3,7 @@ import Player from '@civ-clone/core-player/Player';
 import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
 /** Whether anybody has carried out the Manhattan Project: then everybody may make nuclear weapons, and shelter from them. */
-export declare const areAllowed: (game: Pick<Game, 'extension'>) => boolean;
+export declare const areKnown: (game: Pick<Game, 'extension'>) => boolean;
 /** How far about it `unit` lays waste, or nothing for one that isn't a nuclear weapon. */
 export declare const blastOf: (unit: Unit) => number | null;
 /** Every tile no more than `range` from `tile`, whichever way, and `tile` itself. */
@@ -36,6 +36,11 @@ export declare const strikeTargets: (
   unit: Unit,
   game: WarGame & Pick<Game, 'cities' | 'players'>
 ) => Tile[];
+/** How many nuclear weapons in a hundred the best defence any of `victims` has would stop, if none of them got past it. */
+export declare const defenceOf: (
+  victims: Player[],
+  game: Pick<Game, 'extension'>
+) => number;
 /** How likely one of `unit`'s is to be stopped by the best defence any of `victims` has, in percent. */
 export declare const chanceOfStopping: (
   unit: Unit,

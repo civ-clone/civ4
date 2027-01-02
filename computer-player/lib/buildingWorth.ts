@@ -5,7 +5,10 @@ import City from '@civ-clone/core-city/City';
 import { Culture as CultureYield, Gold, Research } from '../../city/Yields';
 import { Game } from '@civ-clone/core-game';
 import { KnownBuilding } from '../../buildings/buildingTable';
+import Player from '@civ-clone/core-player/Player';
 import Yield from '@civ-clone/core-yield/Yield';
+import { civilizations } from '@civ-clone/base-game-end/lib/civilizations';
+import { stateReligionOf } from '../../religion/lib/religions';
 import { levelOf } from '../../culture/lib/cityCulture';
 import { maintenanceOf } from '../../treasury/lib/maintenance';
 import { reduceYield } from '@civ-clone/core-yield/lib/reduceYields';
@@ -17,6 +20,9 @@ const WANTED = 3,
 
 /** What all else there is to a wonder is worth, for each 100 it costs. */
 const A_WONDER = 1;
+
+/** What it's worth to have a council's seat. */
+const A_COUNCIL = 10;
 
 /** What a building is scored for by what it costs: as it is for one that costs this, and less for a dearer. */
 const USUAL_COST = 100;
@@ -41,6 +47,31 @@ const roomWorth = (more: number, left: number): number =>
     ? more * WANTED
     : Math.min(more, Math.max(0, 1 - left)) * WANTED +
       Math.max(0, more - Math.max(0, 1 - left)) * MAY_WANT;
+
+/** What it's worth to `player` to have a council meet with them: one of a religion more, the more there are who share it. */
+const councilWorth = (
+  player: Player,
+  { diploVoteType, stateReligion }: BuildingEntry,
+  game: Game
+): number => {
+  if (diploVoteType === undefined) {
+    return 0;
+  }
+
+  if (!stateReligion) {
+    return A_COUNCIL;
+  }
+
+  const everybody = civilizations(game.players.entries(), game.rules),
+    own = stateReligionOf(player, game);
+
+  return (
+    (2 *
+      A_COUNCIL *
+      everybody.filter((each) => stateReligionOf(each, game) === own).length) /
+    everybody.length
+  );
+};
 
 /**
  * How much good `building` would do `city`, which makes `yields`: by what the table says it gives, each thing in
@@ -105,7 +136,8 @@ export const buildingWorth = (
       (amount(Production) >= 8 ? 0.12 : 0.02) +
     (entry.defense ?? 0) * 0.005 +
     sum(entry.yieldChanges as { [name: string]: number } | undefined) +
-    (limit === null ? 0 : (A_WONDER * entry.cost) / 100)
+    (limit === null ? 0 : (A_WONDER * entry.cost) / 100) +
+    councilWorth(city.player(), entry, game)
   );
 };
 

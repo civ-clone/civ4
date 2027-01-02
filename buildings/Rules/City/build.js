@@ -111,6 +111,9 @@ const getRules = (game) => [
                     rule('veteran', (city) => (0, ever_1.bestLevelEver)(city.player(), game) >= entry.levelPrereq),
                 ]
                 : []),
+            ...(entry.stateReligion
+                ? [rule('state-religion', (city) => (0, religions_1.hasStateReligion)(city, game))]
+                : []),
             ...(entry.teamsPrereq !== undefined
                 ? [
                     rule('civilizations', () => (0, ever_1.civilizationsEver)(game) >= entry.teamsPrereq),

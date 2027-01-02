@@ -6,12 +6,7 @@ import { instance as availableCityBuildItemsRegistryInstance } from '@civ-clone/
  *  isn't built.
  */
 export const buildItems = buildingTable
-  .filter(
-    ({ entry }) =>
-      entry.cost > 0 &&
-      // Nobody has anything to ask of whoever has the Apostolic Palace yet.
-      !entry.stateReligion
-  )
+  .filter(({ entry }) => entry.cost > 0)
   .map(({ building }) => building);
 
 availableCityBuildItemsRegistryInstance.register(...buildItems);

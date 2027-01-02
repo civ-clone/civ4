@@ -16,7 +16,7 @@ for d in ('Assets','Warlords/Assets','Beyond the Sword/Assets'):
         for x in E.fromstring(re.sub(r'<\?xml[^>]*\?>','',t)).iter('TEXT'):
             e=x.find('English')
             if e is not None: names[x.findtext('Tag')]=(e.text or e.findtext('Text') or '').strip()
-DROP={'Description','ShortDescription','Adjective','UniqueNames','Cities','DerivativeCiv','Texture','EffectType','iEffectProbability','EntityEvent','HotKey','bRenderBelowWater','bMechanized','bUseLSystem','AudioUnitVictoryScript','AudioUnitDefeatScript','bMapCentering','bCenterInCity','bPlayable','bAIPlayable','WeLoveTheKing','iValue'}
+DROP={'Description','ShortDescription','Adjective','UniqueNames','Cities','DerivativeCiv','Texture','EffectType','iEffectProbability','EntityEvent','HotKey','bRenderBelowWater','bMechanized','bUseLSystem','AudioUnitVictoryScript','AudioUnitDefeatScript','PopupText','SecretaryGeneralText','bMapCentering','bCenterInCity','bPlayable','bAIPlayable','WeLoveTheKing','iValue'}
 YIELDS=['food','production','commerce']; COMMERCES=['gold','research','culture','espionage']
 def plain(s): return re.sub(r'\[[^\]]*\]','',s).split(':')[0].strip()
 def pascal(s):
@@ -24,7 +24,7 @@ def pascal(s):
     s=unicodedata.normalize('NFKD',s).encode('ascii','ignore').decode().replace("'",'').replace('.','')
     return ''.join(w[:1].upper()+w[1:] for w in re.split(r'[^A-Za-z0-9]+',s) if w)
 # Described by a sentence of the game's, so called by its id instead.
-PROSE={'hurries','votes','goodies','espionage','builds','victories','upkeeps','cultureLevels'}
+PROSE={'hurries','votes','voteSources','goodies','espionage','builds','victories','upkeeps','cultureLevels'}
 rows={n:table(game,n) for n in TABLES}; key={}
 for n,t in rows.items():
     used=set(); prose=n in PROSE

@@ -5,6 +5,7 @@ import './city';
 import './civics';
 import './civilizations';
 import './computer-player';
+import './councils';
 import './culture';
 import './difficulty';
 import './diplomacy';

@@ -2,6 +2,7 @@ import { CivicEntry, civics } from '../../tables/civics';
 import { Game } from '@civ-clone/core-game';
 import Player from '@civ-clone/core-player/Player';
 import { advanceOf } from '../../science/advanceTable';
+import { forcedCivics } from '../../councils/lib/inForce';
 import { playerCivics } from '../PlayerCivics';
 import { workingFor } from '../../buildings/lib/buildings';
 
@@ -76,10 +77,33 @@ export const anarchyFor = (
   game: Pick<Game, 'extension'>
 ): number => game.extension(playerCivics).getByPlayer(player)?.anarchy() ?? 0;
 
-/** Whether `player` knows how to govern by `civic`, or has a wonder that shows them. */
+/**
+ * Whether `player` knows how to govern by `civic`, or has a wonder that shows them. Where the United Nations has everybody
+ *  govern by one, it's that and no other of its kind, whether or not they know how.
+ */
 export const mayChoose = (
   player: Player,
-  { civicOptionType, techPrereq }: CivicEntry,
+  { civicOptionType, key, techPrereq }: CivicEntry,
+  game: Pick<
+    Game,
+    'cities' | 'cityImprovements' | 'extension' | 'playerResearch'
+  >
+): boolean => {
+  const forced = forcedCivics(game).find(
+    (each) => byKey.get(each)?.civicOptionType === civicOptionType
+  );
+
+  return forced === undefined
+    ? knowsHow(player, { civicOptionType, techPrereq }, game)
+    : forced === key;
+};
+
+const knowsHow = (
+  player: Player,
+  {
+    civicOptionType,
+    techPrereq,
+  }: Pick<CivicEntry, 'civicOptionType' | 'techPrereq'>,
   game: Pick<Game, 'cities' | 'cityImprovements' | 'playerResearch'>
 ): boolean =>
   techPrereq === undefined ||
