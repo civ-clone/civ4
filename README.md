@@ -40,14 +40,16 @@ first, then Warlords', then the original game's, as the game does.
   [Deals](https://github.com/civ-clone/plugin-deals), where they can talk to a leader they've met and ask for peace.
   Without it computer players don't choose to, as there would be no way to end it: a war a person declares on one goes
   on, and doesn't keep it from others. They don't yet have allies or vassals, and what comes of those counts for nothing
-  until they do. Nor does what trade has been worth.
+  until they do. With Deals, what trade has been worth counts as the original has it, by what an add-on says each thing
+  is worth: for somebody who gives more than they get, and against somebody who trades with whoever a leader likes
+  least.
 - Leaders come to people of their own accord: to ask for an advance, or for a religion or a civic to be taken up, a war
   joined or trade broken off with somebody, to demand gold or an advance, to give one, and to open borders. When, how
   often, in which order and what comes of the answer follow how the original goes about it. They don't demand maps or
   resources yet, or offer pacts, and what somebody is thought to have put by leaves out what their units' upgrades
   would cost. Saying nothing for a turn is a refusal. They demand nothing of a person who would have no way to end the
   war it may come to, as in a game without the Deals add-on, nor ask them to join one. Of each other they ask only for
-  open borders.
+  open borders and, with Deals, trades.
 - What civics do for corporations is to come. What a computer player takes up is by what it does for them. Everything's
   prices are those of a game at Normal speed. Who goes first when a player can't pay their units is our own guess at
   what each is for, as the original's table of that isn't here. A city set to choose for itself while it makes Wealth
