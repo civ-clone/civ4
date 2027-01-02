@@ -3,6 +3,7 @@ import './buildings';
 import './city';
 import './civics';
 import './civilizations';
+import './computer-player';
 import './culture';
 import './difficulty';
 import './diplomacy';

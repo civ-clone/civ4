@@ -6,6 +6,7 @@ require("./buildings");
 require("./city");
 require("./civics");
 require("./civilizations");
+require("./computer-player");
 require("./culture");
 require("./difficulty");
 require("./diplomacy");

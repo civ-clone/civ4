@@ -4,7 +4,8 @@ Civilization IV's rules for civ-clone: Beyond the Sword, version 3.19. So far it
 the advances, the difficulty levels, the years, the world with its resources and improvements, units and their
 promotions, buildings and cities, their culture and borders, its civilizations and leaders, the civics they govern by,
 their religions, their great people and golden ages, how a game begins and who's met in it, the barbarians, how people
-tire of war, score and the ways a game ends, and no game can be played with it yet.
+tire of war, score and the ways a game ends, and how computer players play it with `@civ-clone/simple-ai-client`. No app
+offers it yet.
 
 `tables` has the numbers of the game's own rules files, made by `tools/make-tables.py` from a player's own copy:
 
@@ -14,8 +15,8 @@ npm run prettier:format
 ```
 
 They are numbers, flags and short names. None of the game's prose, art, sound or city lists is here, and none may be
-added. An entry leaves out whatever is none or nothing, what only draws or sounds, which jobs the original's own
-computer players give each unit, and the prices of its Advanced Start. A file is read from Beyond the Sword's folder
+added. An entry leaves out whatever is none or nothing, what only draws or sounds, and the prices of its
+Advanced Start. A file is read from Beyond the Sword's folder
 first, then Warlords', then the original game's, as the game does.
 
 ## Not yet
@@ -29,12 +30,14 @@ first, then Warlords', then the original game's, as the game does.
 - What a city's resources bring is worked out from the roads, rivers and waters that join it to them, but ships don't
   blockade it, and nobody trades a resource away. Coal and Oil no city is joined to don't do for a Railroad beside
   them.
-- Leaders differ in what they're good at, but not yet in how the computer plays them. Computer players do nothing yet
-  with their great people.
+- How computer players settle, work their land, build, learn, and weigh a battle, a civic or a religion is ours, not
+  the original's. They don't yet think anything of each other, draft or hurry anything, or send anybody on a religion's
+  missions. Nor do they weigh their odds by how far a unit can wear another down without beating it.
 - What civics do for corporations is to come. Nobody's asked to take up a civic or a religion by somebody else, and
-  computer players don't yet take any up. Everything's prices are those of a game at Normal speed. Who goes first when
-  a player can't pay their units is our own guess at what each is for, as the original's table of that isn't here. A
-  city set to choose for itself while it makes Wealth goes on with that until something else is queued.
+  what a computer player takes up is by what it does for them. Everything's prices are those of a game at Normal speed.
+  Who goes first when a player can't pay their units is our own guess at what each is for, as the original's table of
+  that isn't here. A city set to choose for itself while it makes Wealth goes on with that until something else is
+  queued.
 - Nobody's held off land for a while after a city there is taken, a unit that's sent home and has nowhere to go stays
   where it is, and a bombardment doesn't wear down what a city's walls or culture do for it.
 - A Citizen somebody has chosen to leave idle can't be told from one with nothing to do, so goes to work once their
@@ -65,8 +68,7 @@ first, then Warlords', then the original game's, as the game does.
 - A village that somebody's borders reach stays there until a unit of theirs goes in. A unit on a hill or a mountain
   sees a tile further whatever is in the way, and woods and hills hide nothing.
 - A mine that's worked never turns up a resource nobody knew of.
-- Barbarians and beasts come, but until computer players do they stay where they came and their cities make nothing.
-  Where a barbarians' city goes is chosen by what's around it, as a start is, and its name is from a list of our own.
+- Where a barbarians' city goes is chosen by what's around it, as a start is, and its name is from a list of our own.
 - A game can be won by conquest, domination, culture or the best score when time's up. The spaceship and the United
   Nations are to come. A civilization with units and no city still stands in the way of a conquest. Land counts to a
   score as soon as it's held, where the original waits twenty turns, and of two with the same score at the end one

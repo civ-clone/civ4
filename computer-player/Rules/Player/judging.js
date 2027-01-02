@@ -1,0 +1,133 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.getRules = void 0;
+// What the shared computer players ask a game for, about settling, the land, battles and what cities build. This is ours,
+//  not how the original's decide.
+const unitTable_1 = require("../../../unit/unitTable");
+const BattleOdds_1 = require("@civ-clone/base-strategy-ai/Rules/BattleOdds");
+const CitySite_1 = require("@civ-clone/base-strategy-ai/Rules/CitySite");
+const BuildPriority_1 = require("@civ-clone/core-city-build/Rules/BuildPriority");
+const CityImprovement_1 = require("@civ-clone/core-city-improvement/CityImprovement");
+const Criterion_1 = require("@civ-clone/core-rule/Criterion");
+const Defence_1 = require("@civ-clone/core-unit/Yields/Defence");
+const Effect_1 = require("@civ-clone/core-rule/Effect");
+const High_1 = require("@civ-clone/core-rule/Priorities/High");
+const Roles_1 = require("@civ-clone/base-unit-role/Roles");
+const roleOf_1 = require("@civ-clone/base-unit-role/roleOf");
+const Attacker_1 = require("@civ-clone/base-strategy-ai/Rules/Attacker");
+const Expansion_1 = require("@civ-clone/base-leader-personality/Rules/Player/Expansion");
+const ExplorersWanted_1 = require("@civ-clone/base-strategy-ai/Rules/ExplorersWanted");
+const LandWork_1 = require("../../lib/LandWork");
+const Settling_1 = require("../../lib/Settling");
+const SettlersFirst_1 = require("@civ-clone/base-strategy-ai/Rules/SettlersFirst");
+const TerrainJobs_1 = require("@civ-clone/base-strategy-terrain-work/Rules/TerrainJobs");
+const TerrainWorkSite_1 = require("@civ-clone/base-strategy-terrain-work/Rules/TerrainWorkSite");
+const TerrainWorkersWanted_1 = require("@civ-clone/base-strategy-ai/Rules/TerrainWorkersWanted");
+const UnitsWanted_1 = require("@civ-clone/base-strategy-ai/Rules/UnitsWanted");
+const Fortifies_1 = require("@civ-clone/base-unit-trait-fortifies/Fortifies");
+const traits_1 = require("@civ-clone/core-unit/traits");
+const guards_1 = require("../../lib/guards");
+const UnitWorth_1 = require("@civ-clone/base-strategy-ai/Rules/UnitWorth");
+const SeaWork_1 = require("../../lib/SeaWork");
+const Units_1 = require("../../../unit/Units");
+const enemies_1 = require("../../../diplomacy/lib/enemies");
+const buildingWorth_1 = require("../../lib/buildingWorth");
+const territory_1 = require("../../../unit/lib/territory");
+const buildingTable_1 = require("../../../buildings/buildingTable");
+const odds_1 = require("../../lib/odds");
+/** How keen a player with no Workers is on some, beside other units. */
+const WORKERS = 8;
+/** And one large enough for Settlers, with nobody to go with them. */
+const ESCORT = 20;
+/** The most units out exploring at once. */
+const EXPLORERS = 1;
+const NO_SITE = { worth: 0, crowded: false };
+const getRules = (game) => {
+    const landWork = new LandWork_1.LandWork(game), seaWork = new SeaWork_1.default(game), settling = new Settling_1.Settling(game), 
+    // How many of `UnitType` a player has or has on order.
+    countOf = (player, UnitType) => game.units
+        .getByPlayer(player)
+        .filter((unit) => unit.constructor === UnitType).length +
+        game.cities
+            .getByPlayer(player)
+            .filter((city) => {
+            var _a;
+            return ((_a = game.cityBuilds.getByCity(city).building()) === null || _a === void 0 ? void 0 : _a.item()) ===
+                UnitType;
+        }).length;
+    return [
+        new CitySite_1.CitySite('civ4-computer-player:player/city-site', new Effect_1.default((player, tile) => { var _a; return (_a = settling.site(player, tile)) !== null && _a !== void 0 ? _a : NO_SITE; })),
+        // Its units have the one strength, to attack and defend with.
+        new Attacker_1.default('civ4-computer-player:unit/attacker', new Effect_1.default((UnitType) => (0, roleOf_1.hasRole)(UnitType, Roles_1.AttackRole, game.rules))),
+        new Expansion_1.default('civ4-computer-player:player/expansion/means', new Criterion_1.default((player) => !settling.roomToGrow(player)), new Effect_1.default(() => 0)),
+        new SettlersFirst_1.default('civ4-computer-player:city/settlers-first', new Criterion_1.default((city) => settling.settlersFirst(city)), new Effect_1.default(() => true)),
+        new TerrainWorkersWanted_1.default('civ4-computer-player:player/workers-wanted', new Effect_1.default((player) => settling.workersWanted(player))),
+        // Beasts have most of those who go far.
+        new ExplorersWanted_1.default('civ4-computer-player:player/explorers-wanted', new Effect_1.default(() => EXPLORERS)),
+        // Workers cost a city no people, so even one of a single person makes some. The shared computer players see to it in
+        //  any larger, while there's work for them.
+        new UnitsWanted_1.default('civ4-computer-player:city/units-wanted/workers', new Criterion_1.default((city, offers) => offers.some(({ unit }) => unit === Units_1.Workers)), new Criterion_1.default((city) => game.cityGrowth.getByCity(city).size() <= 1), new Effect_1.default((city) => {
+            const player = city.player();
+            return {
+                unit: Units_1.Workers,
+                need: WORKERS,
+                have: countOf(player, Units_1.Workers),
+                wanted: settling.workersWanted(player),
+            };
+        })),
+        // Strength tells by far more than its own amount in a battle, so a few who are strong are worth more than many who aren't.
+        new UnitWorth_1.default('civ4-computer-player:city/unit-worth', new Effect_1.default((city, UnitType, YieldType, strength) => {
+            var _a;
+            const { cityAttack = 0, cityDefense = 0 } = (_a = (0, unitTable_1.unitEntry)(UnitType)) !== null && _a !== void 0 ? _a : {};
+            return ((strength *
+                (1 +
+                    (YieldType === Defence_1.default
+                        ? cityDefense
+                        : cityAttack) /
+                        100)) **
+                2);
+        })),
+        // A boat for each of its waters with something in it, and as they're used up, one at a time.
+        new UnitsWanted_1.default('civ4-computer-player:city/units-wanted/work-boat', new Criterion_1.default((city, offers) => offers.some(({ unit }) => unit === Units_1.WorkBoat)), new Effect_1.default((city) => {
+            const player = city.player();
+            return {
+                unit: Units_1.WorkBoat,
+                need: WORKERS,
+                have: countOf(player, Units_1.WorkBoat),
+                wanted: Math.min(1, seaWork.sites(player).length),
+            };
+        })),
+        // Somebody to go with a city's Settlers, before it has any: the best there is for what they cost.
+        new UnitsWanted_1.default('civ4-computer-player:city/units-wanted/escort', new Criterion_1.default((city) => settling.wantsToSettle(city)), new Effect_1.default((city, offers) => {
+            const worth = ({ cost, unit }) => {
+                var _a, _b;
+                return (0, UnitWorth_1.unitWorth)(game.rules, city, unit, Defence_1.default, (_b = (_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.combat) !== null && _b !== void 0 ? _b : 0) / cost;
+            }, [best] = offers
+                .filter(({ unit }) => {
+                var _a;
+                return ((_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.domain) === 'Land' &&
+                    (0, traits_1.hasTrait)(unit, Fortifies_1.default, game.rules);
+            })
+                .sort((a, b) => worth(b) - worth(a));
+            return best === undefined
+                ? null
+                : {
+                    unit: best.unit,
+                    need: ESCORT,
+                    have: (0, guards_1.guardsOn)(city.tile(), city.player(), game).length,
+                    wanted: guards_1.GUARDS_TO_SETTLE,
+                };
+        })),
+        new TerrainJobs_1.default('civ4-computer-player:tile/terrain-jobs', new Effect_1.default((tile, player) => landWork.jobs(tile, player))),
+        new TerrainWorkSite_1.default('civ4-computer-player:tile/terrain-work-site', new Effect_1.default((tile, player, job) => landWork.allows(tile, player, job))),
+        new BattleOdds_1.default('civ4-computer-player:unit/battle-odds/at-peace', new High_1.default(), 
+        // A Privateer could, with nobody the wiser, but the shared computer players don't weigh whom they'd wrong.
+        new Criterion_1.default((attacker, defender) => (0, territory_1.hidesNationality)(attacker) &&
+            !(0, enemies_1.areEnemies)(attacker.player(), defender.player(), game)), new Effect_1.default(() => 0)),
+        new BattleOdds_1.default('civ4-computer-player:unit/battle-odds/rounds', new Effect_1.default((attacker, defender, attack, defence) => (0, odds_1.oddsOf)(attacker, defender, attack.value(), defence.value(), game))),
+        new BuildPriority_1.default('civ4-computer-player:city/build-priority', new Criterion_1.default((cityBuild, item) => Object.prototype.isPrototypeOf.call(CityImprovement_1.default, item) && (0, buildingTable_1.knownBuilding)(item) !== null), new Effect_1.default((cityBuild, item, yields) => (0, buildingWorth_1.buildingScore)(cityBuild.city(), (0, buildingTable_1.knownBuilding)(item), yields, game))),
+    ];
+};
+exports.getRules = getRules;
+exports.default = exports.getRules;
+//# sourceMappingURL=judging.js.map

@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.grownUp = exports.knownRoute = exports.knownImprovement = exports.routeTable = exports.improvementTable = void 0;
+const byClass_1 = require("../lib/byClass");
 const tileImprovements = require("./TileImprovements");
 const builds_1 = require("../tables/builds");
 const improvements_1 = require("../tables/improvements");
@@ -22,15 +23,10 @@ exports.routeTable = routes_1.routes.map((entry) => ({
     entry,
     build: builds_1.builds.find(({ routeType }) => routeType === entry.key),
 }));
-const knownImprovement = (improvement) => {
-    var _a;
-    return (_a = exports.improvementTable.find(({ improvement: ImprovementType }) => improvement === ImprovementType || improvement instanceof ImprovementType)) !== null && _a !== void 0 ? _a : null;
-};
+const improvementOf = (0, byClass_1.default)(exports.improvementTable, ({ improvement }) => improvement), routeOf = (0, byClass_1.default)(exports.routeTable, ({ improvement }) => improvement);
+const knownImprovement = (improvement) => improvementOf(improvement);
 exports.knownImprovement = knownImprovement;
-const knownRoute = (improvement) => {
-    var _a;
-    return (_a = exports.routeTable.find(({ improvement: ImprovementType }) => improvement === ImprovementType || improvement instanceof ImprovementType)) !== null && _a !== void 0 ? _a : null;
-};
+const knownRoute = (improvement) => routeOf(improvement);
 exports.knownRoute = knownRoute;
 /** The last of what `known` grows into: itself, if it doesn't grow. */
 const grownUp = (known) => {

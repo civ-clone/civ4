@@ -146,6 +146,7 @@ export const play = async (
     player,
     rival,
     barbarians,
+    world,
     at: (x: number, y: number): Tile => world.get(x, y),
     place: (UnitType: typeof Unit, by: Player, x: number, y: number): Unit =>
       new (UnitType as unknown as new (...args: unknown[]) => Unit)(

@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.suits = exports.featureEntry = exports.terrainEntry = exports.featureTable = exports.terrainTable = void 0;
+const byClass_1 = require("../lib/byClass");
 const features = require("./TerrainFeatures");
 const terrainClasses = require("./Terrains");
 const features_1 = require("../tables/features");
@@ -22,17 +23,12 @@ exports.featureTable = features_1.features.map((entry) => ({
     feature: features[entry.key === 'Ice' ? 'SeaIce' : entry.key],
     entry,
 }));
+const ofTerrain = (0, byClass_1.default)(exports.terrainTable, ({ terrain }) => terrain), ofFeature = (0, byClass_1.default)(exports.featureTable, ({ feature }) => feature);
 /** What the table says of `terrain`, or nothing of one an add-on brings. */
-const terrainEntry = (terrain) => {
-    var _a, _b;
-    return (_b = (_a = exports.terrainTable.find(({ terrain: TerrainType }) => terrain instanceof TerrainType)) === null || _a === void 0 ? void 0 : _a.entry) !== null && _b !== void 0 ? _b : null;
-};
+const terrainEntry = (terrain) => { var _a, _b; return (_b = (_a = ofTerrain(terrain)) === null || _a === void 0 ? void 0 : _a.entry) !== null && _b !== void 0 ? _b : null; };
 exports.terrainEntry = terrainEntry;
 /** And of `feature`: nothing of a Hill, a river or a resource, which aren't the table's. */
-const featureEntry = (feature) => {
-    var _a, _b;
-    return (_b = (_a = exports.featureTable.find(({ feature: FeatureType }) => feature instanceof FeatureType)) === null || _a === void 0 ? void 0 : _a.entry) !== null && _b !== void 0 ? _b : null;
-};
+const featureEntry = (feature) => { var _a, _b; return (_b = (_a = ofFeature(feature)) === null || _a === void 0 ? void 0 : _a.entry) !== null && _b !== void 0 ? _b : null; };
 exports.featureEntry = featureEntry;
 /** Whether the table lets `FeatureType` be on `terrain`. */
 const suits = (FeatureType, terrain) => {

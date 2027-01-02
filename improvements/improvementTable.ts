@@ -1,3 +1,4 @@
+import byClass from '../lib/byClass';
 import * as tileImprovements from './TileImprovements';
 import { BuildEntry, builds } from '../tables/builds';
 import { ImprovementEntry, improvements } from '../tables/improvements';
@@ -38,21 +39,19 @@ export const routeTable: KnownRoute[] = routes.map((entry) => ({
   build: builds.find(({ routeType }) => routeType === entry.key)!,
 }));
 
+const improvementOf = byClass(
+    improvementTable,
+    ({ improvement }) => improvement
+  ),
+  routeOf = byClass(routeTable, ({ improvement }) => improvement);
+
 export const knownImprovement = (
   improvement: TileImprovement | typeof TileImprovement
-): KnownImprovement | null =>
-  improvementTable.find(
-    ({ improvement: ImprovementType }) =>
-      improvement === ImprovementType || improvement instanceof ImprovementType
-  ) ?? null;
+): KnownImprovement | null => improvementOf(improvement);
 
 export const knownRoute = (
   improvement: TileImprovement | typeof TileImprovement
-): KnownRoute | null =>
-  routeTable.find(
-    ({ improvement: ImprovementType }) =>
-      improvement === ImprovementType || improvement instanceof ImprovementType
-  ) ?? null;
+): KnownRoute | null => routeOf(improvement);
 
 /** The last of what `known` grows into: itself, if it doesn't grow. */
 export const grownUp = (known: KnownImprovement): KnownImprovement => {

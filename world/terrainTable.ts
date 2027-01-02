@@ -1,3 +1,4 @@
+import byClass from '../lib/byClass';
 import * as features from './TerrainFeatures';
 import * as terrainClasses from './Terrains';
 import { FeatureEntry, features as featureEntries } from '../tables/features';
@@ -32,17 +33,16 @@ export const featureTable: {
   entry,
 }));
 
+const ofTerrain = byClass(terrainTable, ({ terrain }) => terrain),
+  ofFeature = byClass(featureTable, ({ feature }) => feature);
+
 /** What the table says of `terrain`, or nothing of one an add-on brings. */
 export const terrainEntry = (terrain: Terrain): TerrainEntry | null =>
-  terrainTable.find(
-    ({ terrain: TerrainType }) => terrain instanceof TerrainType
-  )?.entry ?? null;
+  ofTerrain(terrain)?.entry ?? null;
 
 /** And of `feature`: nothing of a Hill, a river or a resource, which aren't the table's. */
 export const featureEntry = (feature: TerrainFeature): FeatureEntry | null =>
-  featureTable.find(
-    ({ feature: FeatureType }) => feature instanceof FeatureType
-  )?.entry ?? null;
+  ofFeature(feature)?.entry ?? null;
 
 /** Whether the table lets `FeatureType` be on `terrain`. */
 export const suits = (
