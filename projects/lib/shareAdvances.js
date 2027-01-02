@@ -28,9 +28,14 @@ const shareAdvance = (AdvanceType, game) => game
     isBehind(player, AdvanceType, game))
     .forEach((player) => game.playerResearch.getByPlayer(player).addAdvance(AdvanceType));
 exports.shareAdvance = shareAdvance;
-/** The same of all there is to know. */
-const shareEverything = (game) => game.advances
-    .entries()
-    .forEach((AdvanceType) => (0, exports.shareAdvance)(AdvanceType, game));
+/** The same of all there is to know, for as long as anybody has it. */
+const shareEverything = (game) => {
+    if (game.extension(ProjectRegistry_1.projectsDone).count(Projects_1.Internet) === 0) {
+        return;
+    }
+    game.advances
+        .entries()
+        .forEach((AdvanceType) => (0, exports.shareAdvance)(AdvanceType, game));
+};
 exports.shareEverything = shareEverything;
 //# sourceMappingURL=shareAdvances.js.map

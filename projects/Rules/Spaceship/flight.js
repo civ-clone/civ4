@@ -12,7 +12,9 @@ const calendar_1 = require("../../../game-year/lib/calendar");
 const getRules = ({ turn, }) => [
     new Launchable_1.default('civ4-projects:spaceship/launchable', new Effect_1.default((spaceship) => (0, ship_1.canFly)(spaceship))),
     new ChanceOfSuccess_1.default('civ4-projects:spaceship/chance-of-success', new Effect_1.default((spaceship) => (0, ship_1.chanceOf)(spaceship) / 100)),
-    new FlightTurns_1.default('civ4-projects:spaceship/flight-turns', new Effect_1.default((spaceship) => (0, ship_1.flightTurns)(spaceship))),
+    new FlightTurns_1.default('civ4-projects:spaceship/flight-turns', 
+    // The end of the turn it leaves in is the first of them.
+    new Effect_1.default((spaceship) => (0, ship_1.flightTurns)(spaceship) - 1)),
     // The same, in years from when it left, or would if it left now.
     new FlightTime_1.default('civ4-projects:spaceship/flight-time', new Effect_1.default((spaceship) => {
         const launched = spaceship.launched(), from = launched === false ? turn.value() : launched;

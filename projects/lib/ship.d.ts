@@ -15,7 +15,10 @@ export declare const canFly: (spaceship: Spaceship) => boolean;
 export declare const chanceOf: (spaceship: Spaceship) => number;
 /** How many turns the ship takes to arrive: longer with fewer engines and thrusters than it has room for. */
 export declare const flightTurns: (spaceship: Spaceship) => number;
-/** How many turns a ship in flight has left to go, and none at all for one that isn't. */
+/**
+ * How many turns' ends a ship in flight has still to go, the one it left in among them and the one it's due at the last:
+ *  1 at that. Nothing for one that isn't in flight.
+ */
 export declare const turnsLeft: (
   spaceship: Spaceship,
   { turn }: Pick<Game, 'turn'>

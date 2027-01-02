@@ -1,5 +1,6 @@
 import { ApolloProgramme } from '../../Projects';
 import City from '@civ-clone/core-city/City';
+import Created from '@civ-clone/core-city/Rules/Created';
 import Criterion from '@civ-clone/core-rule/Criterion';
 import Effect from '@civ-clone/core-rule/Effect';
 import { Game } from '@civ-clone/core-game';
@@ -12,8 +13,8 @@ import { capitalOf } from '@civ-clone/base-city-improvement-rules/lib/capitalCha
 import { projectsDone } from '../../ProjectRegistry';
 import { shipFor } from '../../lib/ship';
 
-/** A ship in flight is lost with its player's capital. One that hasn't left isn't, and another can be built. */
-export const getRules = (game: Game): (Lost | ShipLost)[] => [
+/** A ship in flight is lost with its player's capital. One that hasn't left isn't, and another can be begun. */
+export const getRules = (game: Game): (Created | Lost | ShipLost)[] => [
   new Lost(
     'civ4-projects:city/lost/ship',
     // Asked before they're given another: one who has no capital now has just lost it.
@@ -42,6 +43,17 @@ export const getRules = (game: Game): (Lost | ShipLost)[] => [
     ),
     new Effect((spaceship: Spaceship): void => {
       shipFor(spaceship.player(), game);
+    })
+  ),
+  // Whoever had no city left to begin it in, and has one again.
+  new Created(
+    'civ4-projects:city/created/begin-again',
+    new Criterion(
+      (city: City): boolean =>
+        game.extension(projectsDone).count(ApolloProgramme, city.player()) > 0
+    ),
+    new Effect((city: City): void => {
+      shipFor(city.player(), game);
     })
   ),
 ];

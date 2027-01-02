@@ -9,7 +9,7 @@ const Priorities_1 = require("@civ-clone/core-rule/Priorities");
 const getRules = (game) => [
     new End_1.default('civ4-projects:turn/end/lost-on-arrival', new Priorities_1.High(), new Effect_1.default(() => game.spaceships
         .entries()
-        .filter((spaceship) => (0, ship_1.turnsLeft)(spaceship, game) === 0)
+        .filter((spaceship) => (0, ship_1.turnsLeft)(spaceship, game) === 1)
         .filter((spaceship) => game.rng() * 100 >= (0, ship_1.chanceOf)(spaceship))
         .forEach((spaceship) => spaceship.lose()))),
 ];

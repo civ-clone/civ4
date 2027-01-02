@@ -14,7 +14,7 @@ export const getRules = (
     new Effect((): void =>
       game.spaceships
         .entries()
-        .filter((spaceship) => turnsLeft(spaceship, game) === 0)
+        .filter((spaceship) => turnsLeft(spaceship, game) === 1)
         .filter((spaceship) => game.rng() * 100 >= chanceOf(spaceship))
         .forEach((spaceship) => spaceship.lose())
     )

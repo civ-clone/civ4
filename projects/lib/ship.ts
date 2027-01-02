@@ -76,7 +76,10 @@ export const flightTurns = (spaceship: Spaceship): number =>
       100
   );
 
-/** How many turns a ship in flight has left to go, and none at all for one that isn't. */
+/**
+ * How many turns' ends a ship in flight has still to go, the one it left in among them and the one it's due at the last:
+ *  1 at that. Nothing for one that isn't in flight.
+ */
 export const turnsLeft = (
   spaceship: Spaceship,
   { turn }: Pick<Game, 'turn'>
@@ -85,5 +88,5 @@ export const turnsLeft = (
 
   return launched === false || spaceship.successful() !== null
     ? null
-    : Math.max(0, launched + flightTurns(spaceship) - turn.value());
+    : Math.max(1, launched + flightTurns(spaceship) - turn.value());
 };

@@ -10,7 +10,11 @@ import Unit from '@civ-clone/core-unit/Unit';
 import { isPart, knownProject } from '../../projects/projectTable';
 import { unitEntry } from '../../unit/unitTable';
 import { knownBuilding } from '../../buildings/buildingTable';
-import { buildingsIn, workingIn } from '../../buildings/lib/buildings';
+import {
+  buildingsIn,
+  workingFor,
+  workingIn,
+} from '../../buildings/lib/buildings';
 
 /** What adds to what a city makes of something, and by how many percent. */
 export type Modifier = [source: string, percent: number];
@@ -72,6 +76,15 @@ export const productionModifiers = (
     ...Object.entries(
       (building ?? project)?.entry.bonusProductionModifiers ?? {}
     ).filter(([key]) => resources.has(key)),
+    // What's for space wherever it's made.
+    ...(isForSpace
+      ? workingFor(city.player(), game).map(
+          ({ building, entry }): Modifier => [
+            building.name,
+            entry.globalSpaceProductionModifier ?? 0,
+          ]
+        )
+      : []),
     ...workingIn(city, game).map(
       ({ building, entry }): Modifier => [
         building.name,

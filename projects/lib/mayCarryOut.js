@@ -31,6 +31,10 @@ const isReadyFor = (known, city, game) => {
     }
     return (!(0, projectTable_1.isPart)(known) ||
         (done.count(Projects_1.ApolloProgramme, city.player()) > 0 &&
+            // Nor is another built by whoever's has arrived, where the game goes on after that.
+            !game.spaceships
+                .getBy('player', city.player())
+                .some((spaceship) => spaceship.successful() === true) &&
             // Nothing more goes on a ship that has left.
             ((_b = (_a = game.spaceships.getActiveByPlayer(city.player())) === null || _a === void 0 ? void 0 : _a.launched()) !== null && _b !== void 0 ? _b : false) === false));
 };

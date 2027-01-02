@@ -6,7 +6,7 @@ const projects_1 = require("../tables/projects");
 const AvailableCityBuildItemsRegistry_1 = require("@civ-clone/core-city-build/AvailableCityBuildItemsRegistry");
 /**
  * What a city can be asked to build. Not what comes of a great person or a religion's founding, which costs nothing and
- *  isn't built; nor, until there are projects, what needs one of those.
+ *  isn't built; nor, until the Manhattan Project can be carried out, what needs it.
  */
 exports.buildItems = buildingTable_1.buildingTable
     .filter(({ entry }) => entry.cost > 0 &&

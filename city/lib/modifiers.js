@@ -35,6 +35,16 @@ const productionModifiers = (city, item, game) => {
             : []),
         // What it's made of comes ready to hand.
         ...Object.entries((_c = (_b = (building !== null && building !== void 0 ? building : project)) === null || _b === void 0 ? void 0 : _b.entry.bonusProductionModifiers) !== null && _c !== void 0 ? _c : {}).filter(([key]) => resources.has(key)),
+        // What's for space wherever it's made.
+        ...(isForSpace
+            ? (0, buildings_1.workingFor)(city.player(), game).map(({ building, entry }) => {
+                var _a;
+                return [
+                    building.name,
+                    (_a = entry.globalSpaceProductionModifier) !== null && _a !== void 0 ? _a : 0,
+                ];
+            })
+            : []),
         ...(0, buildings_1.workingIn)(city, game).map(({ building, entry }) => {
             var _a, _b, _c, _d, _e, _f, _g, _h, _j;
             return [

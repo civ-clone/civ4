@@ -20,6 +20,6 @@ export declare const shareAdvance: (
   AdvanceType: typeof Advance,
   game: ShareGame
 ) => void;
-/** The same of all there is to know. */
+/** The same of all there is to know, for as long as anybody has it. */
 export declare const shareEverything: (game: ShareGame) => void;
 export {};

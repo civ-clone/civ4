@@ -27,7 +27,8 @@ export const getRules = ({
   ),
   new FlightTurns(
     'civ4-projects:spaceship/flight-turns',
-    new Effect((spaceship: Spaceship): number => flightTurns(spaceship))
+    // The end of the turn it leaves in is the first of them.
+    new Effect((spaceship: Spaceship): number => flightTurns(spaceship) - 1)
   ),
   // The same, in years from when it left, or would if it left now.
   new FlightTime(

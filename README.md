@@ -67,7 +67,8 @@ first, then Warlords', then the original game's, as the game does.
 - The Manhattan Project, SDI and Bomb Shelters wait for nuclear weapons, and the Apostolic Palace has nothing yet to put
   to anybody.
 - When a computer player's spaceship leaves follows how the original goes about it: once it's sure to arrive, or while it
-  might beat one that's on its way. Which of its parts they build first, and how much they want the Internet, is ours.
+  might beat one that's on its way. Which of its parts they build first, and how much they want the Internet, is ours. Of two
+  ships due at once the one whose player comes first arrives, where in the original it's either.
 - Whoever learns what a religion comes of before they've a city has it founded once they do, where in the original it's
   nobody's. Only those who don't fight go into another player's city, borders open or not, and a route ends there
   rather than going on through.

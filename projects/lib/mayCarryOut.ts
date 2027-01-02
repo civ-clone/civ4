@@ -55,6 +55,10 @@ export const isReadyFor = (
   return (
     !isPart(known) ||
     (done.count(ApolloProgramme, city.player()) > 0 &&
+      // Nor is another built by whoever's has arrived, where the game goes on after that.
+      !game.spaceships
+        .getBy('player', city.player())
+        .some((spaceship) => spaceship.successful() === true) &&
       // Nothing more goes on a ship that has left.
       (game.spaceships.getActiveByPlayer(city.player())?.launched() ??
         false) === false)

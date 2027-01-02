@@ -64,8 +64,13 @@ export const shareAdvance = (
       game.playerResearch.getByPlayer(player).addAdvance(AdvanceType)
     );
 
-/** The same of all there is to know. */
-export const shareEverything = (game: ShareGame): void =>
+/** The same of all there is to know, for as long as anybody has it. */
+export const shareEverything = (game: ShareGame): void => {
+  if (game.extension(projectsDone).count(Internet) === 0) {
+    return;
+  }
+
   game.advances
     .entries()
     .forEach((AdvanceType) => shareAdvance(AdvanceType, game));
+};

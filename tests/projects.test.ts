@@ -29,6 +29,8 @@ import { Laboratory, Palace } from '../buildings/Buildings';
 import LaunchSpaceship from '@civ-clone/base-player-action-launch-spaceship/LaunchSpaceship';
 import Part from '@civ-clone/core-spaceship/Part';
 import Player from '@civ-clone/core-player/Player';
+import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
+import { SpaceElevator } from '../buildings/Wonders';
 import { Deity } from '../difficulty/Difficulties';
 import { advanceOf } from '../science/advanceTable';
 import { expect } from 'chai';
@@ -95,8 +97,8 @@ const play = async () => {
       game.extension(projectsDone).count(Type, by),
     end: (turns: number): void => {
       for (let count = 0; count < turns; count++) {
-        game.turn.increment();
         game.rules.process(End, game.turn);
+        game.turn.increment();
       }
     },
     luck: (value: number): void => {
@@ -228,17 +230,22 @@ describe('projects', (): void => {
   });
 
   it('should go quicker with what they’re made of, and a part with a Laboratory', async (): Promise<void> => {
-    const { capital, game, learn, player } = await play(),
+    const { capital, game, learn, other, player } = await play(),
       percent = (Item: unknown): number =>
         percentOf(productionModifiers(capital, Item as any, game));
 
-    learn(player, 'Superconductors');
+    learn(player, 'Superconductors', 'Robotics', 'Satellites');
 
     const before = percent(SpaceshipEngine);
 
     new Laboratory(capital, game.rules);
 
     expect(percent(SpaceshipEngine) - before).to.equal(50);
+    expect(percent(ApolloProgramme)).to.equal(before);
+
+    // Wherever it stands.
+    new SpaceElevator(other, game.rules);
+    expect(percent(SpaceshipEngine) - before).to.equal(100);
     expect(percent(ApolloProgramme)).to.equal(before);
   });
 });
@@ -262,6 +269,9 @@ describe('the Internet', (): void => {
     expect(knows('Astronomy')).to.equal(false);
 
     game.interactions.register(new Contact(player, third, game.rules));
+    game.rules.process(TurnStart, player);
+    expect(knows('Astronomy')).to.equal(true);
+
     learn(third, 'Banking');
 
     expect(knows('Banking')).to.equal(true);
@@ -380,6 +390,11 @@ describe('a spaceship', (): void => {
     expect(ship.successful()).to.equal(true);
     expect(game.gameResult.get()!.reason()).to.equal('spaceship');
     expect(game.gameResult.get()!.winner() === player).to.equal(true);
+
+    // Nor is there another to build, should the game go on.
+    expect(
+      builds(capital).filter((name) => name.startsWith('Spaceship'))
+    ).to.eql([]);
   });
 
   it('should be lost on the way as often as it’s short of casings, and begun again', async (): Promise<void> => {
@@ -443,6 +458,21 @@ describe('a spaceship', (): void => {
     }
   });
 
+  it('should be begun again by whoever has a city again', async (): Promise<void> => {
+    const { capital, finish, fly, found, game, learn, other, player, rival } =
+      await play();
+
+    learn(player, 'Rocketry', ...spaceAdvances);
+    finish(capital, ApolloProgramme);
+    fly(player, ...needed).launch();
+    other.capture(rival);
+    capital.destroy();
+
+    expect(game.spaceships.getActiveByPlayer(player)).to.equal(null);
+    found(player, 1, 5);
+    expect(game.spaceships.getActiveByPlayer(player)).not.to.equal(null);
+  });
+
   it('should be there when a game is loaded', async (): Promise<void> => {
     const { capital, end, finish, fly, game, learn, player } = await play();
 
@@ -464,8 +494,8 @@ describe('a spaceship', (): void => {
 
     for (let turn = 0; turn < due; turn++) {
       expect(ship.successful()).to.equal(null);
-      loaded.turn.increment();
       loaded.rules.process(End, loaded.turn);
+      loaded.turn.increment();
     }
 
     expect(ship.successful()).to.equal(true);

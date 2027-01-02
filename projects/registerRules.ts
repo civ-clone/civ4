@@ -11,6 +11,7 @@ import buildingComplete from './Rules/City/building-complete';
 import lost from './Rules/City/lost';
 import { projectTable } from './projectTable';
 import shareAdvances from './Rules/Research/complete';
+import turnStart from './Rules/Player/turn-start';
 import { shipRules } from '@civ-clone/base-spaceship/lib/shipRules';
 import spaceshipComputer from './Rules/Spaceship/computer';
 import spaceshipFlight from './Rules/Spaceship/flight';
@@ -31,6 +32,7 @@ export const register = (game: Game): void => {
     ...buildingComplete(game),
     ...lost(game),
     ...shareAdvances(game),
+    ...turnStart(game),
     ...spaceshipComputer(game),
     ...spaceshipFlight(game),
     // Before the ship's own rules have it arrive.

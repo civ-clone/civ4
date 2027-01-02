@@ -40,12 +40,15 @@ const flightTurns = (spaceship) => Math.floor((projectTable_1.FLIGHT_TURNS *
     }, 100)) /
     100);
 exports.flightTurns = flightTurns;
-/** How many turns a ship in flight has left to go, and none at all for one that isn't. */
+/**
+ * How many turns' ends a ship in flight has still to go, the one it left in among them and the one it's due at the last:
+ *  1 at that. Nothing for one that isn't in flight.
+ */
 const turnsLeft = (spaceship, { turn }) => {
     const launched = spaceship.launched();
     return launched === false || spaceship.successful() !== null
         ? null
-        : Math.max(0, launched + (0, exports.flightTurns)(spaceship) - turn.value());
+        : Math.max(1, launched + (0, exports.flightTurns)(spaceship) - turn.value());
 };
 exports.turnsLeft = turnsLeft;
 //# sourceMappingURL=ship.js.map
