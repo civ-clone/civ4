@@ -101,11 +101,11 @@ const getRules = (game) => {
     ], captureCriteria = [
         new Criterion_1.default((unit) => (0, capture_1.takesCities)(unit) && !(0, barbarians_1.isAnimal)(unit)),
     ];
-    // Nobody breaks a peace they've only just made, with anybody who's there or whose land it is.
+    // Nobody breaks a peace they've only just made, with anybody who's there, or whose land it is if they aren't let in.
     const peaceMayEnd = new Criterion_1.default((unit, to) => {
         var _a, _b;
         return [
-            (0, TileOwner_1.holderOf)(to),
+            (0, territory_1.landPartnerOn)(unit, to, game),
             (_b = (_a = game.cities.getByTile(to)) === null || _a === void 0 ? void 0 : _a.player()) !== null && _b !== void 0 ? _b : null,
             ...units.getByTile(to).map((other) => other.player()),
         ].every((other) => other === null ||

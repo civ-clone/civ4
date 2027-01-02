@@ -47,7 +47,12 @@ import { unitTable } from './unitTable';
 
 export const register = (game: Game): void => {
   // So that a saved game knows those no city trains, as beasts and the great, and the mark of one that's moved.
-  game.classes.register(...unitTable.map(({ unit }) => unit), MovedThisTurn);
+  game.classes.register(
+    ...unitTable.map(({ unit }) => unit),
+    // What a unit may have on it as the game's saved.
+    Fortified,
+    MovedThisTurn
+  );
 
   knowWork(game);
 

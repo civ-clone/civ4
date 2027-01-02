@@ -223,7 +223,11 @@ export const getRules = (
       ),
       new Effect((city: City, captor: Player, loser: Player): void => {
         breakPeace(captor, loser, game);
-        gain(captor, loser, CITY_TAKEN);
+
+        // Somebody who's lost their last is out of it by now, and nothing's remembered of them.
+        if (game.players.includes(loser)) {
+          gain(captor, loser, CITY_TAKEN);
+        }
       })
     ),
     // Whether anything is left of it isn't known until it's been taken, so that's asked last and not as the rule is chosen.

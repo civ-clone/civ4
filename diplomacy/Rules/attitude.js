@@ -97,7 +97,10 @@ const getRules = (game) => {
         })),
         new Captured_1.default('civ4-diplomacy:city/captured/war-success', new Criterion_1.default((city, captor, loser, cause) => !(0, Revolt_1.isRevolt)(cause)), new Effect_1.default((city, captor, loser) => {
             (0, wars_1.breakPeace)(captor, loser, game);
-            gain(captor, loser, CITY_TAKEN);
+            // Somebody who's lost their last is out of it by now, and nothing's remembered of them.
+            if (game.players.includes(loser)) {
+                gain(captor, loser, CITY_TAKEN);
+            }
         })),
         // Whether anything is left of it isn't known until it's been taken, so that's asked last and not as the rule is chosen.
         new Captured_1.default('civ4-diplomacy:city/captured/razed', new Priority_1.default(new Priorities_1.Low().value() + 1), new Criterion_1.default((city, captor, loser) => !(0, isBarbarian_1.default)(captor) && !(0, isBarbarian_1.default)(loser)), new Effect_1.default((city, captor, loser) => {

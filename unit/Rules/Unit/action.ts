@@ -156,10 +156,10 @@ export const getRules = (game: Game): Action[] => {
       new Criterion((unit: Unit) => takesCities(unit) && !isAnimal(unit)),
     ];
 
-  // Nobody breaks a peace they've only just made, with anybody who's there or whose land it is.
+  // Nobody breaks a peace they've only just made, with anybody who's there, or whose land it is if they aren't let in.
   const peaceMayEnd = new Criterion((unit: Unit, to: Tile): boolean =>
     [
-      holderOf(to),
+      landPartnerOn(unit, to, game),
       game.cities.getByTile(to)?.player() ?? null,
       ...units.getByTile(to).map((other) => other.player()),
     ].every(

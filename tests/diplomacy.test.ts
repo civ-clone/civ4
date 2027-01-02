@@ -50,6 +50,7 @@ import { playerReligions } from '../religion/PlayerReligion';
 import { tileOwners } from '@civ-clone/core-territory/TileOwner';
 import { register } from '../diplomacy/registerRules';
 import { PlayerCivics, playerCivics } from '../civics/PlayerCivics';
+import { Fortified } from '@civ-clone/library-unit/UnitImprovements';
 import Unit from '@civ-clone/core-unit/Unit';
 import { religionCalled } from '../religion/religionTable';
 
@@ -997,6 +998,36 @@ describe('an attack on somebody at peace', (): void => {
     begin(player);
     expect(offered(attacker, 5, 5)).to.include('SneakAttack');
   });
+
+  it('should wait on their land and in their cities, too', async (): Promise<void> => {
+    const {
+        at,
+        attacker,
+        begin,
+        found,
+        game,
+        offered,
+        place,
+        player,
+        rival,
+        theirs,
+      } = await setUp(),
+      besieger = place(Swordman, player, 5, 5);
+
+    found(rival, 6, 5);
+    game.extension(tileOwners).claim(at(4, 4), theirs);
+    goToWar(rival, player, game);
+    endWar(player, rival, game);
+    expect(offered(besieger, 6, 5)).not.to.include('SneakCaptureCity');
+    expect(offered(attacker, 4, 4)).not.to.include('SneakMove');
+    expect(offered(attacker, 4, 4)).to.include('AbortMove');
+    begin(player, 10);
+    // The first was sent home meanwhile, off what's theirs.
+    expect(offered(place(Swordman, player, 5, 5), 6, 5)).to.include(
+      'SneakCaptureCity'
+    );
+    expect(offered(attacker, 4, 4)).to.include('SneakMove');
+  });
 });
 
 describe('open borders between computer players', (): void => {
@@ -1117,6 +1148,22 @@ describe('open borders between computer players', (): void => {
 });
 
 describe('a game saved and loaded', (): void => {
+  it('should have its units dug in as they were', async (): Promise<void> => {
+    const { game, place, player } = await play({}, () => new Grassland()),
+      unit = place(Warrior, player, 4, 5),
+      dug = (each: Game): number =>
+        each.unitImprovements
+          .entries()
+          .filter((improvement) => improvement instanceof Fortified).length;
+
+    game.unitImprovements.register(new Fortified(unit));
+
+    const before = dug(game);
+
+    expect(dug(reload(game, register))).to.equal(before);
+    expect(before).to.be.greaterThan(0);
+  });
+
   it('should have everybody feel, and mean to do, as they did', async (): Promise<void> => {
     const { begin, game, player, rival } = await play(
       {},
