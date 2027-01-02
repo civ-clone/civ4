@@ -204,36 +204,40 @@ export const toldOf = (happening: Happening, game: Game): object => {
 /** Asks `player`, a person, what to do about each thing that has happened. Nothing here waits for an answer. */
 export const askAbout = async (player: Player, game: Game): Promise<void> => {
   for (const happening of game.extension(happenings).getByPlayer(player)) {
-    if (happening.turn() > game.turn.value()) {
-      continue;
-    }
+    const isWaiting = (): boolean =>
+      game.extension(happenings).entries().includes(happening);
 
-    const choices = choicesFor(happening, game),
-      key =
-        choices.length < 2
-          ? choices[0] ?? null
-          : await ask(
-              happening,
-              player,
-              'event.choose',
-              choices,
-              toldOf(happening, game),
-              game
-            );
+    // What they choose may have gone by the time they do, so they're asked again, if only once.
+    for (let asks = 0; asks < 2 && isWaiting(); asks++) {
+      if (happening.turn() > game.turn.value()) {
+        break;
+      }
 
-    if (
+      const choices = choicesFor(happening, game),
+        key =
+          choices.length < 2
+            ? choices[0] ?? null
+            : await ask(
+                happening,
+                player,
+                'event.choose',
+                choices,
+                toldOf(happening, game),
+                game
+              );
+
       // Being asked already, or it was settled meanwhile.
-      key !== undefined &&
-      game.extension(happenings).entries().includes(happening)
-    ) {
-      settleBy(
-        // What they chose may have gone since.
-        key === null || choicesFor(happening, game).includes(key)
-          ? key
-          : bestOf(choicesFor(happening, game), happening, game),
-        happening,
-        game
-      );
+      if (key === undefined || !isWaiting()) {
+        break;
+      }
+
+      const open = choicesFor(happening, game);
+
+      if (key === null || open.includes(key)) {
+        settleBy(key, happening, game);
+      } else if (asks > 0) {
+        settleBy(bestOf(open, happening, game), happening, game);
+      }
     }
   }
 };

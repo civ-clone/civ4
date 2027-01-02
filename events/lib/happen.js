@@ -140,21 +140,26 @@ exports.toldOf = toldOf;
 const askAbout = async (player, game) => {
     var _a;
     for (const happening of game.extension(Happening_1.happenings).getByPlayer(player)) {
-        if (happening.turn() > game.turn.value()) {
-            continue;
-        }
-        const choices = (0, choices_1.choicesFor)(happening, game), key = choices.length < 2
-            ? (_a = choices[0]) !== null && _a !== void 0 ? _a : null
-            : await (0, voting_1.ask)(happening, player, 'event.choose', choices, (0, exports.toldOf)(happening, game), game);
-        if (
-        // Being asked already, or it was settled meanwhile.
-        key !== undefined &&
-            game.extension(Happening_1.happenings).entries().includes(happening)) {
-            settleBy(
-            // What they chose may have gone since.
-            key === null || (0, choices_1.choicesFor)(happening, game).includes(key)
-                ? key
-                : (0, worth_1.bestOf)((0, choices_1.choicesFor)(happening, game), happening, game), happening, game);
+        const isWaiting = () => game.extension(Happening_1.happenings).entries().includes(happening);
+        // What they choose may have gone by the time they do, so they're asked again, if only once.
+        for (let asks = 0; asks < 2 && isWaiting(); asks++) {
+            if (happening.turn() > game.turn.value()) {
+                break;
+            }
+            const choices = (0, choices_1.choicesFor)(happening, game), key = choices.length < 2
+                ? (_a = choices[0]) !== null && _a !== void 0 ? _a : null
+                : await (0, voting_1.ask)(happening, player, 'event.choose', choices, (0, exports.toldOf)(happening, game), game);
+            // Being asked already, or it was settled meanwhile.
+            if (key === undefined || !isWaiting()) {
+                break;
+            }
+            const open = (0, choices_1.choicesFor)(happening, game);
+            if (key === null || open.includes(key)) {
+                settleBy(key, happening, game);
+            }
+            else if (asks > 0) {
+                settleBy((0, worth_1.bestOf)(open, happening, game), happening, game);
+            }
         }
     }
 };

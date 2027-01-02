@@ -26,6 +26,7 @@ import {
   canGainExperience,
   experienceDependencies,
 } from '@civ-clone/base-unit-experience/experience';
+import { civilizations } from '@civ-clone/base-game-end/lib/civilizations';
 import { commerceOf } from '../../computer-player/lib/means';
 import { cultureOf } from '../../culture/lib/cityCulture';
 import { inflationFor } from '../../treasury/lib/costs';
@@ -271,8 +272,10 @@ const fitsTile = (
         feature !== null &&
         suits(feature.feature, tile.terrain()))) &&
     (featureChange >= 0 || growing !== null) &&
+    // Nothing that's there already is built over, as they may not have been asked.
     (improvementChange <= 0 ||
-      (improvement !== null &&
+      (!improved &&
+        improvement !== null &&
         canHave(game, tile, improvement, happening.player()))) &&
     (improvementChange >= 0 || improved) &&
     (routeChange >= 0 ||
@@ -344,6 +347,11 @@ export const mayChoose = (
     );
 
   return (
+    // There's nothing to be done with somebody who's gone.
+    (happening.other() === null ||
+      civilizations(game.players.entries(), game.rules).includes(
+        happening.other()!
+      )) &&
     canPay(choice, happening, game) &&
     ((choice.techPercent === undefined &&
       choice.techCostPercent === undefined) ||

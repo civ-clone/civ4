@@ -12,6 +12,7 @@ const Yields_1 = require("../../city/Yields");
 const advanceTable_1 = require("../../science/advanceTable");
 const buildings_1 = require("../../buildings/lib/buildings");
 const experience_1 = require("@civ-clone/base-unit-experience/experience");
+const civilizations_1 = require("@civ-clone/base-game-end/lib/civilizations");
 const means_1 = require("../../computer-player/lib/means");
 const cityCulture_1 = require("../../culture/lib/cityCulture");
 const costs_1 = require("../../treasury/lib/costs");
@@ -149,8 +150,10 @@ const fitsTile = (choice, happening, game) => {
             feature !== null &&
             (0, terrainTable_1.suits)(feature.feature, tile.terrain()))) &&
         (featureChange >= 0 || growing !== null) &&
+        // Nothing that's there already is built over, as they may not have been asked.
         (improvementChange <= 0 ||
-            (improvement !== null &&
+            (!improved &&
+                improvement !== null &&
                 (0, canHave_1.canHave)(game, tile, improvement, happening.player()))) &&
         (improvementChange >= 0 || improved) &&
         (routeChange >= 0 ||
@@ -188,7 +191,11 @@ const fitsOthers = (choice, happening, game) => {
 /** Whether all that the choice the tables call `key` would do can be done, and paid for. */
 const mayChoose = (key, happening, game) => {
     const choice = (0, eventTable_1.choiceCalled)(key), player = happening.player(), revealed = resourceTable_1.resourceTable.find(({ entry }) => entry.key === choice.bonusRevealed);
-    return (canPay(choice, happening, game) &&
+    return (
+    // There's nothing to be done with somebody who's gone.
+    (happening.other() === null ||
+        (0, civilizations_1.civilizations)(game.players.entries(), game.rules).includes(happening.other())) &&
+        canPay(choice, happening, game) &&
         ((choice.techPercent === undefined &&
             choice.techCostPercent === undefined) ||
             (0, exports.advanceFor)(choice, happening, game) !== null) &&

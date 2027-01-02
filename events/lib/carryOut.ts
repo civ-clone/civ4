@@ -1,3 +1,4 @@
+import FeatureCleared from '../../improvements/Rules/FeatureCleared';
 import {
   BUILDING,
   FREE_UNITS,
@@ -11,6 +12,7 @@ import {
   SPACE,
   SPECIALIST,
   YIELD,
+  fortuneOf,
   fortunes,
 } from '../Fortune';
 import Happening, { happenings } from '../Happening';
@@ -285,11 +287,16 @@ const changeTile = (
 
     game.terrainFeatures.register(new feature(tile.terrain()));
   } else if (featureChange < 0) {
-    game.terrainFeatures.unregister(
-      ...game.terrainFeatures
-        .getByTerrain(tile.terrain())
-        .filter((feature) => featureEntry(feature) !== null)
-    );
+    // Lost to nobody's gain, along with whatever's made of it.
+    game.terrainFeatures
+      .getByTerrain(tile.terrain())
+      .forEach((feature): void => {
+        const key = featureEntry(feature)?.key;
+
+        if (key !== undefined) {
+          game.rules.process(FeatureCleared, tile, key, null);
+        }
+      });
   }
 
   if (improvementChange > 0) {
@@ -391,9 +398,19 @@ const changeUnits = (
   }
 
   if (unitImmobileTurns > 0) {
+    // Held twice, it's until the later of the two.
     game
       .extension(fortunes)
-      .add(unit, HELD_UNTIL, game.turn.value() + unitImmobileTurns);
+      .add(
+        unit,
+        HELD_UNTIL,
+        Math.max(
+          0,
+          game.turn.value() +
+            unitImmobileTurns -
+            fortuneOf(unit, HELD_UNTIL, game)
+        )
+      );
     unit.moves().set(0);
   }
 

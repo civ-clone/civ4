@@ -7,9 +7,14 @@ import { Archer, Axeman, Scout } from '../unit/Units';
 import { Food, Gold, Production } from '../city/Yields';
 import { Grassland, Ocean, Plains } from '../world/Terrains';
 import Happening, { Scene, happenings } from '../events/Happening';
-import { Mine, Pasture, Road } from '../improvements/TileImprovements';
+import {
+  Lumbermill,
+  Mine,
+  Pasture,
+  Road,
+} from '../improvements/TileImprovements';
 import { chanceOf, sceneFor } from '../events/lib/scene';
-import { choicesFor, goldOf, mayChoose } from '../events/lib/choices';
+import { choicesFor, goldOf, mayChoose, priceOf } from '../events/lib/choices';
 import { choiceCalled, eventCalled, eventTable } from '../events/eventTable';
 import { chronicles, Chronicle } from '../events/Chronicle';
 import { added } from '../city/lib/causes';
@@ -25,7 +30,7 @@ import { fortuneOf } from '../events/Fortune';
 import { foundReligion } from '../religion/lib/found';
 import { freeIn } from '../city/lib/specialists';
 import { healthOf } from '../health/lib/health';
-import { inflationFor } from '../treasury/lib/costs';
+import { UNIT_UPKEEP, costsOf, inflationFor } from '../treasury/lib/costs';
 import { isRevealed } from '../resources/lib/resourceOn';
 import { moodOf } from '../happiness/lib/mood';
 import { play as playOn } from './lib/play';
@@ -37,12 +42,22 @@ import { religionCalled } from '../religion/religionTable';
 import { religionsIn } from '../religion/lib/religions';
 import { reload } from './lib/reload';
 import { joinedGreatPeople } from '@civ-clone/core-great-person/JoinedGreatPeople';
-import { remembered } from '@civ-clone/base-attitude';
+import { remembered, setRemembered } from '@civ-clone/base-attitude';
 import { resourceTable } from '../resources/resourceTable';
 import { specialistTable } from '../city/specialistTable';
 import { toldOf } from '../events/lib/happen';
 import Contact from '@civ-clone/base-diplomacy-interaction-contact/Contact';
 import { Peace } from '@civ-clone/library-diplomacy/Declarations';
+import { Aztec } from '../civilizations/Civilizations';
+import { cityStrains } from '@civ-clone/base-city-strain';
+import { cityWorks } from '../city/CityWorks';
+import { cultureOf } from '../culture/lib/cityCulture';
+import { goToWar } from '../diplomacy/lib/wars';
+import { holderOf } from '@civ-clone/core-territory/TileOwner';
+import { percentOf, productionModifiers } from '../city/lib/modifiers';
+import Player from '@civ-clone/core-player/Player';
+import { SpaceshipCasing } from '@civ-clone/base-spaceship/lib/Parts';
+import { worstEnemyOf } from '../diplomacy/lib/attitude';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
 
 /** One who says what they've been told to. */
@@ -72,6 +87,14 @@ const nowhere: Scene = {
   tile: null,
   unit: null,
 };
+
+const starts = (game: any, player: Player, name: string): void =>
+  game.rules
+    .get(TurnStart)
+    .filter(
+      (rule: TurnStart) => rule.id() === `civ4-events:player/turn-start/${name}`
+    )
+    .forEach((rule: TurnStart) => rule.process(player));
 
 describe('events', (): void => {
   const play = async () => {
@@ -141,7 +164,7 @@ describe('events', (): void => {
     );
   });
 
-  it('should carry out whatever anybody could choose, and keep all it comes to in a saved game', async (): Promise<void> => {
+  it('should carry out whatever anybody could choose, and leave every number a number', async (): Promise<void> => {
     const tried = new Set<string>();
 
     for (const event of eventTable) {
@@ -224,7 +247,11 @@ describe('events', (): void => {
     expect(turn(20, 0)).to.equal(0);
     expect(turn(21, 0.01)).to.equal(0);
     expect(turn(21, 0)).to.equal(1);
-    learn(player, 'Calendar', 'IronWorking', 'Mathematics', 'Construction');
+
+    // An era on, two in a hundred are enough.
+    learn(player, 'Feudalism');
+    expect(eras[2].eventChancePerTurn).to.be.greaterThan(1);
+    expect(turn(22, 0.01)).to.equal(1);
   });
 
   it('should have only some of them in each game', async (): Promise<void> => {
@@ -508,7 +535,400 @@ describe('events', (): void => {
         .getByTile(field)
         .some((each) => each instanceof Pasture)
     ).to.equal(true);
+    // It's not built over what's there, nor twice.
+    expect(mayChoose('PastureBuilt1', built, game)).to.equal(false);
     expect(player === home.player()).to.equal(true);
+  });
+
+  it('should burn woods down, with whatever’s made of them, and plant them', async (): Promise<void> => {
+    const { game, gold, happening, home, tile } = await play(),
+      there = () => [
+        ...game.terrainFeatures.getByTerrain(tile.terrain()),
+        ...game.tileImprovements.getByTile(tile),
+      ],
+      fire = happening('ForestFire', { city: home, tile }),
+      spare = () => game.extension(cityWorks).forCity(home).spare();
+
+    choose('Appleseed1', happening('Appleseed', { city: home, tile }), game);
+    expect(there().map(({ constructor }) => constructor.name)).to.eql([
+      'Forest',
+    ]);
+    new Lumbermill(tile, game.rules);
+    expect(there()).to.have.lengthOf(2);
+    gold().set(100);
+
+    const before = spare();
+
+    choose('ForestFire2', fire, game);
+    expect(there().length).to.equal(0);
+    // Nobody gets the wood.
+    expect(spare()).to.equal(before);
+  });
+
+  it('should do to a city what it says', async (): Promise<void> => {
+    const { game, gold, grow, happening, home, learn, player, size } =
+        await play(),
+      at = (key: string) => happening(key, { city: home }),
+      strain = () => game.extension(cityStrains).forCity(home).hurried(),
+      forge = usualOf('Forge').building,
+      hospital = usualOf('Hospital').building,
+      has = (building: any): boolean =>
+        game.cityImprovements
+          .getByCity(home)
+          .some((each) => each instanceof building),
+      mood = () => added(moodOf(home, game)),
+      health = () => added(healthOf(home, game));
+
+    grow(home, 5);
+    gold().set(1000);
+
+    choose('SlaveRevolt1', at('SlaveRevolt'), game);
+    expect(size(home)).to.equal(3);
+    expect(strain()).to.be.greaterThan(0);
+    choose('GoldRush1', at('GoldRush'), game);
+    expect(size(home)).to.equal(4);
+
+    const culture = cultureOf(home, game);
+
+    choose('IceSculpture1', at('IceSculpture'), game);
+    expect(cultureOf(home, game)).to.equal(culture + 100);
+
+    new (forge as any)(home, game.rules);
+    choose('CarelessApprentice2', at('CarelessApprentice'), game);
+    expect(has(forge)).to.equal(false);
+
+    new (hospital as any)(home, game.rules);
+
+    const [happy, healthy] = [mood(), health()];
+
+    choose('AngelOfMercy2', at('AngelOfMercy'), game);
+    expect([mood(), health()]).to.eql([happy + 1, healthy + 1]);
+    choose('Horticulture3', at('Horticulture'), game);
+    expect(health()).to.equal(healthy + 4);
+
+    choose('HymnsAndSculptures1', at('HymnsAndSculptures'), game);
+    expect(
+      game.units
+        .getByTile(home.tile())
+        .map(({ constructor }) => constructor.name)
+    ).to.eql(['GreatArtist']);
+    learn(player, 'BronzeWorking');
+  });
+
+  it('should cheer people up for a while', async (): Promise<void> => {
+    const { game, happening, home, player } = await play(),
+      mood = () => added(moodOf(home, game)),
+      before = mood(),
+      turns = choiceCalled('HealingPlant1').happyTurns!;
+
+    choose('HealingPlant1', happening('HealingPlant'), game);
+    expect(turns).to.equal(10);
+
+    for (let turn = 1; turn < turns; turn++) {
+      starts(game, player, 'pass');
+    }
+
+    expect(mood()).to.be.greaterThan(before);
+    starts(game, player, 'pass');
+    expect(mood()).to.equal(before);
+  });
+
+  it('should do for all a player has what it says', async (): Promise<void> => {
+    const { at, game, gold, happening, home, learn, place, player } =
+        await play(),
+      research = game.playerResearch.getByPlayer(player),
+      known = advanceOf('Mathematics');
+
+    // Some of what they're at found out, and some of it lost.
+    learn(player, 'Alphabet', 'Writing', 'Masonry');
+    research.research(known);
+
+    const price = priceOf(known, player, game),
+      breakthrough = happening('Breakthrough');
+
+    expect(mayChoose('Breakthrough1', breakthrough, game)).to.equal(true);
+    choose('Breakthrough1', breakthrough, game);
+    expect(research.progress().value()).to.equal(Math.floor(price / 10));
+    choose('Setback1', happening('Setback'), game);
+    expect(research.progress().value()).to.equal(
+      Math.floor(price / 10) - Math.floor((price * 8) / 100)
+    );
+
+    // Units for nothing.
+    for (let count = 0; count < 20; count++) {
+      place(Archer, player, 1, 1);
+    }
+
+    const upkeep = () =>
+        costsOf(player, game).find(({ source }) => source === UNIT_UPKEEP)
+          ?.value ?? 0,
+      cost = upkeep();
+
+    gold().set(100);
+    choose('MotorOil2', happening('MotorOil'), game);
+    expect(upkeep()).to.be.greaterThan(cost);
+
+    // And what goes into space is quicker made.
+    const quicker = () =>
+        percentOf(productionModifiers(home, SpaceshipCasing as any, game)),
+      before = quicker();
+
+    game.terrainFeatures.register(new Forest(at(1, 2).terrain()));
+    choose(
+      'CometFragment1',
+      happening('CometFragment', { tile: at(1, 2) }),
+      game
+    );
+    expect(quicker()).to.equal(before + 5);
+  });
+
+  it('should have more come of it only so often, and turn their enemies', async (): Promise<void> => {
+    const { game, gold, happening, home, luck, player, rival, told, tile } =
+        await play(),
+      garden = happening('Horticulture', { city: home, tile }),
+      came = (): string[] => {
+        told.length = 0;
+        gold().set(1000);
+        choose('Horticulture2', garden, game);
+
+        return told.map(([, , key]) => key);
+      };
+
+    luck(0.67);
+    expect(came()).to.eql(['Horticulture2']);
+    luck(0.66);
+    expect(came()).to.eql(['Horticulture2', 'Horticulture3']);
+
+    // The one its other likes least thinks the worse of us.
+    const third = new Player(game.rules);
+
+    third.setCivilization(new Aztec());
+    game.players.register(third);
+    game.interactions.register(new Contact(rival, third, game.rules));
+    setRemembered(game, rival, third, 'EventBadToUs', 30);
+
+    expect(worstEnemyOf(rival, game) === third).to.equal(true);
+    choose('Fugitive4', happening('Fugitive', { other: rival }), game);
+    expect(remembered(game, third, player, 'EventBadToUs')).to.equal(1);
+  });
+
+  it('should leave nothing of what befell what’s taken or gone', async (): Promise<void> => {
+    const { found, game, happening, home, place, player, rival, tile } =
+        await play(),
+      second = found(player, 2, 5),
+      unit = place(Axeman, player, 1, 2),
+      happy = (city: typeof home) => fortuneOf(city, 'happy', game);
+
+    [home, second].forEach((city) =>
+      choose('Jail1', happening('Jail', { city }), game)
+    );
+    choose(
+      'FarmBandits2',
+      happening('FarmBandits', { city: home, tile, unit }),
+      game
+    );
+    expect([happy(home), happy(second)]).to.eql(
+      [1, 1].map(() => choiceCalled('Jail1').happy)
+    );
+    expect(fortuneOf(unit, 'held-until', game)).to.be.greaterThan(0);
+
+    home.capture(rival);
+    second.destroy();
+    unit.destroy();
+    expect([happy(home), happy(second)]).to.eql([0, 0]);
+    expect(fortuneOf(unit, 'held-until', game)).to.equal(0);
+  });
+
+  it('should be as likely as its weight, with more for more buildings', async (): Promise<void> => {
+    const {
+        at,
+        found,
+        game,
+        grow,
+        home,
+        learn,
+        luck,
+        person,
+        place,
+        player,
+        rival,
+        theirs,
+        told,
+      } = await play(),
+      where = (key: string, by = player) =>
+        sceneFor(by, eventCalled(key), game),
+      chance = (key: string) => chanceOf(player, eventCalled(key), game),
+      only = (...keys: string[]): void => {
+        const registry = game.extension(chronicles);
+
+        registry.unregister(...registry.entries());
+        registry.register(
+          new Chronicle(
+            null,
+            eventTable
+              .map((event) => event.key)
+              .filter((each) => !keys.includes(each))
+          )
+        );
+      },
+      comes = (roll: number): string | undefined => {
+        told.length = 0;
+        game.turn.set(50);
+        luck(0, roll);
+        mayHappen(player, game);
+
+        return told[0]?.[1].event();
+      };
+
+    // Where there's nothing to be done about it, it doesn't happen.
+    only('HealingPlant', 'Truffles');
+
+    const [first, second] = eventTable.filter(({ key }) =>
+        ['HealingPlant', 'Truffles'].includes(key)
+      ),
+      share = first.weight! / (first.weight! + second.weight!);
+
+    expect(comes(share - 0.01)).to.equal(first.key);
+    only('HealingPlant', 'Truffles');
+    expect(comes(share)).to.equal(second.key);
+
+    // Nothing's been found out that could be lost.
+    only('Setback');
+    expect(chance('Setback')).to.be.greaterThan(0);
+    expect(where('Setback')).not.to.equal(null);
+    expect(comes(0)).to.equal(undefined);
+
+    // Only on their own land.
+    const pit = at(4, 2);
+
+    expect(holderOf(pit) === player).to.equal(false);
+    new Mine(pit, game.rules);
+    expect(where('MiningAccident')).to.equal(null);
+    expect(where('MiningAccident', holderOf(pit)!)?.tile === pit).to.equal(
+      true
+    );
+
+    // With so many people.
+    grow(home, 24);
+    new (usualOf('PublicTransportation').building as any)(home, game.rules);
+    expect(where('Subway')).to.equal(null);
+    grow(home, 25);
+    expect(where('Subway')!.city === home).to.equal(true);
+
+    // As likely again for each building.
+    expect(chance('Subway')).to.equal(400);
+    new (usualOf('PublicTransportation').building as any)(
+      found(player, 2, 5),
+      game.rules
+    );
+    expect(chance('Subway')).to.equal(800);
+
+    // Only while there's one person playing, and only with somebody they're at peace with.
+    game.cityGrowth.getByCity(home).add(new Food(5));
+    expect(where('Famine')!.other === rival).to.equal(true);
+    person();
+
+    const alone = chance('Famine');
+
+    person(rival);
+    expect(alone).to.be.greaterThan(0);
+    expect(chance('Famine')).to.equal(0);
+    goToWar(player, rival, game);
+    expect(where('Famine')).to.equal(null);
+    expect(theirs.player() === rival).to.equal(true);
+    place(Archer, player, 1, 1);
+  });
+
+  it('should come as a turn does, and ask then', async (): Promise<void> => {
+    const { game, grow, happening, home, luck, person, player, told } =
+        await play(),
+      registry = game.extension(chronicles);
+
+    registry.register(
+      new Chronicle(
+        null,
+        eventTable
+          .map(({ key }) => key)
+          .filter((each) => each !== 'HealingPlant')
+      )
+    );
+    game.turn.set(50);
+    luck(0);
+    game.rules.process(TurnStart, player);
+    expect(told.map(([name, each]) => [name, each.event()])).to.eql([
+      ['event:happened', 'HealingPlant'],
+      ['event:chosen', 'HealingPlant'],
+    ]);
+
+    const client = person();
+
+    grow(home, 5);
+    game
+      .extension(happenings)
+      .register(happening('SlaveRevolt', { city: home }));
+    game.rules.process(TurnStart, player);
+    await Promise.resolve();
+    expect(client.asked).to.have.lengthOf(1);
+  });
+
+  it('should burden nobody with what’s settled, nor choose for them what they can’t', async (): Promise<void> => {
+    const { game, gold, grow, happening, home, person, player, tile, told } =
+        await play(),
+      client = person(),
+      fire = happening('ForestFire', { city: home, tile }),
+      revolt = happening('SlaveRevolt', { city: home }),
+      answers: ((key: string) => void)[] = [],
+      settle = () => new Promise((resolve) => setTimeout(resolve, 0)),
+      chosen = () =>
+        told
+          .filter(([name]) => name === 'event:chosen')
+          .map(([, , key]) => key);
+
+    client.says = () =>
+      new Promise<string>((resolve) => void answers.push(resolve));
+    grow(home, 5);
+    gold().set(100);
+    game.terrainFeatures.register(new Forest(tile.terrain()));
+    game.extension(happenings).register(fire, revolt);
+
+    // Gold spent meanwhile: they're asked again.
+    const asking = askAbout(player, game);
+
+    await settle();
+    gold().set(5);
+    answers[0]('ForestFire1');
+    await settle();
+    expect(client.asked).to.have.lengthOf(2);
+    expect(client.asked[1].choices).to.eql(['ForestFire2', 'ForestFire3']);
+    expect(chosen()).to.eql([]);
+
+    // The other was settled while this waited.
+    game.extension(happenings).unregister(revolt);
+    answers[1]('ForestFire3');
+    await asking;
+    expect(client.asked).to.have.lengthOf(2);
+    expect(chosen()).to.eql(['ForestFire3']);
+
+    // An answer that comes once it's settled does nothing.
+    game.extension(happenings).register(revolt);
+
+    const late = askAbout(player, game);
+
+    await settle();
+    game.extension(happenings).unregister(revolt);
+    answers[2]('SlaveRevolt1');
+    await late;
+    expect(chosen()).to.eql(['ForestFire3']);
+  });
+
+  it('should have nothing to do with somebody who’s gone', async (): Promise<void> => {
+    const { game, happening, rival, theirs } = await play(),
+      fugitive = happening('Fugitive', { other: rival });
+
+    expect(choicesFor(fugitive, game)).not.to.have.lengthOf(0);
+    theirs.destroy();
+    game.players.unregister(rival);
+    expect(choicesFor(fugitive, game)).to.have.lengthOf(0);
   });
 
   it('should hold up, teach or lose a unit', async (): Promise<void> => {
@@ -539,7 +959,20 @@ describe('events', (): void => {
       expect(unit.moves().value()).to.equal(moves);
     }
 
+    // Held twice, it's no longer than the later of the two.
+    for (let times = 0; times < 2; times++) {
+      choose(
+        'FarmBandits2',
+        happening('FarmBandits', { city: home, tile, unit }),
+        game
+      );
+      game.turn.increment();
+    }
+
+    expect(fortuneOf(unit, 'held-until', game)).to.equal(game.turn.value() + 1);
+
     choose('BermudaTriangle1', happening('BermudaTriangle', { unit }), game);
+    expect(fortuneOf(unit, 'held-until', game)).to.equal(0);
     expect(unit.destroyed()).to.equal(true);
   });
 

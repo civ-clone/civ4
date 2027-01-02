@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.choose = void 0;
+const FeatureCleared_1 = require("../../improvements/Rules/FeatureCleared");
 const Fortune_1 = require("../Fortune");
 const Happening_1 = require("../Happening");
 const choices_1 = require("./choices");
@@ -168,9 +169,16 @@ const changeTile = (choice, happening, game) => {
         game.terrainFeatures.register(new feature(tile.terrain()));
     }
     else if (featureChange < 0) {
-        game.terrainFeatures.unregister(...game.terrainFeatures
+        // Lost to nobody's gain, along with whatever's made of it.
+        game.terrainFeatures
             .getByTerrain(tile.terrain())
-            .filter((feature) => (0, terrainTable_1.featureEntry)(feature) !== null));
+            .forEach((feature) => {
+            var _a;
+            const key = (_a = (0, terrainTable_1.featureEntry)(feature)) === null || _a === void 0 ? void 0 : _a.key;
+            if (key !== undefined) {
+                game.rules.process(FeatureCleared_1.default, tile, key, null);
+            }
+        });
     }
     if (improvementChange > 0) {
         new ((0, choices_1.improvementCalled)(improvementType).improvement)(tile, game.rules);
@@ -223,9 +231,12 @@ const changeUnits = (choice, happening, game) => {
         (0, experience_1.gainExperience)(unit, unitExperience, 'event', (0, experience_1.experienceDependencies)(game), { modified: false });
     }
     if (unitImmobileTurns > 0) {
+        // Held twice, it's until the later of the two.
         game
             .extension(Fortune_1.fortunes)
-            .add(unit, Fortune_1.HELD_UNTIL, game.turn.value() + unitImmobileTurns);
+            .add(unit, Fortune_1.HELD_UNTIL, Math.max(0, game.turn.value() +
+            unitImmobileTurns -
+            (0, Fortune_1.fortuneOf)(unit, Fortune_1.HELD_UNTIL, game)));
         unit.moves().set(0);
     }
     if (disbandUnit) {
