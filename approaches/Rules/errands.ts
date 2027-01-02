@@ -3,6 +3,7 @@ import {
   advancesFor,
   keepsAdvance,
   knowsTrading,
+  mayAskForPeace,
 } from '../../diplomacy/lib/trading';
 import { assetsOf, powerOf } from '../../power/lib/power';
 import { atWarWith, mayDeclareWar, planFor } from '../../diplomacy/lib/wars';
@@ -82,6 +83,8 @@ export const getRules = (game: Game): Approaching[] => {
       attitudeLevels.indexOf((level ?? 'Friendly') as AttitudeLevel),
     // Whether it's in a way to make demands of them.
     mayDemand = (leader: Player, person: Player): boolean =>
+      // Refused, it may come to war, and there has to be a way for that to end.
+      mayAskForPeace(leader, person, game) &&
       mayDeclareWar(leader, person, game) &&
       planFor(leader, person, game) === null &&
       powerOf(person, game) < powerOf(leader, game) &&

@@ -60,13 +60,19 @@ const rebuked = (leader, person, game) => {
         (0, power_1.powerOf)(leader, game) <= (0, power_1.powerOf)(person, game)) {
         return false;
     }
+    // It may have had one in mind already.
+    const getReady = () => {
+        if ((0, wars_1.planFor)(leader, person, game) === null) {
+            (0, wars_1.plan)(leader, person, 'limited', game);
+        }
+    };
     if ((0, land_1.shareLand)(leader, person, game) &&
         game.rng() * 100 < demandRebukedWarProb) {
-        (0, wars_1.plan)(leader, person, 'limited', game);
+        getReady();
         return (0, wars_1.goToWar)(leader, person, game);
     }
     if (game.rng() * 100 < demandRebukedSneakProb) {
-        (0, wars_1.plan)(leader, person, 'limited', game);
+        getReady();
     }
     return false;
 };
@@ -81,9 +87,6 @@ const takeAnswers = (leader, game) => (0, offers_1.takeNews)((0, dependencies_1.
     if (offer.outcome() === 'accepted') {
         if (accepted !== undefined) {
             (0, base_attitude_1.remember)(game, leader, person, accepted, 1);
-        }
-        if (why === 'AskForHelp' || why === 'DemandTribute') {
-            (0, wars_1.promisePeace)(leader, person, game);
         }
         return;
     }

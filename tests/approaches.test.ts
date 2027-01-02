@@ -19,6 +19,7 @@ import {
   mayDeclareWar,
   plan,
   planFor,
+  plansOf,
 } from '../diplomacy/lib/wars';
 import { remember, remembered, setRemembered } from '@civ-clone/base-attitude';
 import { AdvanceTerm } from '@civ-clone/base-deal-term-advance/AdvanceTerm';
@@ -30,6 +31,8 @@ import Deal from '@civ-clone/core-deal/Deal';
 import { Game } from '@civ-clone/core-game';
 import { Gold } from '../city/Yields';
 import { Grassland } from '../world/Terrains';
+import Effect from '@civ-clone/core-rule/Effect';
+import MayOpenTalks from '@civ-clone/base-diplomacy/Rules/MayOpenTalks';
 import { Peace } from '@civ-clone/library-diplomacy/Declarations';
 import * as Traits from '@civ-clone/library-civilization/Traits';
 import Player from '@civ-clone/core-player/Player';
@@ -61,13 +64,21 @@ import { stateReligionOf } from '../religion/lib/religions';
 import { temperOf } from '../diplomacy/lib/leaders';
 
 /** A person, and the leader `called` who has met them and is at peace with them, each with a city. */
-const play = async (called = 'Washington', seed = 1) => {
+const play = async (called = 'Washington', seed = 1, hasTalks = true) => {
   const played = await shared(seed, () => new Grassland()),
     { found, game, player: person, rival: leader, world } = played,
     dependencies = dependenciesOf(game);
 
   registerDiplomacy(game);
   register(game);
+
+  // As the Deals add-on has it: a way for somebody to ask for a war to end.
+  if (hasTalks) {
+    game.rules.register(
+      new MayOpenTalks('test:may-open-talks', new Effect((): boolean => true))
+    );
+  }
+
   game.clients.register(new Client(person));
 
   const known = leaderTable.find(({ entry }) => entry?.key === called)!;
@@ -158,6 +169,21 @@ const arms = ({ leader, place }: Awaited<ReturnType<typeof play>>): void => {
   for (let index = 0; index < 4; index++) {
     place(Swordman, leader, 6, 3);
   }
+};
+
+/** `game`, saved and loaded, with what its leaders are like, where computer players go by it. */
+const loadedAgain = (game: Game): Game => {
+  const traits = Object.values(Traits).filter(
+    (trait): trait is any => typeof trait === 'function'
+  );
+
+  game.classes.register(...traits);
+
+  return reload(game, (each): void => {
+    each.classes.register(...traits);
+    registerDiplomacy(each);
+    register(each);
+  });
 };
 
 describe('leaders who come to people of their own accord', (): void => {
@@ -332,7 +358,8 @@ describe('leaders who come to people of their own accord', (): void => {
     expect(thinks('AcceptDemand')).to.equal(1);
     expect(isPeaceSworn(leader, person, game)).to.equal(true);
     expect(remembered(game, leader, person, PEACE_PROMISED)).to.equal(
-      game.turn.value() + 10
+      // From the turn it was given.
+      game.turn.value() - 1 + 10
     );
   });
 
@@ -389,6 +416,74 @@ describe('leaders who come to people of their own accord', (): void => {
         `where the dice say ${value}`
       ).to.eql([war, planned, held]);
     }
+  });
+
+  it('should demand nothing where a war couldn’t be ended', async (): Promise<void> => {
+    const played = await play('Montezuma', 1, false),
+      { comesWith, join, learn, person } = played;
+
+    arms(played);
+    learn(person, 'Writing', 'Alphabet', 'Mysticism');
+    learn(join(), 'Mysticism');
+    expect(comesWith('DemandTribute')).to.equal(null);
+  });
+
+  it('should keep the peace from the moment it’s given what it asked for, whatever it had planned', async (): Promise<void> => {
+    for (const accepted of [true, false]) {
+      const played = await play(),
+        { comesWith, dependencies, game, leader, learn, luck, person, thinks } =
+          played;
+
+      arms(played);
+      learn(person, 'Mysticism', 'Writing', 'Alphabet');
+      plan(leader, person, 'limited', game);
+
+      for (let turn = 0; turn < 10; turn++) {
+        game.turn.increment();
+      }
+
+      const asked = comesWith('AskForHelp')!;
+
+      await startTurn(dependencies, person);
+      await answerOffer(dependencies, asked, accepted);
+      expect(mayDeclareWar(person, leader, game)).to.equal(!accepted);
+      endTurn(dependencies, person);
+      game.turn.increment();
+      luck(0.999);
+      game.rules.process(TurnStart, leader);
+      expect([areEnemies(leader, person, game), thinks('GiveHelp')]).to.eql([
+        !accepted,
+        accepted ? 1 : 0,
+      ]);
+    }
+  });
+
+  it('should get ready for no second war where it had one in mind', async (): Promise<void> => {
+    const played = await play('Montezuma'),
+      { comesWith, game, join, leader, learn, luck, person, says } = played;
+
+    arms(played);
+    learn(person, 'Writing', 'Alphabet', 'Mysticism');
+    learn(join(), 'Mysticism');
+    expect(comesWith('DemandTribute')).to.not.equal(null);
+    plan(leader, person, 'total', game);
+    luck(0);
+    await says(false);
+    expect(plansOf(leader, game).map((each) => each.aim())).to.eql(['total']);
+  });
+
+  it('should be given nothing once there’s a war', async (): Promise<void> => {
+    const { comesWith, dependencies, game, leader, learn, person, thinks } =
+      await play();
+
+    learn(person, 'Mysticism', 'Writing', 'Alphabet');
+
+    const asked = comesWith('AskForHelp')!;
+
+    await startTurn(dependencies, person);
+    goToWar(person, leader, game);
+    expect(await answerOffer(dependencies, asked, true)).to.equal('lapsed');
+    expect([thinks('GiveHelp'), thinks(PEACE_PROMISED)]).to.eql([0, 0]);
   });
 
   it('should have them take up its religion', async (): Promise<void> => {
@@ -480,6 +575,8 @@ describe('leaders who come to people of their own accord', (): void => {
     await says(true);
     expect(areEnemies(person, third, game)).to.equal(true);
     expect(thinks('AcceptedJoinWar')).to.equal(1);
+    // That's no promise of peace, as giving it something is.
+    expect(thinks(PEACE_PROMISED)).to.equal(0);
     expect(remembered(game, third, leader, 'HiredWarAlly')).to.equal(1);
     expect(
       attitudeReasons(third, leader, game).some(
@@ -634,18 +731,7 @@ describe('leaders who come to people of their own accord', (): void => {
 
       return offersPutTo(dependenciesOf(each), who) as Approach[];
     };
-    // What its leader is like is saved with them, where computer players go by it.
-    const traits = Object.values(Traits).filter(
-      (trait): trait is any => typeof trait === 'function'
-    );
-
-    game.classes.register(...traits);
-
-    const loaded = reload(game, (each): void => {
-        each.classes.register(...traits);
-        registerDiplomacy(each);
-        register(each);
-      }),
+    const loaded = loadedAgain(game),
       [before] = await put(game),
       [after] = await put(loaded);
 
@@ -654,5 +740,32 @@ describe('leaders who come to people of their own accord', (): void => {
     expect(after.why()).to.equal(before.why());
     expect(termsOf(after)).to.eql(termsOf(before));
     expect(dependencies.turn.value()).to.equal(loaded.turn.value());
+  });
+
+  it('should have what it asks of them answered as well in a game loaded again', async (): Promise<void> => {
+    const { comesWith, game, join, leader, person } = await play(),
+      third = join();
+
+    goToWar(third, leader, game);
+    expect(comesWith('JoinWar')).to.not.equal(null);
+
+    const loaded = loadedAgain(game),
+      dependencies = dependenciesOf(loaded),
+      [theirs, , other] = loaded.players
+        .entries()
+        .filter((player) =>
+          ['Roman', 'Arabian', 'Aztec'].includes(
+            player.civilization().constructor.name
+          )
+        );
+
+    // Who plays whom is for whatever loads the game to say.
+    loaded.clients.register(new Client(theirs));
+    await startTurn(dependencies, theirs);
+
+    const [asked] = offersPutTo(dependencies, theirs);
+
+    expect(await answerOffer(dependencies, asked, true)).to.equal('accepted');
+    expect(areEnemies(theirs, other, loaded)).to.equal(true);
   });
 });

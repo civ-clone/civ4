@@ -44,7 +44,10 @@ const getRules = (game) => {
     any = (of) => of.length === 0 ? [] : [of[Math.floor(game.rng() * of.length)]], eitherKnows = (leader, person, what) => [leader, person].some((player) => (0, trading_1.knowsTrading)(player, what, game)), isAbove = (leader, person, level) => attitude_1.attitudeLevels.indexOf((0, attitude_1.attitudeLevel)(leader, person, game)) >
         attitude_1.attitudeLevels.indexOf((level !== null && level !== void 0 ? level : 'Friendly')), 
     // Whether it's in a way to make demands of them.
-    mayDemand = (leader, person) => (0, wars_1.mayDeclareWar)(leader, person, game) &&
+    mayDemand = (leader, person) => 
+    // Refused, it may come to war, and there has to be a way for that to end.
+    (0, trading_1.mayAskForPeace)(leader, person, game) &&
+        (0, wars_1.mayDeclareWar)(leader, person, game) &&
         (0, wars_1.planFor)(leader, person, game) === null &&
         (0, power_1.powerOf)(person, game) < (0, power_1.powerOf)(leader, game) &&
         !isAbove(leader, person, (0, leaders_1.temperOf)(leader).demandTributeAttitudeThreshold), 

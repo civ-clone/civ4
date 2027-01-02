@@ -9,7 +9,7 @@ import {
   goToWar,
   mayDeclareWar,
   plan,
-  promisePeace,
+  planFor,
 } from '../../diplomacy/lib/wars';
 import { remember, remembered, setRemembered } from '@civ-clone/base-attitude';
 import Approaching from '../Rules/Approaching';
@@ -107,17 +107,24 @@ const rebuked = (leader: Player, person: Player, game: Game): boolean => {
     return false;
   }
 
+  // It may have had one in mind already.
+  const getReady = (): void => {
+    if (planFor(leader, person, game) === null) {
+      plan(leader, person, 'limited', game);
+    }
+  };
+
   if (
     shareLand(leader, person, game) &&
     game.rng() * 100 < demandRebukedWarProb
   ) {
-    plan(leader, person, 'limited', game);
+    getReady();
 
     return goToWar(leader, person, game);
   }
 
   if (game.rng() * 100 < demandRebukedSneakProb) {
-    plan(leader, person, 'limited', game);
+    getReady();
   }
 
   return false;
@@ -138,10 +145,6 @@ export const takeAnswers = (leader: Player, game: Game): void =>
       if (offer.outcome() === 'accepted') {
         if (accepted !== undefined) {
           remember(game, leader, person, accepted, 1);
-        }
-
-        if (why === 'AskForHelp' || why === 'DemandTribute') {
-          promisePeace(leader, person, game);
         }
 
         return;

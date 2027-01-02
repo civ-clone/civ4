@@ -1,6 +1,6 @@
 import { adoptCivics, civicsToAdopt } from '../../civics/lib/revolution';
 import { adoptReligion, religionsToAdopt } from '../../religion/lib/convert';
-import { goToWar, mayDeclareWar } from '../../diplomacy/lib/wars';
+import { goToWar, mayDeclareWar, promisePeace } from '../../diplomacy/lib/wars';
 import { kindIs, termIs } from '@civ-clone/core-deal/criteria';
 import { remember } from '@civ-clone/base-attitude';
 import AdoptCivicTerm from '../terms/AdoptCivicTerm';
@@ -8,6 +8,8 @@ import AdvanceTerm from '@civ-clone/base-deal-term-advance/AdvanceTerm';
 import Approach from '../Approach';
 import ConvertTerm from '../terms/ConvertTerm';
 import Criterion from '@civ-clone/core-rule/Criterion';
+import Deal from '@civ-clone/core-deal/Deal';
+import DealValid from '@civ-clone/core-deal/Rules/DealValid';
 import Effect from '@civ-clone/core-rule/Effect';
 import { Game } from '@civ-clone/core-game';
 import GoldTerm from '@civ-clone/base-deal-term-gold/GoldTerm';
@@ -21,6 +23,7 @@ import TermInRules from '@civ-clone/core-deal/Rules/TermInRules';
 import TermOffered from '@civ-clone/base-diplomacy/Rules/TermOffered';
 import TermValid from '@civ-clone/core-deal/Rules/TermValid';
 import { agreementsBetween } from '../lib/agreements';
+import { areEnemies } from '../../diplomacy/lib/enemies';
 import { breakOff } from '@civ-clone/core-agreement/agreeing';
 import { civilizations } from '@civ-clone/base-game-end/lib/civilizations';
 import { hasMet } from '../../diplomacy/lib/hasMet';
@@ -28,7 +31,7 @@ import { hasMet } from '../../diplomacy/lib/hasMet';
 /** What a leader asks of a person that isn't theirs to hand over: when it still can be done, and doing it. */
 export const getRules = (
   game: Game
-): (TermCarriedOut | TermInRules | TermOffered | TermValid)[] => {
+): (DealValid | TermCarriedOut | TermInRules | TermOffered | TermValid)[] => {
   const kind = <T extends Term>(
     Type: TermType<T>,
     name: string,
@@ -106,6 +109,28 @@ export const getRules = (
         remember(game, term.against(), term.from(), 'StoppedTrading', 1);
         remember(game, term.against(), term.to(), 'HiredTradeEmbargo', 1);
       }
+    ),
+    // A war that's broken out since is the end of it.
+    new DealValid(
+      'civ4-approaches:deal/valid/at-peace',
+      new Criterion(
+        (deal: Deal, putAs: unknown): boolean => putAs instanceof Approach
+      ),
+      new Effect(
+        (deal: Deal): boolean => !areEnemies(deal.by(), deal.other(), game)
+      )
+    ),
+    // Somebody who's been given what they asked for, or demanded, keeps the peace from then on, as does whoever gave it.
+    new TermCarriedOut(
+      'civ4-approaches:term/carried-out/peace-promised',
+      new Criterion(
+        (term: Term, deal: Deal, putAs: unknown): boolean =>
+          putAs instanceof Approach &&
+          ['AskForHelp', 'DemandTribute'].includes(putAs.why())
+      ),
+      new Effect((term: Term): void =>
+        promisePeace(term.to(), term.from(), game)
+      )
     ),
     // Whoever's given an advance thanks them for it, and everybody else makes a note of it.
     new TermCarriedOut(

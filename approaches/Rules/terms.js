@@ -11,6 +11,7 @@ const AdvanceTerm_1 = require("@civ-clone/base-deal-term-advance/AdvanceTerm");
 const Approach_1 = require("../Approach");
 const ConvertTerm_1 = require("../terms/ConvertTerm");
 const Criterion_1 = require("@civ-clone/core-rule/Criterion");
+const DealValid_1 = require("@civ-clone/core-deal/Rules/DealValid");
 const Effect_1 = require("@civ-clone/core-rule/Effect");
 const GoldTerm_1 = require("@civ-clone/base-deal-term-gold/GoldTerm");
 const JoinWarTerm_1 = require("../terms/JoinWarTerm");
@@ -21,6 +22,7 @@ const TermInRules_1 = require("@civ-clone/core-deal/Rules/TermInRules");
 const TermOffered_1 = require("@civ-clone/base-diplomacy/Rules/TermOffered");
 const TermValid_1 = require("@civ-clone/core-deal/Rules/TermValid");
 const agreements_1 = require("../lib/agreements");
+const enemies_1 = require("../../diplomacy/lib/enemies");
 const agreeing_1 = require("@civ-clone/core-agreement/agreeing");
 const civilizations_1 = require("@civ-clone/base-game-end/lib/civilizations");
 const hasMet_1 = require("../../diplomacy/lib/hasMet");
@@ -47,6 +49,11 @@ const getRules = (game) => {
             (0, base_attitude_1.remember)(game, term.against(), term.from(), 'StoppedTrading', 1);
             (0, base_attitude_1.remember)(game, term.against(), term.to(), 'HiredTradeEmbargo', 1);
         }),
+        // A war that's broken out since is the end of it.
+        new DealValid_1.default('civ4-approaches:deal/valid/at-peace', new Criterion_1.default((deal, putAs) => putAs instanceof Approach_1.default), new Effect_1.default((deal) => !(0, enemies_1.areEnemies)(deal.by(), deal.other(), game))),
+        // Somebody who's been given what they asked for, or demanded, keeps the peace from then on, as does whoever gave it.
+        new TermCarriedOut_1.default('civ4-approaches:term/carried-out/peace-promised', new Criterion_1.default((term, deal, putAs) => putAs instanceof Approach_1.default &&
+            ['AskForHelp', 'DemandTribute'].includes(putAs.why())), new Effect_1.default((term) => (0, wars_1.promisePeace)(term.to(), term.from(), game))),
         // Whoever's given an advance thanks them for it, and everybody else makes a note of it.
         new TermCarriedOut_1.default('civ4-approaches:term/carried-out/advance-remembered', (0, criteria_1.termIs)(AdvanceTerm_1.default), new Effect_1.default((term) => {
             (0, base_attitude_1.remember)(game, term.to(), term.from(), 'TradedTechToUs', 1);

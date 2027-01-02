@@ -44,8 +44,9 @@ first, then Warlords', then the original game's, as the game does.
 - Leaders come to people of their own accord: to ask for an advance, or for a religion or a civic to be taken up, a war
   joined or trade broken off with somebody, to demand gold or an advance, to give one, and to open borders. When, how
   often, in which order and what comes of the answer follow how the original goes about it. They don't demand maps or
-  resources yet, or offer pacts, and what somebody is thought to have put by leaves out what their units' upgrades would
-  cost. Saying nothing for a turn is a refusal. They ask none of it of each other.
+  resources yet, or offer pacts, and what somebody is thought to have put by leaves out what their units' upgrades
+  would cost. Saying nothing for a turn is a refusal. They demand nothing of a person who would have no way to end the
+  war it may come to, as in a game without the Deals add-on. They ask none of it of each other.
 - What civics do for corporations is to come. What a computer player takes up is by what it does for them. Everything's
   prices are those of a game at Normal speed. Who goes first when a player can't pay their units is our own guess at
   what each is for, as the original's table of that isn't here. A city set to choose for itself while it makes Wealth
