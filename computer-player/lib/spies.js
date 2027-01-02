@@ -13,6 +13,8 @@ const stillness_1 = require("../../unit/lib/stillness");
 /** Somebody isn't worth a spy before there's as much as this to spend on them. */
 const WORTH_A_SPY = 200;
 const MOST_SPIES = 2;
+/** What it's worth giving a spy away for: what costs less than this does too little, as taking the last of somebody's gold. */
+const LEAST_TO_SPEND = 20;
 /** What each mission is worth for each point it costs: against an enemy, and against anybody else who isn't a friend. */
 const WORTH = {
     BuyTech: [3, 3],
@@ -23,7 +25,7 @@ const WORTH = {
     Counterespionage: [0, 0],
     DestroyBuilding: [0.5, 0],
     DestroyImprovement: [1, 0],
-    DestroyProduction: [1.5, 0.5],
+    DestroyProduction: [1.5, 0],
     StealTreasury: [1, 1],
 };
 /** Whom `player` would send spies to: nobody they're friends with, and nobody they've little to spend on, whoever there's most on first. */
@@ -38,7 +40,7 @@ const bestMission = (spy, on, game) => {
     var _a;
     const atWar = (0, enemies_1.areEnemies)(spy.player(), on, game), worthOf = ({ mission }) => { var _a, _b; return (_b = (_a = WORTH[mission]) === null || _a === void 0 ? void 0 : _a[atWar ? 0 : 1]) !== null && _b !== void 0 ? _b : 0; };
     return ((_a = (0, missions_1.missionsFor)(spy, on, game)
-        .filter((offer) => worthOf(offer) > 0)
+        .filter((offer) => worthOf(offer) > 0 && offer.cost >= LEAST_TO_SPEND)
         .sort((one, other) => worthOf(other) - worthOf(one) || other.cost - one.cost)[0]) !== null && _a !== void 0 ? _a : null);
 };
 exports.bestMission = bestMission;

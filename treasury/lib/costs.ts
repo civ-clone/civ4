@@ -1,3 +1,8 @@
+import {
+  FREE_UNITS,
+  INFLATION as INFLATION_FORTUNE,
+  fortuneOf,
+} from '../../events/Fortune';
 import { anarchyFor, civicTotal } from '../../civics/lib/civics';
 import { civicUpkeep } from '../../civics/lib/upkeep';
 import { unitEntry } from '../../unit/unitTable';
@@ -57,6 +62,7 @@ const unitCost = (player: Player, units: Unit[], game: Game): number => {
             ))) /
           100
       ) +
+      fortuneOf(player, FREE_UNITS, game) +
       given;
 
   const soldiers = units.filter((unit) => unitEntry(unit)?.militarySupport);
@@ -95,16 +101,20 @@ export const inflationFor = (player: Player, game: Game): number => {
   }
 
   const level = levelOf(player, game.difficulty, game.clients),
-    each = Math.floor(
-      (Math.floor((speed.inflationPercent * level.inflationPercent) / 100) *
-        computersPay(
-          player,
-          100,
-          ({ aiInflationPercent }) => aiInflationPercent,
-          game,
-          0
-        )) /
-        100
+    each = [
+      level.inflationPercent,
+      computersPay(
+        player,
+        100,
+        ({ aiInflationPercent }) => aiInflationPercent,
+        game,
+        0
+      ),
+      // And what has befallen them.
+      Math.max(0, 100 + fortuneOf(player, INFLATION_FORTUNE, game)),
+    ].reduce(
+      (rate, percent) => Math.floor((rate * percent) / 100),
+      speed.inflationPercent
     );
 
   return (

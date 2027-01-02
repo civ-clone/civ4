@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getRules = exports.SPARE = void 0;
+const Fortune_1 = require("../../../events/Fortune");
 const specialists_1 = require("../../lib/specialists");
 const Effect_1 = require("@civ-clone/core-rule/Effect");
 const Priority_1 = require("@civ-clone/core-rule/Priority");
@@ -39,7 +40,13 @@ const getRules = (game) => [
             })), known.specialist.name);
     }))),
     // Not the culture, which goes by who built each.
-    new Yield_1.default('civ4-city:city/yield/buildings', new Effect_1.default((city) => (0, buildings_1.workingIn)(city, game).flatMap(({ building, entry }) => (0, yieldTypes_1.yieldsOf)({ ...entry.yieldChanges, ...entry.commerceChanges }, building.name)))),
+    new Yield_1.default('civ4-city:city/yield/buildings', new Effect_1.default((city) => (0, buildings_1.workingIn)(city, game).flatMap(({ building, entry, kind }) => [
+        ...(0, yieldTypes_1.yieldsOf)({ ...entry.yieldChanges, ...entry.commerceChanges }, building.name),
+        // And what has come of one since, which is its city's for good.
+        ...(0, Fortune_1.buildingFortunes)(city, kind.key, game)
+            .filter(([name]) => name in yieldTypes_1.yieldTypes)
+            .flatMap(([name, amount]) => (0, yieldTypes_1.yieldsOf)({ [name]: amount }, building.name)),
+    ]))),
     new Yield_1.default('civ4-city:city/yield/spare-production', new Effect_1.default((city) => {
         var _a, _b;
         const spare = (_b = (_a = game.extension(CityWorks_1.cityWorks).getByCity(city)) === null || _a === void 0 ? void 0 : _a.spare()) !== null && _b !== void 0 ? _b : 0;

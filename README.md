@@ -4,8 +4,8 @@ Civilization IV's rules for civ-clone: Beyond the Sword, version 3.19. So far it
 the advances, the difficulty levels, the years, the world with its resources and improvements, units and their
 promotions, buildings and cities, their culture and borders, its civilizations and leaders, the civics they govern by,
 their religions, their great people and golden ages, the corporations they found, how a game begins and who's met in
-it, what their leaders think of each other, the councils they sit in, the spies they send, who serves whom, the
-barbarians, how people tire of war, score and the ways a game ends, and how computer players play it with
+it, what their leaders think of each other, the councils they sit in, the spies they send, who serves whom, what
+befalls them, the barbarians, how people tire of war, score and the ways a game ends, and how computer players play it with
 `@civ-clone/simple-ai-client`. No app offers it yet.
 
 `tables` has the numbers of the game's own rules files, made by `tools/make-tables.py` from a player's own copy:
@@ -89,8 +89,14 @@ first, then Warlords', then the original game's, as the game does.
   about it. Nobody can destroy a part of somebody's spaceship, or pay to undo what a city has made when it has made
   nothing. Seeing what somebody researches, or into their cities, takes as many points as there, and what's seen of a
   city's land once stays seen. Which missions computer players go for, against whom and with how many spies are ours:
-  they leave their friends alone, and do no harm to anybody at peace but to take advances, gold or production, or
-  spread their culture. They never make a point of gathering more, nor use a Great Spy to.
+  they leave their friends alone, and do no harm to anybody at peace but to take advances or gold, or spread their
+  culture. They never make a point of gathering more, nor use a Great Spy to.
+- Events befall players, each with something to choose between. Which of them a game has, how often one comes up and
+  for whom, what each asks for, what each choice costs and does, and what may follow from it, go by the game's own
+  tables and follow how the original goes about it. So does what a computer player chooses, but for what each thing is
+  worth, which is ours. Those the original has code of its own for aren't here yet, such as storms and earthquakes, and
+  nor are quests. What needs the ruins of a city never happens, as none are left. A person's turn can end while they
+  think about it, and somebody who says nothing for two turns has it settled for them, as a computer player would.
 - The United Nations and the Apostolic Palace each have a council. When they sit, who has a vote and how many, what can
   be put to them, what it takes to carry it and what comes of that, and how computer players vote, follow how the
   original goes about it. They don't put a pact to anybody, as there are none yet. Anybody can be the one that trade is

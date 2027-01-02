@@ -14,6 +14,7 @@ require("./culture");
 require("./difficulty");
 require("./diplomacy");
 require("./espionage");
+require("./events");
 require("./game-end");
 require("./game-year");
 require("./great-people");

@@ -19,6 +19,6 @@ export declare const natureOf: (
   resource?: Partial<Amounts>
 ) => Amounts;
 export declare const getRules: (
-  game: Pick<Game, 'playerResearch' | 'terrainFeatures'>
+  game: Pick<Game, 'extension' | 'playerResearch' | 'terrainFeatures'>
 ) => TileYield[];
 export default getRules;

@@ -1,3 +1,4 @@
+import { SPECIALIST, fortuneOf } from '../../events/Fortune';
 import {
   BuildingsGame,
   workingFor,
@@ -37,15 +38,15 @@ export const roomFor = (
         0
       );
 
-/** How many its buildings give it, who are nobody of its own. */
+/** How many its buildings give it, or something that befell it, who are nobody of its own. */
 export const freeIn = (
   city: City,
   { entry: { key } }: KnownSpecialist,
-  game: Pick<Game, 'cityImprovements' | 'playerResearch'>
+  game: Pick<Game, 'cityImprovements' | 'extension' | 'playerResearch'>
 ): number =>
   workingIn(city, game).reduce(
     (total, { entry }) => total + (entry.freeSpecialistCounts?.[key] ?? 0),
-    0
+    fortuneOf(city, `${SPECIALIST}${key}`, game)
   );
 
 /**

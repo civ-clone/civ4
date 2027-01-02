@@ -1,3 +1,9 @@
+import {
+  HAPPY,
+  HAPPY_TURNS,
+  buildingFortunes,
+  fortuneOf,
+} from '../../events/Fortune';
 import { isVassal, vassalsOf } from '../../vassals/lib/vassals';
 import { civicAnger } from '../../civics/lib/anger';
 import { religiousAnger } from '../../religion/lib/anger';
@@ -86,6 +92,12 @@ export const moodOf = (city: City, game: Game): Cause[] => {
         ]
       ),
       [-sufferedBy(city, game).unhappy, 'stirred-up'],
+      // What has befallen them, for good or for a while.
+      [fortuneOf(city, HAPPY, game) + fortuneOf(player, HAPPY, game), 'event'],
+      [
+        fortuneOf(city, HAPPY_TURNS, game) > 0 ? defines.TEMP_HAPPY : 0,
+        'good-times',
+      ],
       [vassalsOf(player, game).length * defines.VASSAL_HAPPINESS, 'vassals'],
       [isVassal(player, game) ? -defines.VASSAL_HAPPINESS : 0, 'master'],
       [levelOf(player, game.difficulty, game.clients).happyBonus, 'difficulty'],
@@ -131,6 +143,12 @@ export const moodOf = (city: City, game: Game): Cause[] => {
       ...bonuses
         .filter(({ key }) => resources.has(key))
         .map(({ happiness, key }): Cause => [happiness ?? 0, key]),
+      ...working.flatMap(({ building, kind }) =>
+        [city, player]
+          .flatMap((of) => buildingFortunes(of, kind.key, game))
+          .filter(([name]) => name === HAPPY)
+          .map(([, amount]): Cause => [amount, building.name])
+      ),
       ...working.flatMap(({ building, entry }): Cause[] => [
         [
           (entry.happiness ?? 0) +

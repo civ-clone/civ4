@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.sharesOf = exports.percentOf = exports.tradeModifiers = exports.commerceModifiers = exports.productionModifiers = void 0;
+const Fortune_1 = require("../../events/Fortune");
 const traits_1 = require("../../civilizations/lib/traits");
 const power_1 = require("./power");
 const resources_1 = require("../../network/lib/resources");
@@ -36,6 +37,12 @@ const productionModifiers = (city, item, game) => {
         // What it's made of comes ready to hand.
         ...Object.entries((_c = (_b = (building !== null && building !== void 0 ? building : project)) === null || _b === void 0 ? void 0 : _b.entry.bonusProductionModifiers) !== null && _c !== void 0 ? _c : {}).filter(([key]) => resources.has(key)),
         // What's for space wherever it's made.
+        [
+            'event',
+            isForSpace
+                ? (0, Fortune_1.fortuneOf)(city, Fortune_1.SPACE, game) + (0, Fortune_1.fortuneOf)(city.player(), Fortune_1.SPACE, game)
+                : 0,
+        ],
         ...(isForSpace
             ? (0, buildings_1.workingFor)(city.player(), game).map(({ building, entry }) => {
                 var _a;
