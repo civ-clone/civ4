@@ -18,6 +18,7 @@ import Criterion from '@civ-clone/core-rule/Criterion';
 import Effect from '@civ-clone/core-rule/Effect';
 import { Food, Production, Trade } from '../../../world/Yields';
 import { callIn } from '../../Strategies/Refuge';
+import { callOut } from '../../Strategies/Sieges';
 import { Gold } from '../../../city/Yields';
 import { Game } from '@civ-clone/core-game';
 import Player from '@civ-clone/core-player/Player';
@@ -192,6 +193,7 @@ export const getRules = (game: Game): (Build | BuildWeight | TurnStart)[] => {
 
         chooseReligion(player, game);
         callIn(player, game);
+        callOut(player, game);
 
         // Nothing's made in Anarchy to go by, nor to spend.
         if (anarchyFor(player, game) > 0) {

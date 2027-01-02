@@ -6,6 +6,7 @@ exports.getRules = void 0;
 const unitTable_1 = require("../../../unit/unitTable");
 const BattleOdds_1 = require("@civ-clone/base-strategy-ai/Rules/BattleOdds");
 const CitySite_1 = require("@civ-clone/base-strategy-ai/Rules/CitySite");
+const Attack_1 = require("@civ-clone/core-unit/Yields/Attack");
 const BuildPriority_1 = require("@civ-clone/core-city-build/Rules/BuildPriority");
 const CityImprovement_1 = require("@civ-clone/core-city-improvement/CityImprovement");
 const Criterion_1 = require("@civ-clone/core-rule/Criterion");
@@ -27,6 +28,7 @@ const UnitsWanted_1 = require("@civ-clone/base-strategy-ai/Rules/UnitsWanted");
 const Fortifies_1 = require("@civ-clone/base-unit-trait-fortifies/Fortifies");
 const traits_1 = require("@civ-clone/core-unit/traits");
 const guards_1 = require("../../lib/guards");
+const sieges_1 = require("../../lib/sieges");
 const UnitWorth_1 = require("@civ-clone/base-strategy-ai/Rules/UnitWorth");
 const SeaWork_1 = require("../../lib/SeaWork");
 const Units_1 = require("../../../unit/Units");
@@ -39,6 +41,8 @@ const odds_1 = require("../../lib/odds");
 const WORKERS = 8;
 /** And one large enough for Settlers, with nobody to go with them. */
 const ESCORT = 20;
+/** And soldiers for a siege, with none yet. */
+const SOLDIERS = 12;
 /** The most units out exploring at once. */
 const EXPLORERS = 1;
 const NO_SITE = { worth: 0, crowded: false };
@@ -116,6 +120,28 @@ const getRules = (game) => {
                     need: ESCORT,
                     have: (0, guards_1.guardsOn)(city.tile(), city.player(), game).length,
                     wanted: guards_1.GUARDS_TO_SETTLE,
+                };
+        })),
+        // Soldiers for the siege it's about, or getting ready for, from every city they could walk there from.
+        new UnitsWanted_1.default('civ4-computer-player:city/units-wanted/soldiers', new Criterion_1.default((city) => {
+            const siege = (0, sieges_1.siegeOf)(city.player(), game);
+            return (siege !== null &&
+                game.landMasses.getByTile(siege.target.tile()) ===
+                    game.landMasses.getByTile(city.tile()));
+        }), new Effect_1.default((city, offers) => {
+            const worth = ({ cost, unit }) => {
+                var _a, _b;
+                return (0, UnitWorth_1.unitWorth)(game.rules, city, unit, Attack_1.default, (_b = (_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.combat) !== null && _b !== void 0 ? _b : 0) / cost;
+            }, [best] = offers
+                .filter(({ unit }) => (0, sieges_1.isSoldierType)(unit, game))
+                .sort((a, b) => worth(b) - worth(a));
+            return best === undefined
+                ? null
+                : {
+                    unit: best.unit,
+                    need: SOLDIERS,
+                    have: (0, sieges_1.soldiersOf)(city.player(), game),
+                    wanted: (0, sieges_1.soldiersWanted)(city.player(), game),
                 };
         })),
         new TerrainJobs_1.default('civ4-computer-player:tile/terrain-jobs', new Effect_1.default((tile, player) => landWork.jobs(tile, player))),

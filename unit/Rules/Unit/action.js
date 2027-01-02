@@ -19,6 +19,7 @@ const guests_1 = require("../../lib/guests");
 const advanceTable_1 = require("../../../science/advanceTable");
 const TileOwner_1 = require("@civ-clone/core-territory/TileOwner");
 const CanEnter_1 = require("@civ-clone/core-unit/Rules/CanEnter");
+const BombardCity_1 = require("../../BombardCity");
 const aftermath_1 = require("./aftermath");
 const work_1 = require("../../lib/work");
 const ordersView_1 = require("@civ-clone/base-unit-orders/ordersView");
@@ -174,6 +175,18 @@ const getRules = (game) => {
         (0, base_unit_orders_1.alsoIf)(rows.attack, ...attackCriteria),
         (0, base_unit_orders_1.alsoIf)(rows.sneakAttack, peaceMayEnd, ...attackCriteria),
         (0, base_unit_orders_1.alsoIf)(rows.captureCity, ...captureCriteria),
+        {
+            name: 'bombard-city',
+            criteria: [
+                Action_1.isNeighbouringTile,
+                Action_1.hasMovesLeft,
+                new Criterion_1.default((unit, to) => {
+                    const city = game.cities.getByTile(to);
+                    return city !== null && (0, aftermath_1.canBombard)(unit, city, game);
+                }),
+            ],
+            effect: (unit, to, from = unit.tile()) => new BombardCity_1.BombardCity(from, to, unit, game.cities.getByTile(to), game.rules),
+        },
         (0, base_unit_orders_1.alsoIf)(rows.sneakCaptureCity, peaceMayEnd, ...captureCriteria),
         {
             ...rows.pillage,

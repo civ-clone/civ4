@@ -38,7 +38,8 @@ import UnitAction from '@civ-clone/core-unit/Action';
 import { advanceOf } from '../../../science/advanceTable';
 import { holderOf } from '@civ-clone/core-territory/TileOwner';
 import { canEnter } from '@civ-clone/core-unit/Rules/CanEnter';
-import { mayAttackAgain } from './aftermath';
+import { BombardCity } from '../../BombardCity';
+import { canBombard, mayAttackAgain } from './aftermath';
 import { mayClear } from '../../lib/work';
 import { ordersView } from '@civ-clone/base-unit-orders/ordersView';
 import { routeOrders } from '../../lib/routeOrders';
@@ -268,6 +269,26 @@ export const getRules = (game: Game): Action[] => {
       alsoIf(rows.attack, ...attackCriteria),
       alsoIf(rows.sneakAttack, peaceMayEnd, ...attackCriteria),
       alsoIf(rows.captureCity, ...captureCriteria),
+      {
+        name: 'bombard-city',
+        criteria: [
+          isNeighbouringTile,
+          hasMovesLeft,
+          new Criterion((unit: Unit, to: Tile): boolean => {
+            const city = game.cities.getByTile(to);
+
+            return city !== null && canBombard(unit, city, game);
+          }),
+        ],
+        effect: (unit: Unit, to: Tile, from: Tile = unit.tile()): UnitAction =>
+          new BombardCity(
+            from,
+            to,
+            unit,
+            game.cities.getByTile(to)!,
+            game.rules
+          ),
+      },
       alsoIf(rows.sneakCaptureCity, peaceMayEnd, ...captureCriteria),
       {
         ...rows.pillage,

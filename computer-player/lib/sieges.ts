@@ -1,0 +1,306 @@
+// The city a computer player is out to take, and who of its soldiers goes: which of its enemies' is nearest, where they
+//  gather for it, and when there are enough of them. Ours, not how the original has its armies go about it.
+import { Forest, Hill, Jungle } from '../../world/TerrainFeatures';
+import { atWarWith, plansOf } from '../../diplomacy/lib/wars';
+import { guardsOn, knows } from './guards';
+import City from '@civ-clone/core-city/City';
+import { Game } from '@civ-clone/core-game';
+import { Land } from '../../unit/Types';
+import { Mountains } from '../../world/Terrains';
+import Player from '@civ-clone/core-player/Player';
+import Tile from '@civ-clone/core-world/Tile';
+import Unit from '@civ-clone/core-unit/Unit';
+import { apart } from '../../world/lib/apart';
+import isBarbarian from '@civ-clone/base-civilization-barbarian/isBarbarian';
+import { isAttackerBy } from '@civ-clone/base-strategy-ai/Rules/Attacker';
+import { oddsOf } from './odds';
+import { unitEntry } from '../../unit/unitTable';
+import strength from '@civ-clone/core-unit/strength';
+
+/** The fewest who go for a city that's held. */
+export const FEWEST = 3;
+
+/** How many turns they wait for more, once there are as many of them as of those who hold it and one more. */
+export const PATIENCE = 12;
+
+/** And how many outside the city, before they give it up and go back for more. */
+export const LINGER = 5;
+
+/** And how many turns after they set out they no longer wait for the walls to come down. */
+export const BATTERING = 15;
+
+/** How much of itself a soldier has left, or it rests first. */
+export const FIT = 0.6;
+
+/**
+ * Who's going for which city: gathering in `camp`, one of their own, until they're enough, and then to `outside`, next to
+ *  it, from where they fall on it together.
+ */
+export type Siege = {
+  camp: City;
+  outside: Tile | null;
+  /** The turn they set out. */
+  left: number;
+  /** The turn they began to gather in the one or the other. */
+  since: number;
+  target: City;
+  turn: number;
+  /** The turn they last fell on the city. */
+  stormed: number | null;
+};
+
+const far = (from: City | Tile, to: City | Tile): number => {
+  const [a, b] = [from, to].map((at) => (at instanceof City ? at.tile() : at));
+
+  return apart(a, b).distance;
+};
+
+// What's in hand and not a fact of the game, so it isn't saved: after a load they gather again.
+const sieges = new WeakMap<Player, Siege>();
+
+/** Whether `unit` is one of those who take cities. */
+export const isSoldier = (unit: Unit, { rules }: Pick<Game, 'rules'>) =>
+  unit instanceof Land &&
+  !unit.destroyed() &&
+  unit.attack().value() > 0 &&
+  isAttackerBy(
+    rules,
+    unit.constructor as typeof Unit,
+    unit.attack().value(),
+    unit.defence().value()
+  );
+
+/** Who stays to hold `tile` when the rest go: the best at holding it who's no use in a siege, or else the least use in one. */
+const keeperOf = (tile: Tile, player: Player, game: Game): Unit | null => {
+  const worth = (unit: Unit): number =>
+      isSoldier(unit, game)
+        ? -unit.attack().value()
+        : 1000 + unit.defence().value(),
+    [best] = [...guardsOn(tile, player, game)].sort(
+      (a, b) => worth(b) - worth(a)
+    );
+
+  return best ?? null;
+};
+
+/** Whether `unit` is well enough to go, and can be spared from the city it's in. */
+export const canGo = (unit: Unit, game: Game): boolean => {
+  const [left, whole] = unit.hitPoints();
+
+  if (!isSoldier(unit, game) || left < whole * FIT) {
+    return false;
+  }
+
+  if (game.cities.getByTile(unit.tile()) === null) {
+    return true;
+  }
+
+  const keeper = keeperOf(unit.tile(), unit.player(), game);
+
+  return keeper !== null && keeper !== unit;
+};
+
+/** Those who hold `tile` against `player`. */
+export const holding = (tile: Tile, player: Player, game: Game): Unit[] =>
+  game.units
+    .getByTile(tile)
+    .filter(
+      (unit) =>
+        !unit.destroyed() &&
+        unit.player() !== player &&
+        unit.defence().value() > 0
+    );
+
+/** How likely `unit` is to beat whoever of `others` is hardest for it to. */
+export const chanceAgainst = (unit: Unit, others: Unit[], game: Game): number =>
+  Math.min(
+    1,
+    ...others.map((other) => {
+      const [attack, defence] = strength(unit, other, game.rules);
+
+      return oddsOf(unit, other, attack.value(), defence.value(), game);
+    })
+  );
+
+/** The soldiers of `player`'s on `tile` that could go on from it. */
+export const gatheredOn = (tile: Tile, player: Player, game: Game): Unit[] =>
+  game.units
+    .getByTile(tile)
+    .filter((unit) => unit.player() === player && canGo(unit, game));
+
+/** Whether those of `player`'s on `tile` are enough to take `target`: one of them is likely to win for each who holds it. */
+export const areEnough = (
+  tile: Tile,
+  { since, target }: Pick<Siege, 'since' | 'target'>,
+  player: Player,
+  game: Game,
+  patience: number = PATIENCE
+): boolean => {
+  const soldiers = gatheredOn(tile, player, game),
+    others = holding(target.tile(), player, game);
+
+  return others.length === 0
+    ? soldiers.length > 0
+    : soldiers.length >= FEWEST &&
+        (soldiers.reduce(
+          (total, unit) => total + chanceAgainst(unit, others, game),
+          0
+        ) >= others.length ||
+          (soldiers.length > others.length &&
+            game.turn.value() - since >= patience));
+};
+
+/** Where beside `target` to gather: on a hill or in a wood if there is one, and as near to `from` as may be. */
+export const outsideOf = (
+  target: City,
+  from: Tile,
+  player: Player,
+  game: Game
+): Tile | null => {
+  const worth = (tile: Tile): number =>
+      (game.terrainFeatures
+        .getByTerrain(tile.terrain())
+        .some((feature) =>
+          [Hill, Forest, Jungle].some((Type) => feature instanceof Type)
+        )
+        ? 2
+        : 0) - far(from, tile),
+    [best] = target
+      .tile()
+      .getNeighbours()
+      .filter(
+        (tile) =>
+          tile.isLand() &&
+          game.cities.getByTile(tile) === null &&
+          !(tile.terrain() instanceof Mountains) &&
+          holding(tile, player, game).length === 0
+      )
+      .sort((a, b) => worth(b) - worth(a));
+
+  return best ?? null;
+};
+
+/** Whom `player` is fighting, the Barbarians among them. */
+const foesOf = (player: Player, game: Game): Player[] => [
+  ...atWarWith(player, game),
+  ...game.players.entries().filter((other) => isBarbarian(other)),
+];
+
+/** The cities it could go for, each with the city of its own to gather in, nearest first. */
+const targetsOf = (player: Player, game: Game): [City, City][] => {
+  const foes = new Set([
+      ...foesOf(player, game),
+      ...plansOf(player, game).map((plan) => plan.against()),
+    ]),
+    ours = game.cities.getByPlayer(player);
+
+  return [...foes]
+    .flatMap((foe) => game.cities.getByPlayer(foe))
+    .filter((city) => !city.destroyed() && knows(player, city.tile(), game))
+    .flatMap((city) => {
+      const [camp] = ours
+        .filter(
+          (own) =>
+            game.landMasses.getByTile(own.tile()) ===
+            game.landMasses.getByTile(city.tile())
+        )
+        .sort((a, b) => far(a, city) - far(b, city));
+
+      return camp === undefined ? [] : [[city, camp] as [City, City]];
+    })
+    .sort(([a, campA], [b, campB]) => far(a, campA) - far(b, campB));
+};
+
+/** The siege `player` is about, or null: looked at again each turn, and kept to while it can be. */
+export const siegeOf = (player: Player, game: Game): Siege | null => {
+  const turn = game.turn.value(),
+    known = sieges.get(player);
+
+  if (
+    known !== undefined &&
+    known.turn === turn &&
+    !known.target.destroyed() &&
+    known.target.player() !== player &&
+    known.camp.player() === player
+  ) {
+    return known;
+  }
+
+  const targets = targetsOf(player, game),
+    kept = targets.find(([city]) => city === known?.target),
+    [target, camp] = kept ?? targets[0] ?? [];
+
+  if (target === undefined || camp === undefined) {
+    sieges.delete(player);
+
+    return null;
+  }
+
+  const siege: Siege =
+    kept !== undefined && known!.camp === camp
+      ? { ...known!, turn }
+      : {
+          camp,
+          left: turn,
+          outside: null,
+          since: turn,
+          stormed: null,
+          target,
+          turn,
+        };
+
+  sieges.set(player, siege);
+
+  return siege;
+};
+
+/** Whether `player` is already at war with who holds `siege`'s city, rather than only getting ready to be. */
+export const isOpen = (
+  { target }: Siege,
+  player: Player,
+  game: Game
+): boolean => foesOf(player, game).includes(target.player());
+
+/** Whether those who build `UnitType` want it for a siege, rather than to hold what they have. */
+export const isSoldierType = (
+  UnitType: typeof Unit,
+  { rules }: Pick<Game, 'rules'>
+): boolean => {
+  const { combat = 0, domain } = unitEntry(UnitType) ?? {};
+
+  return (
+    domain === 'Land' &&
+    combat > 0 &&
+    isAttackerBy(rules, UnitType, combat, combat)
+  );
+};
+
+/** How many soldiers `player` wants for the siege it's about: as many again as hold the city, and some over. */
+export const soldiersWanted = (player: Player, game: Game): number => {
+  const siege = siegeOf(player, game);
+
+  return siege === null
+    ? 0
+    : FEWEST +
+        Math.ceil(holding(siege.target.tile(), player, game).length * 1.5);
+};
+
+/** And how many it has that could go, hurt or not, or is training. */
+export const soldiersOf = (player: Player, game: Game): number =>
+  game.units
+    .getByPlayer(player)
+    .filter(
+      (unit) =>
+        isSoldier(unit, game) &&
+        (game.cities.getByTile(unit.tile()) === null ||
+          keeperOf(unit.tile(), player, game) !== unit)
+    ).length +
+  game.cities.getByPlayer(player).filter((city) => {
+    const Item = game.cityBuilds.getByCity(city).building()?.item() as unknown;
+
+    return (
+      typeof Item === 'function' &&
+      Object.prototype.isPrototypeOf.call(Unit, Item) &&
+      isSoldierType(Item as typeof Unit, game)
+    );
+  }).length;

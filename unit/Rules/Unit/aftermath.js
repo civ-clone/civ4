@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.getRules = exports.mayAttackAgain = void 0;
+exports.getRules = exports.canBombard = exports.mayAttackAgain = void 0;
 const Actions_1 = require("../../Actions");
 const Attack_1 = require("@civ-clone/base-unit-action-attack/Attack");
 const seen_1 = require("@civ-clone/base-unit-seen/lib/seen");
@@ -14,6 +14,9 @@ const Destroyed_1 = require("@civ-clone/core-unit/Rules/Destroyed");
 const Effect_1 = require("@civ-clone/core-rule/Effect");
 const High_1 = require("@civ-clone/core-rule/Priorities/High");
 const Types_1 = require("../../Types");
+const BombardCity_1 = require("../../BombardCity");
+const enemies_1 = require("../../../diplomacy/lib/enemies");
+const defence_1 = require("../../../culture/lib/defence");
 const Low_1 = require("@civ-clone/core-rule/Priorities/Low");
 const Moved_1 = require("@civ-clone/core-unit/Rules/Moved");
 const Actions_2 = require("@civ-clone/library-unit/Actions");
@@ -26,6 +29,18 @@ const attacks = (0, countedEachTurn_1.countedEachTurn)('civ4-unit:attacks');
 /** Whether `unit` may attack again this turn: once is all but a few have. What moves it has left, it may still make. */
 const mayAttackAgain = (unit, game) => attacks.of(unit, game) === 0 || (0, modifiers_1.isPromoted)(unit, 'blitz', game);
 exports.mayAttackAgain = mayAttackAgain;
+/** Whether `unit` can wear down `city`: it has the guns for it, has yet to attack this turn, and there's something left to wear. */
+const canBombard = (unit, city, game) => {
+    var _a, _b;
+    return ((_b = (_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.bombardRate) !== null && _b !== void 0 ? _b : 0) > 0 &&
+        !(unit instanceof Types_1.Air) &&
+        !game.transports.hasUnit(unit) &&
+        (0, exports.mayAttackAgain)(unit, game) &&
+        city.player() !== unit.player() &&
+        (0, enemies_1.areEnemies)(unit.player(), city.player(), game) &&
+        (0, defence_1.cityDefence)(city, true, game) > 0;
+};
+exports.canBombard = canBombard;
 /** What comes of an attack: what it costs, and the winner of a tile's last battle going in. */
 const getRules = (game) => {
     // What each attack began with, as a winner that goes in pays for the step and not for the attack.
@@ -34,6 +49,14 @@ const getRules = (game) => {
         new Attack_1.BattleFought('civ4-unit:unit/battle-fought/attacked', new Effect_1.default((winner, loser, action) => {
             began.set(action, action.unit().moves().value());
             attacks.add(action.unit(), game);
+        })),
+        new BombardCity_1.CityBombarded('civ4-unit:unit/city-bombarded', new Effect_1.default((unit, city) => {
+            var _a;
+            const entry = (0, unitTable_1.unitEntry)(unit);
+            (0, defence_1.batter)(city, ((_a = entry === null || entry === void 0 ? void 0 : entry.bombardRate) !== null && _a !== void 0 ? _a : 0) + (0, modifiers_1.promoted)(unit, 'bombardRateChange', game), (entry === null || entry === void 0 ? void 0 : entry.ignoreBuildingDefense) === true, game);
+            attacks.add(unit, game);
+            (0, moves_1.leaveWith)(unit, unit.moves().value() - 1);
+            game.engine.emit('city:bombarded', city, unit, (0, defence_1.cityDefence)(city, true, game));
         })),
         new Attack_1.Retreated('civ4-unit:unit/retreated/attacked', new Effect_1.default((unit, from, to, action) => attacks.add(action.unit(), game))),
         new Destroyed_1.default('civ4-unit:unit/destroyed/forget-attacks', new Effect_1.default((unit) => attacks.forget(unit, game))),

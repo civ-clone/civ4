@@ -45,8 +45,11 @@ first, then Warlords', then the original game's, as the game does.
   Who goes first when a player can't pay their units is our own guess at what each is for, as the original's table of
   that isn't here. A city set to choose for itself while it makes Wealth goes on with that until something else is
   queued.
-- Nobody's held off land for a while after a city there is taken, a unit that's sent home and has nowhere to go stays
-  where it is, and a bombardment doesn't wear down what a city's walls or culture do for it.
+- How a computer player's army gathers, marches and brings a city's walls down is ours. It only goes where it can walk,
+  so a war across the sea is fought by whoever happens to meet, and what it's about is forgotten on loading a game, when
+  it gathers again.
+- Nobody's held off land for a while after a city there is taken, and a unit that's sent home and has nowhere to go stays
+  where it is.
 - A Citizen somebody has chosen to leave idle can't be told from one with nothing to do, so goes to work once their
   city comes by land near enough to.
 - What's been done of a thing that's put aside doesn't wear away, a Granary counts from the day it's built for all

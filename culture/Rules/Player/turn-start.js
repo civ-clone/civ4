@@ -6,6 +6,7 @@ const Priorities_1 = require("@civ-clone/core-rule/Priorities");
 const Priority_1 = require("@civ-clone/core-rule/Priority");
 const TurnStart_1 = require("@civ-clone/core-player/Rules/TurnStart");
 const CityTemper_1 = require("../../CityTemper");
+const defines_1 = require("../../../tables/defines");
 const revolt_1 = require("../../lib/revolt");
 const redraw_1 = require("../../lib/redraw");
 const sendHome_1 = require("../../lib/sendHome");
@@ -23,6 +24,7 @@ const getRules = (game) => [
             .forEach((city) => {
             const temper = tempers.forCity(city);
             temper.note(game.cityGrowth.getByCity(city).size());
+            temper.mend(defines_1.defines.CITY_DEFENSE_DAMAGE_HEAL_RATE);
             if (temper.unrest() > 0) {
                 temper.setUnrest(temper.unrest() - 1);
             }
