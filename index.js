@@ -17,6 +17,7 @@ require("./great-people");
 require("./happiness");
 require("./health");
 require("./improvements");
+require("./nature");
 require("./nuclear");
 require("./player");
 require("./power");

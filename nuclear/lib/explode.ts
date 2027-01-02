@@ -4,16 +4,15 @@ import CityImprovement from '@civ-clone/core-city-improvement/CityImprovement';
 import { Fallout } from '../../world/TerrainFeatures';
 import { Game } from '@civ-clone/core-game';
 import Player from '@civ-clone/core-player/Player';
-import Removed from '@civ-clone/core-tile-improvement/Rules/Removed';
 import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
 import { blastTiles } from './weapons';
 import { defines } from '../../tables/defines';
-import { featureEntry } from '../../world/terrainTable';
 import { forgetYields } from '../../world/lib/forgetYields';
 import { isPeak } from '../../world/lib/onTile';
 import { knownBuilding } from '../../buildings/buildingTable';
-import { knownImprovement } from '../../improvements/improvementTable';
+import { countExplosion } from '../../nature/lib/globalWarming';
+import { layBare } from '../../improvements/lib/layBare';
 import { putToWork } from '../../culture/lib/putToWork';
 import { settle } from '../../happiness/lib/settle';
 import { unitEntry } from '../../unit/unitTable';
@@ -31,17 +30,9 @@ const {
   NUKE_UNIT_DAMAGE_RAND_2,
 } = defines;
 
-/** Takes what was made of `tile`, but for its roads, and whatever grew there, and leaves it poisoned. */
+/** Takes what there is on `tile`, but for its roads, and leaves it poisoned. */
 const poison = (tile: Tile, game: Game): void => {
-  game.tileImprovements
-    .getByTile(tile)
-    .filter((improvement) => knownImprovement(improvement) !== null)
-    .forEach((improvement) => game.rules.process(Removed, tile, improvement));
-  game.terrainFeatures.unregister(
-    ...game.terrainFeatures
-      .getByTerrain(tile.terrain())
-      .filter((feature) => featureEntry(feature) !== null)
-  );
+  layBare(tile, game);
   game.terrainFeatures.register(new Fallout(tile.terrain()));
   forgetYields(game, tile);
 };
@@ -90,6 +81,8 @@ export const explode = (
         unit.setDamage(unit.damage() + damage);
       }
     };
+
+  countExplosion(game);
 
   // Whoever works land that's spoilt does better elsewhere.
   const upset = new Set<City>();

@@ -3,27 +3,20 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.explode = void 0;
 const buildings_1 = require("../../buildings/lib/buildings");
 const TerrainFeatures_1 = require("../../world/TerrainFeatures");
-const Removed_1 = require("@civ-clone/core-tile-improvement/Rules/Removed");
 const weapons_1 = require("./weapons");
 const defines_1 = require("../../tables/defines");
-const terrainTable_1 = require("../../world/terrainTable");
 const forgetYields_1 = require("../../world/lib/forgetYields");
 const onTile_1 = require("../../world/lib/onTile");
 const buildingTable_1 = require("../../buildings/buildingTable");
-const improvementTable_1 = require("../../improvements/improvementTable");
+const globalWarming_1 = require("../../nature/lib/globalWarming");
+const layBare_1 = require("../../improvements/lib/layBare");
 const putToWork_1 = require("../../culture/lib/putToWork");
 const settle_1 = require("../../happiness/lib/settle");
 const unitTable_1 = require("../../unit/unitTable");
 const { MAX_HIT_POINTS, NUKE_BUILDING_DESTRUCTION_PROB, NUKE_FALLOUT_PROB, NUKE_NON_COMBAT_DEATH_THRESHOLD, NUKE_POPULATION_DEATH_BASE, NUKE_POPULATION_DEATH_RAND_1, NUKE_POPULATION_DEATH_RAND_2, NUKE_UNIT_DAMAGE_BASE, NUKE_UNIT_DAMAGE_RAND_1, NUKE_UNIT_DAMAGE_RAND_2, } = defines_1.defines;
-/** Takes what was made of `tile`, but for its roads, and whatever grew there, and leaves it poisoned. */
+/** Takes what there is on `tile`, but for its roads, and leaves it poisoned. */
 const poison = (tile, game) => {
-    game.tileImprovements
-        .getByTile(tile)
-        .filter((improvement) => (0, improvementTable_1.knownImprovement)(improvement) !== null)
-        .forEach((improvement) => game.rules.process(Removed_1.default, tile, improvement));
-    game.terrainFeatures.unregister(...game.terrainFeatures
-        .getByTerrain(tile.terrain())
-        .filter((feature) => (0, terrainTable_1.featureEntry)(feature) !== null));
+    (0, layBare_1.layBare)(tile, game);
     game.terrainFeatures.register(new TerrainFeatures_1.Fallout(tile.terrain()));
     (0, forgetYields_1.forgetYields)(game, tile);
 };
@@ -52,6 +45,7 @@ const explode = (tile, range, by, game) => {
             unit.setDamage(unit.damage() + damage);
         }
     };
+    (0, globalWarming_1.countExplosion)(game);
     // Whoever works land that's spoilt does better elsewhere.
     const upset = new Set();
     (0, weapons_1.blastTiles)(tile, range).forEach((each) => {
