@@ -27,6 +27,7 @@ import { isLasting, voteCalled } from './inForce';
 import { religionsIn, stateReligionOf } from '../../religion/lib/religions';
 import { Choice } from '@civ-clone/base-council/Ballot';
 import City from '@civ-clone/core-city/City';
+import Client from '@civ-clone/core-client/Client';
 import { Game } from '@civ-clone/core-game';
 import Motion, { resolutions } from '@civ-clone/base-council/Motion';
 import Player from '@civ-clone/core-player/Player';
@@ -235,13 +236,8 @@ const putOff = (council: Council, game: Game): void => {
   council.setDue(game.turn.value() + voteInterval + 1);
 };
 
-/** Something else is to be voted on: who heads the council, every so often, and otherwise whatever they choose. */
-const open = (chamber: Chamber, game: Game): void => {
-  const { council, members } = chamber,
-    head = council.head();
-
-  putOff(council, game);
-
+/** Everybody who sits in a council has met everybody else there, those who've only just come with them. */
+const introduce = ({ members }: Chamber, game: Game): void =>
   members.forEach((player, index) =>
     members
       .slice(index + 1)
@@ -249,6 +245,15 @@ const open = (chamber: Chamber, game: Game): void => {
         makeContact(game.interactions, player, other, game.rules, game.turn)
       )
   );
+
+/** Something else is to be voted on: who heads the council, every so often, and otherwise whatever they choose. */
+const open = (chamber: Chamber, game: Game): void => {
+  const { council } = chamber,
+    head = council.head();
+
+  putOff(council, game);
+
+  introduce(chamber, game);
 
   if (council.headDue() === 0) {
     council.setHeadDue(defines.DIPLO_VOTE_SECRETARY_GENERAL_INTERVAL);
@@ -387,6 +392,8 @@ export const sit = (game: Game): void =>
 
       const chamber = now();
 
+      introduce(chamber, game);
+
       if (!canBeDone(motion, chamber, game)) {
         close(motion, game);
         game.engine.emit('council:cancelled', motion, chamber.members);
@@ -446,8 +453,15 @@ const askToVote = async (
 ): Promise<void> => {
   const chamber = chamberOf(council, game);
 
+  if (!chamber.members.includes(player)) {
+    return;
+  }
+
+  introduce(chamber, game);
+
   if (
-    chamber.members.includes(player) &&
+    // Somebody new there may never have met whom it's about, outside it: it's called off, then, when they next sit.
+    canBeDone(motion, chamber, game) &&
     (await askForVote(
       motion,
       player,
@@ -467,6 +481,8 @@ const askToPropose = async (
   council: Council,
   game: Game
 ): Promise<void> => {
+  introduce(chamberOf(council, game), game);
+
   const motion = await ask(
     asked,
     player,
@@ -484,6 +500,8 @@ const askToPropose = async (
 
   // Things may have changed while they thought about it.
   const chamber = chamberOf(council, game);
+
+  introduce(chamber, game);
 
   if (
     motion === null ||
@@ -515,23 +533,43 @@ const heldIn = (council: Council, game: Game): string[] =>
     .filter((motion) => motion.council() === council.name())
     .map((motion) => motion.kind());
 
-/** Asks `player`, a person, for whatever their councils are waiting for. */
+/** What each person's page has been asked and hasn't answered: none of these fails. */
+const unanswered = new WeakMap<Client, Promise<void>>();
+
+/**
+ * Asks `player`, a person, for whatever their councils are waiting for, unless they're being asked already. Settles once
+ *  they've answered it all, whoever had them asked.
+ */
 export const askPerson = async (player: Player, game: Game): Promise<void> => {
-  // One council's doesn't wait for another's.
-  await Promise.all(
-    game
+  const [client] = game.clients.getBy('player', player);
+
+  if (client === undefined) {
+    return;
+  }
+
+  const before = unanswered.get(client),
+    // One council's doesn't wait for another's, nor fail with it.
+    questions = game
       .extension(councils)
       .filter(isSitting)
       .flatMap((council) =>
         motionsBefore(council.name(), game).map((motion) =>
-          motion.kind() !== PROPOSE
+          (motion.kind() !== PROPOSE
             ? askToVote(player, motion, council, game)
             : motion.player() === player
             ? askToPropose(player, motion, council, game)
-            : undefined
+            : Promise.resolve()
+          ).catch(console.error)
         )
-      )
-  );
+      ),
+    answered = Promise.all([before, ...questions]).then((): void => {
+      if (unanswered.get(client) === answered) {
+        unanswered.delete(client);
+      }
+    });
+
+  unanswered.set(client, answered);
+  await answered;
 };
 
 export default sit;

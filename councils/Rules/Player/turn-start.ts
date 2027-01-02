@@ -8,7 +8,7 @@ import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
 import { askPerson } from '../../lib/sessions';
 import { isComputer } from '../../../diplomacy/lib/isComputer';
 
-/** People are asked at the start of their turn for what a council wants of them. Nothing waits for an answer. */
+/** People are asked at the start of their turn for what a council wants of them. Nothing here waits for an answer. */
 export const getRules = (game: Game): TurnStart[] => [
   new TurnStart(
     'civ4-councils:player/turn-start/ask',

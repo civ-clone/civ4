@@ -39,6 +39,9 @@ export declare const choicesFor: (
   chamber: Chamber,
   game: Game
 ) => Choice[];
-/** Asks `player`, a person, for whatever their councils are waiting for. */
+/**
+ * Asks `player`, a person, for whatever their councils are waiting for, unless they're being asked already. Settles once
+ *  they've answered it all, whoever had them asked.
+ */
 export declare const askPerson: (player: Player, game: Game) => Promise<void>;
 export default sit;
