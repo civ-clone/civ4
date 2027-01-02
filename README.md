@@ -39,14 +39,17 @@ first, then Warlords', then the original game's, as the game does.
   what peace costs, is ours. A person can be fought, too, in a game with
   [Deals](https://github.com/civ-clone/plugin-deals), where they can talk to a leader they've met and ask for peace.
   Without it computer players don't choose to, as there would be no way to end it: a war a person declares on one goes
-  on, and doesn't keep it from others. They don't yet ask anything of each other or of a person, or have allies or
-  vassals, and what comes of those (a demand refused, a pact) counts for nothing until they do. Nor does what trade has
-  been worth.
-- What civics do for corporations is to come. Nobody's asked to take up a civic or a religion by somebody else, and
-  what a computer player takes up is by what it does for them. Everything's prices are those of a game at Normal speed.
-  Who goes first when a player can't pay their units is our own guess at what each is for, as the original's table of
-  that isn't here. A city set to choose for itself while it makes Wealth goes on with that until something else is
-  queued.
+  on, and doesn't keep it from others. They don't yet have allies or vassals, and what comes of those counts for nothing
+  until they do. Nor does what trade has been worth.
+- Leaders come to people of their own accord: to ask for an advance, or for a religion or a civic to be taken up, a war
+  joined or trade broken off with somebody, to demand gold or an advance, to give one, and to open borders. When, how
+  often, in which order and what comes of the answer follow how the original goes about it. They don't demand maps or
+  resources yet, or offer pacts, and what somebody is thought to have put by leaves out what their units' upgrades would
+  cost. Saying nothing for a turn is a refusal. They ask none of it of each other.
+- What civics do for corporations is to come. What a computer player takes up is by what it does for them. Everything's
+  prices are those of a game at Normal speed. Who goes first when a player can't pay their units is our own guess at
+  what each is for, as the original's table of that isn't here. A city set to choose for itself while it makes Wealth
+  goes on with that until something else is queued.
 - How a computer player's army gathers, marches and brings a city's walls down is ours. It only goes where it can walk,
   so a war across the sea is fought by whoever happens to meet, and what it's about is forgotten on loading a game, when
   it gathers again.

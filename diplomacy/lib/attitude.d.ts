@@ -43,6 +43,8 @@ export declare const attitudeReasons: (
   toward: Player,
   game: Game
 ) => AttitudeReason[];
+/** What somebody promised `holder`'s peace by giving it what it asked for is remembered by: the turn it's until. */
+export declare const PEACE_PROMISED = 'peace-promised-until';
 /** How `holder` feels about `toward`, all told. */
 export declare const attitudeOf: (
   holder: Player,
@@ -57,6 +59,11 @@ export declare const attitudeLevel: (
   toward: Player,
   game: Game
 ) => AttitudeLevel;
+/** Whoever `holder`'s leader likes least of all it has met, if it has anything against any of them. */
+export declare const worstEnemyOf: (
+  holder: Player,
+  game: Game
+) => Player | null;
 /** Whether `holder` feels at least `level` about `toward`. */
 export declare const feelsAtLeast: (
   holder: Player,

@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.feelsAtLeast = exports.attitudeLevel = exports.levelFor = exports.attitudeOf = exports.attitudeReasons = exports.shareWar = exports.shareFavouriteCivic = exports.WAR_SUCCESS = exports.TURNS = exports.attitudeLevels = void 0;
+exports.feelsAtLeast = exports.worstEnemyOf = exports.attitudeLevel = exports.levelFor = exports.attitudeOf = exports.PEACE_PROMISED = exports.attitudeReasons = exports.shareWar = exports.shareFavouriteCivic = exports.WAR_SUCCESS = exports.TURNS = exports.attitudeLevels = void 0;
 const base_attitude_1 = require("@civ-clone/base-attitude");
 const religions_1 = require("../../religion/lib/religions");
 const land_1 = require("./land");
@@ -190,6 +190,8 @@ const attitudeReasons = (holder, toward, game) => {
     ].filter(({ value }) => value !== 0);
 };
 exports.attitudeReasons = attitudeReasons;
+/** What somebody promised `holder`'s peace by giving it what it asked for is remembered by: the turn it's until. */
+exports.PEACE_PROMISED = 'peace-promised-until';
 /** How `holder` feels about `toward`, all told. */
 const attitudeOf = (holder, toward, game) => Math.max(-100, Math.min(100, (0, exports.attitudeReasons)(holder, toward, game).reduce((total, { value }) => total + value, 0)));
 exports.attitudeOf = attitudeOf;
@@ -207,6 +209,16 @@ exports.levelFor = levelFor;
 /** What `holder`'s feeling about `toward` is called. */
 const attitudeLevel = (holder, toward, game) => (0, exports.levelFor)((0, exports.attitudeOf)(holder, toward, game));
 exports.attitudeLevel = attitudeLevel;
+/** Whoever `holder`'s leader likes least of all it has met, if it has anything against any of them. */
+const worstEnemyOf = (holder, game) => {
+    var _a, _b;
+    return (_b = (_a = (0, civilizations_1.civilizations)(game.players.entries(), game.rules)
+        .filter((other) => other !== holder && (0, hasMet_1.hasMet)(holder, other, game))
+        .map((other) => [other, (0, exports.attitudeOf)(holder, other, game)])
+        .filter(([, attitude]) => ['Annoyed', 'Furious'].includes((0, exports.levelFor)(attitude)))
+        .sort(([, one], [, other]) => one - other)[0]) === null || _a === void 0 ? void 0 : _a[0]) !== null && _b !== void 0 ? _b : null;
+};
+exports.worstEnemyOf = worstEnemyOf;
 /** Whether `holder` feels at least `level` about `toward`. */
 const feelsAtLeast = (holder, toward, level, game) => exports.attitudeLevels.indexOf((0, exports.attitudeLevel)(holder, toward, game)) >=
     exports.attitudeLevels.indexOf(level);
