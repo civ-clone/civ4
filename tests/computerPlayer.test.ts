@@ -1,3 +1,6 @@
+import { areEnemies } from '../diplomacy/lib/enemies';
+import Contact from '@civ-clone/base-diplomacy-interaction-contact/Contact';
+import MayOpenTalks from '@civ-clone/base-diplomacy/Rules/MayOpenTalks';
 import {
   Archer,
   Axeman,
@@ -624,6 +627,52 @@ describe('what computer players build and learn', (): void => {
     expect(learningWorth(advanceOf('Writing'))).to.be.greaterThan(
       learningWorth(advanceOf('BronzeWorking'))
     );
+  });
+
+  it('should be worth more for what it lets them trade, once there’s somebody to trade it with', async (): Promise<void> => {
+    const { game, learn, player, rival } = await play(),
+      keys = ['Alphabet', 'Writing', 'Agriculture'],
+      more = (change: () => void): boolean[] => {
+        const before = keys.map((key) =>
+          advanceWorth(advanceOf(key), player, game)
+        );
+
+        change();
+
+        return keys.map(
+          (key, index) =>
+            advanceWorth(advanceOf(key), player, game) > before[index]
+        );
+      };
+
+    // Two who've never met have nobody to trade with.
+    expect(
+      more(() =>
+        game.rules.register(
+          new MayOpenTalks(
+            'test:may-open-talks',
+            new Effect((): boolean => true)
+          )
+        )
+      )
+    ).to.eql([false, false, false]);
+    expect(
+      more(() => {
+        game.interactions.register(new Contact(player, rival, game.rules));
+
+        if (areEnemies(player, rival, game)) {
+          game.interactions.register(new Peace(player, rival, game.rules));
+        }
+      })
+    ).to.eql([true, true, false]);
+
+    // One of the two knowing is enough.
+    const alphabet = (): number =>
+        advanceWorth(advanceOf('Alphabet'), player, game),
+      unknown = alphabet();
+
+    learn(rival, 'Alphabet');
+    expect(alphabet()).to.be.lessThan(unknown);
   });
 
   it('should have each leader on the side the table puts them', (): void => {

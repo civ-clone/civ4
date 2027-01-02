@@ -81,6 +81,15 @@ export declare const peaceWorth: (
   other: Player,
   game: Game
 ) => number;
+/**
+ * What `player` would have from `other` for peace, in gold: nothing where it's about as dear to both, and below 0 where it's
+ *  `player` that would pay.
+ */
+export declare const peacePrice: (
+  player: Player,
+  other: Player,
+  game: Game
+) => number;
 /** Whether `player`'s leader will hear of peace from `other` yet: sooner if the war goes badly, later if it was its own. */
 export declare const willTalk: (
   player: Player,

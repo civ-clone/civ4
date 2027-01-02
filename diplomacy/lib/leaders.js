@@ -27,7 +27,10 @@ exports.usualLeader = {
     memoryAttitudePercents: usualOf(({ memoryAttitudePercents }) => memoryAttitudePercents),
     memoryDecays: usualOf(({ memoryDecays }) => memoryDecays),
     noWarAttitudeProbs: usualOf(({ noWarAttitudeProbs }) => noWarAttitudeProbs),
-    openBordersRefuseAttitudeThreshold: mostOf(({ openBordersRefuseAttitudeThreshold }) => openBordersRefuseAttitudeThreshold),
+    // Each level they feel for somebody that they still refuse something at.
+    ...Object.fromEntries([
+        ...new Set(own.flatMap((entry) => Object.keys(entry).filter((name) => name.endsWith('AttitudeThreshold')))),
+    ].map((name) => [name, mostOf((entry) => entry[name])])),
 };
 /** The numbers `player`'s leader feels and decides by. */
 const temperOf = (player) => { var _a, _b, _c, _d; return (_d = (_c = (0, leaderTable_1.knownLeader)((_b = (_a = player.civilization()) === null || _a === void 0 ? void 0 : _a.leader()) !== null && _b !== void 0 ? _b : null)) === null || _c === void 0 ? void 0 : _c.entry) !== null && _d !== void 0 ? _d : exports.usualLeader; };

@@ -1,3 +1,17 @@
+import { dependenciesOf } from '../diplomacy/lib/dependencies';
+import Offer from '@civ-clone/base-diplomacy/Offer';
+import {
+  answerOffer,
+  makeOffer,
+  offersPutTo,
+  startTurn,
+} from '@civ-clone/base-diplomacy/lib/offers';
+import { brokenAgreements } from '@civ-clone/core-agreement/BrokenAgreement';
+import PeaceTerm from '@civ-clone/base-deal-term-peace/PeaceTerm';
+import Deal from '@civ-clone/core-deal/Deal';
+import MayOpenTalks from '@civ-clone/base-diplomacy/Rules/MayOpenTalks';
+import Effect from '@civ-clone/core-rule/Effect';
+import { knowsTrading, refusesFor } from '../diplomacy/lib/trading';
 import { Agreement, agreements } from '@civ-clone/core-agreement/Agreement';
 import {
   TURNS,
@@ -18,6 +32,8 @@ import {
   planFor,
   warWorth,
   willTalk,
+  plansOf,
+  peacePrice,
 } from '../diplomacy/lib/wars';
 import { remember, remembered, setRemembered } from '@civ-clone/base-attitude';
 import { temperOf, usualLeader } from '../diplomacy/lib/leaders';
@@ -683,6 +699,102 @@ describe('wars computer players choose', (): void => {
     expect(planFor(player, rival, game)?.aim()).to.equal('total');
   });
 
+  it('should be with a person, too, who has a way to ask for peace', async (): Promise<void> => {
+    const chosen = async (talks: boolean) => {
+      const { game, join, player, rival } = await setUp();
+
+      game.clients.register(new Client(rival));
+
+      if (talks) {
+        game.rules.register(
+          new MayOpenTalks(
+            'test:may-open-talks',
+            new Effect((by: Player, to: Player): boolean => by === rival)
+          )
+        );
+      }
+
+      daring(game);
+      alone(game, TurnStart, 'player/turn-start/wars', player);
+
+      const first = planFor(player, rival, game)?.aim() ?? null,
+        other = join();
+
+      // One it can be asked to end keeps it from any other, as one with a computer player does.
+      goToWar(rival, player, game);
+      plansOf(player, game).forEach((each) =>
+        game.interactions.unregister(each)
+      );
+      daring(game);
+      alone(game, TurnStart, 'player/turn-start/wars', player);
+
+      return [first, planFor(player, other, game)?.aim() ?? null];
+    };
+
+    expect(await chosen(false)).to.eql([null, 'total']);
+    expect(await chosen(true)).to.eql(['total', null]);
+  });
+
+  it('should not be kept from for ever by a person who never ends one', async (): Promise<void> => {
+    const { game, join, player, rival } = await setUp(),
+      person = join(),
+      chooses = (turns: number): string | null => {
+        setRemembered(game, player, person, TURNS.war, turns);
+        daring(game);
+        alone(game, TurnStart, 'player/turn-start/wars', player);
+
+        return planFor(player, rival, game)?.aim() ?? null;
+      };
+
+    game.clients.register(new Client(person));
+    game.rules.register(
+      new MayOpenTalks('test:may-open-talks', new Effect((): boolean => true))
+    );
+    // One it chose, which it still has in mind.
+    plan(player, person, 'total', game);
+    goToWar(player, person, game);
+
+    expect(chooses(39)).to.equal(null);
+    expect(chooses(40)).to.equal('total');
+  });
+
+  it('should be for two people to end between themselves', async (): Promise<void> => {
+    const { game, player, rival } = await setUp(),
+      dependencies = dependenciesOf(game);
+
+    goToWar(player, rival, game);
+
+    const offer = makeOffer(
+      dependencies,
+      new Deal(
+        player,
+        rival,
+        new PeaceTerm(player, rival),
+        new PeaceTerm(rival, player)
+      )
+    ) as Offer;
+
+    await startTurn(dependencies, rival);
+    expect(offersPutTo(dependencies, rival)[0] === offer).to.equal(true);
+    await answerOffer(dependencies, offer, true);
+    expect(areEnemies(player, rival, game)).to.equal(false);
+  });
+
+  it('should have a price, from whoever has more to lose', async (): Promise<void> => {
+    const { game, player, rival } = await setUp();
+
+    goToWar(player, rival, game);
+
+    const before = peacePrice(player, rival, game);
+
+    setRemembered(game, player, rival, WAR_SUCCESS, 100);
+
+    const price = peacePrice(player, rival, game);
+
+    expect(price).to.be.greaterThan(Math.max(0, before));
+    expect(peacePrice(rival, player, game)).to.equal(0 - price);
+  });
+
   it('should go on, and may end, with somebody who has no city left', async (): Promise<void> => {
     const { begin, game, luck, player, rival, theirs } = await setUp();
 
@@ -1018,6 +1130,44 @@ describe('an attack on somebody at peace', (): void => {
   });
 });
 
+describe('what’s traded', (): void => {
+  it('should be known to whoever has learnt the advance for it', async (): Promise<void> => {
+    const { game, learn, player, rival } = await play(),
+      known = (by: Player) =>
+        (
+          [
+            'openBordersTrading',
+            'techTrading',
+            'goldTrading',
+            'mapTrading',
+            'defensivePactTrading',
+          ] as const
+        ).filter((what) => knowsTrading(by, what, game));
+
+    expect(known(player)).to.eql([]);
+    learn(player, 'Alphabet', 'Currency');
+    expect(known(player)).to.eql(['techTrading', 'goldTrading']);
+    learn(player, 'Writing', 'Paper', 'MilitaryTradition');
+    expect(known(player)).to.have.length(5);
+    expect(known(rival)).to.eql([]);
+  });
+
+  it('should be refused to somebody a leader feels no better about than its own limit', async (): Promise<void> => {
+    const { game, player, rival } = await play(),
+      what = 'techRefuseAttitudeThreshold',
+      at = (memory: 'GiveHelp' | 'DeclaredWar', times: number): boolean => {
+        setRemembered(game, player, rival, 'GiveHelp', 0);
+        setRemembered(game, player, rival, 'DeclaredWar', 0);
+        setRemembered(game, player, rival, memory, times);
+
+        return refusesFor(player, rival, what, game);
+      };
+
+    expect(at('DeclaredWar', 20)).to.equal(true);
+    expect(at('GiveHelp', 40)).to.equal(false);
+  });
+});
+
 describe('open borders between computer players', (): void => {
   const setUp = async () => {
     const played = await play(),
@@ -1122,6 +1272,8 @@ describe('open borders between computer players', (): void => {
     expect(haveOpenBorders(player, rival, game)).to.equal(false);
     expect(remembered(game, rival, player, 'CancelledOpenBorders')).to.equal(1);
     expect(remembered(game, player, rival, 'CancelledOpenBorders')).to.equal(0);
+    // It's no promise broken, which everybody would trust them the less for.
+    expect(game.extension(brokenAgreements).brokenBy(player)).to.have.length(0);
   });
 
   it('should end when there’s a war, which nobody broke them off for', async (): Promise<void> => {
