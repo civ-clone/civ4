@@ -4,8 +4,8 @@ Civilization IV's rules for civ-clone: Beyond the Sword, version 3.19. So far it
 the advances, the difficulty levels, the years, the world with its resources and improvements, units and their
 promotions, buildings and cities, their culture and borders, its civilizations and leaders, the civics they govern by,
 their religions, their great people and golden ages, how a game begins and who's met in it, what their leaders think of
-each other, the barbarians, how people tire of war, score and the ways a game ends, and how computer players play it
-with `@civ-clone/simple-ai-client`. No app offers it yet.
+each other, the councils they sit in, the barbarians, how people tire of war, score and the ways a game ends, and how
+computer players play it with `@civ-clone/simple-ai-client`. No app offers it yet.
 
 `tables` has the numbers of the game's own rules files, made by `tools/make-tables.py` from a player's own copy:
 
@@ -69,9 +69,15 @@ first, then Warlords', then the original game's, as the game does.
 - What's been done of a job is its workers', and goes with the last of them, where in the original it's the tile's. An
   order to go somewhere by rail stops a little short of a whole turn's moves.
 - What nuclear weapons do, to whom and who minds follows how the original goes about it, and so, roughly, does when a
-  computer player makes one and where it's sent. They can't be forbidden by a vote yet, and one can't be
-  wasted where there's nobody. How often the world warms, where and what comes of it follow how the original goes about
-  it, too. The Apostolic Palace has nothing yet to put to anybody.
+  computer player makes one and where it's sent. One can't be wasted where there's nobody. How often the world warms,
+  where and what comes of it follow how the original goes about it, too.
+- The United Nations and the Apostolic Palace each have a council. When they sit, who has a vote and how many, what can
+  be put to them, what it takes to carry it and what comes of that, and how computer players vote, follow how the
+  original goes about it. They don't put a pact to anybody, as there are none yet. Anybody can be the one that trade is
+  to be broken off with, or a war is for, who has no say there or has lost it: in the original whoever it's against has
+  to agree to it, so it's never somebody with a vote. Somebody who says nothing for two turns hasn't voted. Computer
+  players may not vote quite as the original's would, as how well a civic suits them and what a peace is worth are
+  ours.
 - When a computer player's spaceship leaves follows how the original goes about it: once it's sure to arrive, or while
   it might beat one that's on its way. Which of its parts they build first, and how much they want the Internet, is
   ours. Of two ships due at once the one whose player comes first arrives, where in the original it's either.

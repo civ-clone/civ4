@@ -42,6 +42,22 @@ export const wouldOpenBorders = (
   remembered(game, player, other, 'CancelledOpenBorders') === 0 &&
   !refusesFor(player, other, 'openBordersRefuseAttitudeThreshold', game);
 
+/** `player` and `other` open their borders to each other, until one of them has had enough of it. */
+export const openBordersBetween = (
+  player: Player,
+  other: Player,
+  game: Game
+): void =>
+  void makeAgreement(
+    game,
+    new Deal(
+      player,
+      other,
+      new RightOfPassageTerm(player, other),
+      new RightOfPassageTerm(other, player)
+    )
+  );
+
 /** Computer players open their borders to each other, and close them again to those they've come to like less. */
 export const getRules = (
   game: Game
@@ -99,17 +115,7 @@ export const getRules = (
               wouldOpenBorders(player, other, game) &&
               wouldOpenBorders(other, player, game)
           )
-          .forEach((other) =>
-            makeAgreement(
-              game,
-              new Deal(
-                player,
-                other,
-                new RightOfPassageTerm(player, other),
-                new RightOfPassageTerm(other, player)
-              )
-            )
-          );
+          .forEach((other) => openBordersBetween(player, other, game));
       })
     ),
     new AgreementEnded(

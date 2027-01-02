@@ -94,13 +94,6 @@ describe('buildings', (): void => {
     expect(builds(city)).not.to.include('Monument');
   });
 
-  it('should not be what nothing can come before yet', (): void => {
-    const names = buildItems.map(({ name }) => name);
-
-    expect(names).not.to.include('ApostolicPalace');
-    expect(names).to.include.members(['BombShelters', 'Bunker']);
-  });
-
   it('should be built once in a city', async (): Promise<void> => {
     const played = await play(),
       { builds, found, player } = played,

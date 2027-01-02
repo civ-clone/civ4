@@ -14,7 +14,7 @@ import { projectsDone } from '../../projects/ProjectRegistry';
 import { unitEntry } from '../../unit/unitTable';
 
 /** Whether anybody has carried out the Manhattan Project: then everybody may make nuclear weapons, and shelter from them. */
-export const areAllowed = (game: Pick<Game, 'extension'>): boolean =>
+export const areKnown = (game: Pick<Game, 'extension'>): boolean =>
   game.extension(projectsDone).count(ManhattanProject) > 0;
 
 /** How far about it `unit` lays waste, or nothing for one that isn't a nuclear weapon. */
@@ -157,23 +157,31 @@ const defences = projectTable.filter(
   ({ entry }) => entry.nukeInterception !== undefined
 );
 
+/** How many nuclear weapons in a hundred the best defence any of `victims` has would stop, if none of them got past it. */
+export const defenceOf = (
+  victims: Player[],
+  game: Pick<Game, 'extension'>
+): number => {
+  const done = game.extension(projectsDone);
+
+  return Math.max(
+    0,
+    ...defences
+      .filter(({ item }) =>
+        victims.some((victim) => done.count(item, victim) > 0)
+      )
+      .map(({ entry }) => entry.nukeInterception!)
+  );
+};
+
 /** How likely one of `unit`'s is to be stopped by the best defence any of `victims` has, in percent. */
 export const chanceOfStopping = (
   unit: Unit,
   victims: Player[],
   game: Pick<Game, 'extension'>
-): number => {
-  const done = game.extension(projectsDone),
-    best = Math.max(
-      0,
-      ...defences
-        .filter(({ item }) =>
-          victims.some((victim) => done.count(item, victim) > 0)
-        )
-        .map(({ entry }) => entry.nukeInterception!)
-    );
-
-  return Math.floor(
-    (best * (100 - (unitEntry(unit)?.evasionProbability ?? 0))) / 100
+): number =>
+  Math.floor(
+    (defenceOf(victims, game) *
+      (100 - (unitEntry(unit)?.evasionProbability ?? 0))) /
+      100
   );
-};

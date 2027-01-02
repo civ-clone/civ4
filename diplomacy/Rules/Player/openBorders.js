@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.getRules = exports.wouldOpenBorders = void 0;
+exports.getRules = exports.openBordersBetween = exports.wouldOpenBorders = void 0;
 const Agreement_1 = require("@civ-clone/core-agreement/Agreement");
 const BrokenAgreement_1 = require("@civ-clone/core-agreement/BrokenAgreement");
 const agreeing_1 = require("@civ-clone/core-agreement/agreeing");
@@ -29,6 +29,9 @@ const wouldOpenBorders = (player, other, game) => (0, wars_1.planFor)(player, ot
     (0, base_attitude_1.remembered)(game, player, other, 'CancelledOpenBorders') === 0 &&
     !(0, trading_1.refusesFor)(player, other, 'openBordersRefuseAttitudeThreshold', game);
 exports.wouldOpenBorders = wouldOpenBorders;
+/** `player` and `other` open their borders to each other, until one of them has had enough of it. */
+const openBordersBetween = (player, other, game) => void (0, agreeing_1.makeAgreement)(game, new Deal_1.default(player, other, new RightOfPassageTerm_1.default(player, other), new RightOfPassageTerm_1.default(other, player)));
+exports.openBordersBetween = openBordersBetween;
 /** Computer players open their borders to each other, and close them again to those they've come to like less. */
 const getRules = (game) => {
     const isOurs = (player) => (0, isComputer_1.isComputer)(player, game), isPassage = (agreement) => agreement.running().some((term) => term instanceof RightOfPassageTerm_1.default);
@@ -64,7 +67,7 @@ const getRules = (game) => {
                 game.rng() * turns < 1 &&
                 (0, exports.wouldOpenBorders)(player, other, game) &&
                 (0, exports.wouldOpenBorders)(other, player, game))
-                .forEach((other) => (0, agreeing_1.makeAgreement)(game, new Deal_1.default(player, other, new RightOfPassageTerm_1.default(player, other), new RightOfPassageTerm_1.default(other, player))));
+                .forEach((other) => (0, exports.openBordersBetween)(player, other, game));
         })),
         new Rules_1.AgreementEnded('civ4-diplomacy:agreement/ended/open-borders', new Criterion_1.default((agreement, { reason }) => reason === 'broken-off' && isPassage(agreement)), new Effect_1.default((agreement, { brokenBy }) => {
             const other = agreement.players().find((each) => each !== brokenBy), broken = game.extension(BrokenAgreement_1.brokenAgreements);

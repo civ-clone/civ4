@@ -2,7 +2,11 @@ import { religionCalled } from '../../../religion/religionTable';
 import { Build, IBuildCriterion } from '@civ-clone/core-city-build/Rules/Build';
 import { KnownBuilding, buildingTable } from '../../buildingTable';
 import { buildingsIn, countOf, versionFor } from '../../lib/buildings';
-import { hasReligion, isHolyCity } from '../../../religion/lib/religions';
+import {
+  hasReligion,
+  hasStateReligion,
+  isHolyCity,
+} from '../../../religion/lib/religions';
 import { isOnRiver } from '../../../world/lib/onTile';
 import City from '@civ-clone/core-city/City';
 import CityImprovement from '@civ-clone/core-city-improvement/CityImprovement';
@@ -176,6 +180,9 @@ export const getRules = (game: Game): ReturnType<typeof oneEachRules> => [
               (city) => bestLevelEver(city.player(), game) >= entry.levelPrereq!
             ),
           ]
+        : []),
+      ...(entry.stateReligion
+        ? [rule('state-religion', (city) => hasStateReligion(city, game))]
         : []),
       ...(entry.teamsPrereq !== undefined
         ? [

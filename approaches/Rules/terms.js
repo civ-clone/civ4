@@ -21,11 +21,10 @@ const TermCarriedOut_1 = require("@civ-clone/core-deal/Rules/TermCarriedOut");
 const TermInRules_1 = require("@civ-clone/core-deal/Rules/TermInRules");
 const TermOffered_1 = require("@civ-clone/base-diplomacy/Rules/TermOffered");
 const TermValid_1 = require("@civ-clone/core-deal/Rules/TermValid");
-const Agreement_1 = require("@civ-clone/core-agreement/Agreement");
 const enemies_1 = require("../../diplomacy/lib/enemies");
-const agreeing_1 = require("@civ-clone/core-agreement/agreeing");
 const civilizations_1 = require("@civ-clone/base-game-end/lib/civilizations");
 const hasMet_1 = require("../../diplomacy/lib/hasMet");
+const stopTrading_1 = require("../../diplomacy/lib/stopTrading");
 /** What a leader asks of a person that isn't theirs to hand over: when it still can be done, and doing it. */
 const getRules = (game) => {
     const kind = (Type, name, isValid, carryOut) => [
@@ -33,7 +32,6 @@ const getRules = (game) => {
         new TermValid_1.default(`civ4-approaches:term/valid/${name}`, (0, criteria_1.termIs)(Type), new Effect_1.default((term) => isValid(term))),
         new TermCarriedOut_1.default(`civ4-approaches:term/carried-out/${name}`, (0, criteria_1.termIs)(Type), new Effect_1.default((term) => carryOut(term))),
     ];
-    const sharedBy = (term) => game.extension(Agreement_1.agreements).getByPlayers(term.from(), term.against());
     return [
         ...[AdvanceTerm_1.default, GoldTerm_1.default, RightOfPassageTerm_1.default].map((Type) => new TermInRules_1.default(`civ4-approaches:term/in-rules/${Type.name}`, (0, criteria_1.kindIs)(Type), new Effect_1.default(() => true))),
         // What a leader comes with is its own to choose: nothing that two people may offer each other says anything of it.
@@ -48,9 +46,8 @@ const getRules = (game) => {
                 (0, base_attitude_1.remember)(game, term.against(), term.to(), 'HiredWarAlly', 1);
             }
         }),
-        ...kind(StopTradingTerm_1.default, 'stop-trading', (term) => sharedBy(term).length > 0, (term) => {
-            sharedBy(term).forEach((agreement) => (0, agreeing_1.breakOff)(game, agreement, term.from()));
-            (0, base_attitude_1.remember)(game, term.against(), term.from(), 'StoppedTrading', 1);
+        ...kind(StopTradingTerm_1.default, 'stop-trading', (term) => (0, stopTrading_1.sharedBy)(term.from(), term.against(), game).length > 0, (term) => {
+            (0, stopTrading_1.stopTrading)(term.from(), term.against(), game);
             (0, base_attitude_1.remember)(game, term.against(), term.to(), 'HiredTradeEmbargo', 1);
         }),
         // A war that's broken out since is the end of it.

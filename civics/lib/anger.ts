@@ -31,7 +31,7 @@ const stillHeld = (
 
 /**
  * How many of `city`'s people are unhappy at how they're governed, in thousandths of them: at being hurried or drafted,
- *  and at not having what others have.
+ *  and at not having what others have, and at their ruler having defied a council.
  */
 export const civicAnger = (city: City, game: Game): Cause[] => {
   const player = city.player(),
@@ -63,6 +63,15 @@ export const civicAnger = (city: City, game: Game): Cause[] => {
         size
       ),
       'drafted',
+    ],
+    [
+      stillHeld(
+        strain?.defied() ?? 0,
+        defines.DEFY_RESOLUTION_ANGER_DIVISOR,
+        defines.DEFY_RESOLUTION_POP_ANGER,
+        size
+      ),
+      'defied-council',
     ],
     ...resented.map(
       (civic): Cause => [

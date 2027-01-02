@@ -11,6 +11,12 @@ export declare const wouldOpenBorders: (
   other: Player,
   game: Game
 ) => boolean;
+/** `player` and `other` open their borders to each other, until one of them has had enough of it. */
+export declare const openBordersBetween: (
+  player: Player,
+  other: Player,
+  game: Game
+) => void;
 /** Computer players open their borders to each other, and close them again to those they've come to like less. */
 export declare const getRules: (
   game: Game

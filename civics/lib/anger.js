@@ -18,10 +18,10 @@ const stillHeld = (turns, each, people, size) => turns === 0
         Math.max(1, size)) + 1;
 /**
  * How many of `city`'s people are unhappy at how they're governed, in thousandths of them: at being hurried or drafted,
- *  and at not having what others have.
+ *  and at not having what others have, and at their ruler having defied a council.
  */
 const civicAnger = (city, game) => {
-    var _a, _b;
+    var _a, _b, _c;
     const player = city.player(), size = game.cityGrowth.getByCity(city).size(), strain = game.extension(CityStrain_1.cityStrains).getByCity(city), own = (0, civics_1.civicsOf)(player, game), others = game.cities.filter((other) => !other.destroyed() &&
         other.player() !== player &&
         !(0, isBarbarian_1.default)(other.player()));
@@ -33,6 +33,10 @@ const civicAnger = (city, game) => {
         [
             stillHeld((_b = strain === null || strain === void 0 ? void 0 : strain.drafted()) !== null && _b !== void 0 ? _b : 0, (0, draft_1.draftAngerTurns)(), defines_1.defines.CONSCRIPT_POP_ANGER, size),
             'drafted',
+        ],
+        [
+            stillHeld((_c = strain === null || strain === void 0 ? void 0 : strain.defied()) !== null && _c !== void 0 ? _c : 0, defines_1.defines.DEFY_RESOLUTION_ANGER_DIVISOR, defines_1.defines.DEFY_RESOLUTION_POP_ANGER, size),
+            'defied-council',
         ],
         ...resented.map((civic) => [
             own.includes(civic) || others.length === 0

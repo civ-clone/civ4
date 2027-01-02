@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.chanceOfStopping = exports.strikeTargets = exports.mayStrike = exports.isAtWarWith = exports.victimsAt = exports.blastTiles = exports.blastOf = exports.areAllowed = void 0;
+exports.chanceOfStopping = exports.defenceOf = exports.strikeTargets = exports.mayStrike = exports.isAtWarWith = exports.victimsAt = exports.blastTiles = exports.blastOf = exports.areKnown = void 0;
 const Projects_1 = require("../../projects/Projects");
 const apart_1 = require("../../world/lib/apart");
 const enemies_1 = require("../../diplomacy/lib/enemies");
@@ -12,8 +12,8 @@ const projectTable_1 = require("../../projects/projectTable");
 const ProjectRegistry_1 = require("../../projects/ProjectRegistry");
 const unitTable_1 = require("../../unit/unitTable");
 /** Whether anybody has carried out the Manhattan Project: then everybody may make nuclear weapons, and shelter from them. */
-const areAllowed = (game) => game.extension(ProjectRegistry_1.projectsDone).count(Projects_1.ManhattanProject) > 0;
-exports.areAllowed = areAllowed;
+const areKnown = (game) => game.extension(ProjectRegistry_1.projectsDone).count(Projects_1.ManhattanProject) > 0;
+exports.areKnown = areKnown;
 /** How far about it `unit` lays waste, or nothing for one that isn't a nuclear weapon. */
 const blastOf = (unit) => { var _a, _b; return (_b = (_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.nukeRange) !== null && _b !== void 0 ? _b : null; };
 exports.blastOf = blastOf;
@@ -96,13 +96,20 @@ const strikeTargets = (unit, game) => {
 };
 exports.strikeTargets = strikeTargets;
 const defences = projectTable_1.projectTable.filter(({ entry }) => entry.nukeInterception !== undefined);
+/** How many nuclear weapons in a hundred the best defence any of `victims` has would stop, if none of them got past it. */
+const defenceOf = (victims, game) => {
+    const done = game.extension(ProjectRegistry_1.projectsDone);
+    return Math.max(0, ...defences
+        .filter(({ item }) => victims.some((victim) => done.count(item, victim) > 0))
+        .map(({ entry }) => entry.nukeInterception));
+};
+exports.defenceOf = defenceOf;
 /** How likely one of `unit`'s is to be stopped by the best defence any of `victims` has, in percent. */
 const chanceOfStopping = (unit, victims, game) => {
     var _a, _b;
-    const done = game.extension(ProjectRegistry_1.projectsDone), best = Math.max(0, ...defences
-        .filter(({ item }) => victims.some((victim) => done.count(item, victim) > 0))
-        .map(({ entry }) => entry.nukeInterception));
-    return Math.floor((best * (100 - ((_b = (_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.evasionProbability) !== null && _b !== void 0 ? _b : 0))) / 100);
+    return Math.floor(((0, exports.defenceOf)(victims, game) *
+        (100 - ((_b = (_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.evasionProbability) !== null && _b !== void 0 ? _b : 0))) /
+        100);
 };
 exports.chanceOfStopping = chanceOfStopping;
 //# sourceMappingURL=weapons.js.map

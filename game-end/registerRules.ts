@@ -10,6 +10,7 @@ import {
   lastYearWarning,
   victoryRule,
 } from '@civ-clone/base-game-end/lib/gameEndRules';
+import { isChosenToWin } from '../councils/lib/inForce';
 import { gameTurns, yearOf } from '../game-year/lib/calendar';
 
 const AREA = 'civ4-game-end',
@@ -40,6 +41,12 @@ export const register = (game: Game): void =>
       AREA,
       'culture',
       () => contenders(game).find((player) => winsByCulture(player, game)),
+      game
+    ),
+    victoryRule(
+      AREA,
+      'diplomatic',
+      () => contenders(game).find((player) => isChosenToWin(player, game)),
       game
     ),
     victoryRule(AREA, 'date', (turn) => bestAtTheEnd(turn.value(), game), game),

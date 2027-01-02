@@ -8,9 +8,7 @@ const AvailableCityBuildItemsRegistry_1 = require("@civ-clone/core-city-build/Av
  *  isn't built.
  */
 exports.buildItems = buildingTable_1.buildingTable
-    .filter(({ entry }) => entry.cost > 0 &&
-    // Nobody has anything to ask of whoever has the Apostolic Palace yet.
-    !entry.stateReligion)
+    .filter(({ entry }) => entry.cost > 0)
     .map(({ building }) => building);
 AvailableCityBuildItemsRegistry_1.instance.register(...exports.buildItems);
 //# sourceMappingURL=registerAvailableBuildItems.js.map

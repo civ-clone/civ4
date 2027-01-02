@@ -32,11 +32,17 @@ export declare const anarchyFor: (
   player: Player,
   game: Pick<Game, 'extension'>
 ) => number;
-/** Whether `player` knows how to govern by `civic`, or has a wonder that shows them. */
+/**
+ * Whether `player` knows how to govern by `civic`, or has a wonder that shows them. Where the United Nations has everybody
+ *  govern by one, it's that and no other of its kind, whether or not they know how.
+ */
 export declare const mayChoose: (
   player: Player,
-  { civicOptionType, techPrereq }: CivicEntry,
-  game: Pick<Game, 'cities' | 'cityImprovements' | 'playerResearch'>
+  { civicOptionType, key, techPrereq }: CivicEntry,
+  game: Pick<
+    Game,
+    'cities' | 'cityImprovements' | 'extension' | 'playerResearch'
+  >
 ) => boolean;
 /** What `player` governs by, with the first they may have of its kind in place of any they no longer may: they've lost the wonder that showed them how. */
 export declare const stillChosen: (

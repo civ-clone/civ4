@@ -8,6 +8,7 @@ require("./city");
 require("./civics");
 require("./civilizations");
 require("./computer-player");
+require("./councils");
 require("./culture");
 require("./difficulty");
 require("./diplomacy");

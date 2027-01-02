@@ -7,6 +7,9 @@ import Player from '@civ-clone/core-player/Player';
 import { advanceTable } from '../../science/advanceTable';
 import { apart } from '../../world/lib/apart';
 import { defines } from '../../tables/defines';
+import { areEnemies } from '../../diplomacy/lib/enemies';
+import { hasMet } from '../../diplomacy/lib/hasMet';
+import { isTradeFree, routesForAll } from '../../councils/lib/inForce';
 import { haveOpenBorders } from '../../diplomacy/lib/borders';
 import { isByWater } from '../../world/lib/isByWater';
 import { networkOf } from '../../network/lib/network';
@@ -47,6 +50,7 @@ export const routesIn = (city: City, game: Game): number => {
         (total, { entry }) => total + entry.tradeRoutes!,
         defines.INITIAL_TRADE_ROUTES
       ) +
+      routesForAll(game) +
       civicTotal(player, ({ tradeRoutes }) => tradeRoutes, game) +
       workingIn(city, game).reduce(
         (total, { entry }) => total + (entry.tradeRoutes ?? 0),
@@ -169,6 +173,13 @@ export const tradeProfit = (city: City, other: City, game: Game): number =>
     worldSizeOf(game.landMasses)
   );
 
+/** Whether the two's cities trade: with their borders open, or whatever anybody's are where the United Nations has it so. */
+const tradesWith = (player: Player, other: Player, game: Game): boolean =>
+  haveOpenBorders(player, other, game) ||
+  (isTradeFree(game) &&
+    hasMet(player, other, game) &&
+    !areEnemies(player, other, game));
+
 const workOut = (player: Player, game: Game): Map<City, TradeLink[]> => {
   const network = networkOf(game),
     worldSize = worldSizeOf(game.landMasses),
@@ -177,7 +188,7 @@ const workOut = (player: Player, game: Game): Map<City, TradeLink[]> => {
         .filter(
           (other) =>
             other !== player &&
-            haveOpenBorders(player, other, game) &&
+            tradesWith(player, other, game) &&
             ![player, other].some((each) =>
               hasCivic(each, ({ noForeignTrade }) => noForeignTrade, game)
             )
@@ -257,7 +268,8 @@ const stateOf = (player: Player, game: Game): unknown[] => [
   ...game.players.entries().flatMap((each) => civicsOf(each, game)),
   ...game.players
     .entries()
-    .map((other) => other !== player && haveOpenBorders(player, other, game)),
+    .map((other) => other !== player && tradesWith(player, other, game)),
+  routesForAll(game),
   ...game.cities
     .entries()
     .flatMap((city) => [
