@@ -2,7 +2,13 @@
 //  gather for it, and when there are enough of them. Ours, not how the original has its armies go about it.
 import { Forest, Hill, Jungle } from '../../world/TerrainFeatures';
 import { atWarWith, plansOf } from '../../diplomacy/lib/wars';
-import { guardsOn, knows, threatsTo } from './guards';
+import {
+  GUARDS_TO_SETTLE,
+  guardsOn,
+  knows,
+  sendsFounders,
+  threatsTo,
+} from './guards';
 import { areEnemies } from '../../diplomacy/lib/enemies';
 import { canDefend } from '../../unit/lib/battle';
 import City from '@civ-clone/core-city/City';
@@ -15,7 +21,6 @@ import Unit from '@civ-clone/core-unit/Unit';
 import { apart } from '../../world/lib/apart';
 import isBarbarian from '@civ-clone/base-civilization-barbarian/isBarbarian';
 import { isSeenBy } from '@civ-clone/base-unit-seen/lib/seen';
-import { isAttackerBy } from '@civ-clone/base-strategy-ai/Rules/Attacker';
 import { assaultOdds } from './assault';
 import { cityDefence } from '../../culture/lib/defence';
 import { unitEntry } from '../../unit/unitTable';
@@ -132,21 +137,39 @@ export const walkableFrom = (start: Tile, game: Game): Set<Tile> => {
   return reached;
 };
 
-/** Whether `unit` is one of those who take cities. */
-export const isSoldier = (unit: Unit, { rules }: Pick<Game, 'rules'>) =>
+/**
+ * Whether `UnitType` is one of those who take cities: it's meant for attacking, if for other things too, as Axemen are, and
+ *  not first of all for holding a city. More than `Attacker` has, which is for who attacks by themselves.
+ */
+export const isSoldierType = (UnitType: typeof Unit): boolean => {
+  const {
+    combat = 0,
+    defaultUnitAI,
+    domain,
+    noCapture,
+    unitAIs,
+  } = unitEntry(UnitType) ?? {};
+
+  return (
+    domain === 'Land' &&
+    combat > 0 &&
+    noCapture !== true &&
+    defaultUnitAI !== 'CityDefense' &&
+    Boolean(unitAIs?.Attack || unitAIs?.AttackCity)
+  );
+};
+
+/** Whether `unit` is one of them. */
+export const isSoldier = (unit: Unit): boolean =>
   unit instanceof Land &&
   !unit.destroyed() &&
   unit.attack().value() > 0 &&
-  isAttackerBy(
-    rules,
-    unit.constructor as typeof Unit,
-    unit.attack().value(),
-    unit.defence().value()
-  );
+  isSoldierType(unit.constructor as typeof Unit);
 
 /**
  * Who stays to hold `tile` when the rest go: the best at holding it who are no use in a siege, and then the least use in
- *  one. Always somebody, and enough of them to be as strong as `threat`.
+ *  one. Always somebody, and one more to go with whoever's off to found a city, and enough of them to be as strong as
+ *  `threat`.
  */
 const keepersOf = (
   tile: Tile,
@@ -155,16 +178,16 @@ const keepersOf = (
   threat = 0
 ): Unit[] => {
   const worth = (unit: Unit): number =>
-      isSoldier(unit, game)
-        ? -unit.attack().value()
-        : 1000 + unit.defence().value(),
-    keepers: Unit[] = [];
+      isSoldier(unit) ? -unit.attack().value() : 1000 + unit.defence().value(),
+    keepers: Unit[] = [],
+    city = game.cities.getByTile(tile),
+    least = city !== null && sendsFounders(city, game) ? GUARDS_TO_SETTLE : 1;
   let held = 0;
 
   for (const guard of [...guardsOn(tile, player, game)].sort(
     (a, b) => worth(b) - worth(a)
   )) {
-    if (keepers.length > 0 && held >= threat) {
+    if (keepers.length >= least && held >= threat) {
       break;
     }
 
@@ -184,7 +207,7 @@ const threatNear = (tile: Tile, player: Player, game: Game): number =>
 const isFit = (unit: Unit, game: Game): boolean => {
   const [left, whole] = unit.hitPoints();
 
-  return isSoldier(unit, game) && left >= whole * FIT;
+  return isSoldier(unit) && left >= whole * FIT;
 };
 
 /** Whether `unit` is well enough to go, and can be spared from the city it's in. */
@@ -476,6 +499,21 @@ export const siegeOf = (player: Player, game: Game): Siege | null => {
   return siege;
 };
 
+/** Whether `unit` is for the siege its player is about: a soldier, on the same land, whom nobody else needs. */
+export const isForSiege = (unit: Unit, game: Game): boolean => {
+  if (!isSoldier(unit)) {
+    return false;
+  }
+
+  const siege = siegeOf(unit.player(), game);
+
+  return (
+    siege !== null &&
+    walkableFrom(siege.camp.tile(), game).has(unit.tile()) &&
+    canGo(unit, game)
+  );
+};
+
 /** All those gathered in camp set out for `outside`, `way` tiles off. */
 export const setOut = (
   siege: Siege,
@@ -556,21 +594,6 @@ export const isOpen = (
   game: Game
 ): boolean => foesOf(player, game).includes(target.player());
 
-/** Whether those who build `UnitType` want it for a siege, rather than to hold what they have. */
-export const isSoldierType = (
-  UnitType: typeof Unit,
-  { rules }: Pick<Game, 'rules'>
-): boolean => {
-  const { combat = 0, domain, noCapture } = unitEntry(UnitType) ?? {};
-
-  return (
-    domain === 'Land' &&
-    noCapture !== true &&
-    combat > 0 &&
-    isAttackerBy(rules, UnitType, combat, combat)
-  );
-};
-
 /** How many soldiers `player` wants for the siege it's about: as many again as hold the city, and some over, or more where those weren't enough. */
 export const soldiersWanted = (player: Player, game: Game): number => {
   const siege = siegeOf(player, game);
@@ -598,7 +621,7 @@ const kindsOf = (player: Player, game: Game): (typeof Unit)[] => {
       .getByPlayer(player)
       .filter(
         (unit) =>
-          isSoldier(unit, game) &&
+          isSoldier(unit) &&
           walksTo(unit.tile()) &&
           (game.cities.getByTile(unit.tile()) === null ||
             !keepersOf(unit.tile(), player, game).includes(unit))
@@ -612,7 +635,7 @@ const kindsOf = (player: Player, game: Game): (typeof Unit)[] => {
         (Item: unknown): Item is typeof Unit =>
           typeof Item === 'function' &&
           Object.prototype.isPrototypeOf.call(Unit, Item) &&
-          isSoldierType(Item as typeof Unit, game)
+          isSoldierType(Item as typeof Unit)
       ),
   ];
 };

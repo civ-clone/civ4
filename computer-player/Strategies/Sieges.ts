@@ -14,7 +14,6 @@ import {
   LINGER,
   Siege,
   areEnough,
-  canGo,
   canSetOut,
   foesOn,
   gatheredAround,
@@ -24,6 +23,7 @@ import {
   holding,
   isBattery,
   isBeside,
+  isForSiege,
   isFree,
   isHopeless,
   isOpen,
@@ -32,7 +32,6 @@ import {
   outsideOf,
   setOut,
   siegeOf,
-  walkableFrom,
 } from '../lib/sieges';
 import { BombardCity } from '../../unit/BombardCity';
 import City from '@civ-clone/core-city/City';
@@ -85,7 +84,7 @@ export class Sieges extends Strategy {
   handles(action: PlayerAction): boolean {
     return (
       isUnitAction(action) &&
-      isSoldier(action.value(), this.#game) &&
+      isSoldier(action.value()) &&
       isComputer(action.player(), this.#game)
     );
   }
@@ -95,19 +94,11 @@ export class Sieges extends Strategy {
       player = unit.player(),
       game = this.#game;
 
-    if (!canGo(unit, game)) {
+    if (!isForSiege(unit, game)) {
       return false;
     }
 
-    const siege = siegeOf(player, game);
-
-    // Nor is it for those on other land.
-    if (
-      siege === null ||
-      !walkableFrom(siege.camp.tile(), game).has(unit.tile())
-    ) {
-      return false;
-    }
+    const siege = siegeOf(player, game)!;
 
     return (
       this.#takesOn(unit, player) ||
@@ -333,25 +324,15 @@ export class Sieges extends Strategy {
 }
 
 /** Calls those of `player`'s soldiers that are resting in its cities and can be spared to the siege there is, if there is one. */
-export const callOut = (player: Player, game: Game): void => {
-  const siege = siegeOf(player, game);
-
-  if (siege === null) {
-    return;
-  }
-
-  const walks = walkableFrom(siege.camp.tile(), game);
-
+export const callOut = (player: Player, game: Game): void =>
   game.units
     .getByPlayer(player)
     .filter(
       (unit) =>
         unit.busy() !== null &&
         game.cities.getByTile(unit.tile())?.player() === player &&
-        walks.has(unit.tile()) &&
-        canGo(unit, game)
+        isForSiege(unit, game)
     )
     .forEach((unit): void => unit.activate());
-};
 
 export default Sieges;

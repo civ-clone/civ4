@@ -1,5 +1,6 @@
 import {
   Archer,
+  Axeman,
   Catapult,
   Galley,
   Gunship,
@@ -7,6 +8,8 @@ import {
   Infantry,
   Longbowman,
   Scout,
+  Settlers,
+  Spearman,
   Swordman,
   Warrior,
   Workers,
@@ -840,6 +843,77 @@ describe('how an assault is judged', (): void => {
     expect(trains()).to.include('Swordman');
     // They'd take no city.
     expect(trains()).not.to.include('Gunship');
+  });
+
+  it('should train no more siege engines than it has others for', async (): Promise<void> => {
+    const { game, home, place, player, rival, theirs } = await play(
+        1,
+        grass,
+        wide,
+        ways
+      ),
+      trained: string[] = [],
+      offer = (...units: (typeof Unit)[]): (typeof Unit)[] =>
+        game.rules
+          .process(
+            UnitsWanted,
+            home,
+            units.map((unit) => ({ cost: 40, unit })) as any
+          )
+          .filter((wanted) => wanted !== null && wanted.have < wanted.wanted)
+          .map((wanted) => wanted!.unit)
+          .filter((UnitType) => UnitType !== Spearman);
+
+    place(Archer, rival, 7, 3);
+    place(Archer, rival, 7, 3);
+    new CityWalls(theirs, game.rules);
+
+    for (let turn = 0; turn < 10; turn++) {
+      game.turn.increment();
+
+      const [next] = offer(Spearman, Axeman, Catapult);
+
+      if (next !== undefined) {
+        trained.push(next.name);
+        place(next, player, 2, 3);
+      }
+    }
+
+    // Axemen hold cities too, and it's they who go in.
+    expect(trained.filter((name) => name === 'Catapult').length).to.equal(2);
+    expect(trained.length).to.be.at.least(5);
+    expect(trained).to.include('Axeman');
+    expect(offer(Spearman, Catapult)).to.eql([]);
+  });
+
+  it('should count on nobody who has to go with settlers', async (): Promise<void> => {
+    const { game, pass, place, player, rival, theirs } = await play(
+        1,
+        grass,
+        wide,
+        ways
+      ),
+      army = [1, 2, 3, 4].map(() => place(Swordman, player, 2, 3));
+
+    place(Settlers, player, 2, 3);
+    place(Archer, rival, 7, 3);
+    place(Archer, rival, 7, 3);
+    await pass();
+    await pass();
+
+    const siege = siegeOf(player, game)!;
+
+    expect(siege.army.size).to.equal(3);
+    expect(army.filter((unit) => where(unit) === '2,3').length).to.equal(1);
+    expect([...siege.army].some((unit) => where(unit) === '2,3')).to.equal(
+      false
+    );
+
+    for (let turn = 0; turn < 20 && !isLost(theirs, player); turn++) {
+      await pass();
+    }
+
+    expect(isLost(theirs, player)).to.equal(true);
   });
 
   it('should leave no city to those who only explore', async (): Promise<void> => {

@@ -132,12 +132,14 @@ const getRules = (game) => {
                 var _a, _b;
                 return (0, UnitWorth_1.unitWorth)(game.rules, city, unit, Attack_1.default, (_b = (_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.combat) !== null && _b !== void 0 ? _b : 0) / cost;
             }, soldiers = offers
-                .filter(({ unit }) => (0, sieges_1.isSoldierType)(unit, game))
+                .filter(({ unit }) => (0, sieges_1.isSoldierType)(unit))
                 .sort((a, b) => worth(b) - worth(a)), 
             // Worth less in a fight than others for what they cost, but it's they who get the others past walls.
             engine = (0, sieges_1.wantsEngines)(city.player(), game)
                 ? soldiers.find(({ unit }) => (0, sieges_1.isBatteryType)(unit))
-                : undefined, best = engine !== null && engine !== void 0 ? engine : soldiers[0];
+                : undefined, 
+            // And only so many, as they finish nobody off.
+            best = engine !== null && engine !== void 0 ? engine : soldiers.find(({ unit }) => !(0, sieges_1.isBatteryType)(unit));
             return best === undefined
                 ? null
                 : {

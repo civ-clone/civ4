@@ -62,11 +62,13 @@ export type Siege = {
 };
 /** Everywhere that can be walked to from `start`, whoever is in the way. */
 export declare const walkableFrom: (start: Tile, game: Game) => Set<Tile>;
-/** Whether `unit` is one of those who take cities. */
-export declare const isSoldier: (
-  unit: Unit,
-  { rules }: Pick<Game, 'rules'>
-) => boolean;
+/**
+ * Whether `UnitType` is one of those who take cities: it's meant for attacking, if for other things too, as Axemen are, and
+ *  not first of all for holding a city. More than `Attacker` has, which is for who attacks by themselves.
+ */
+export declare const isSoldierType: (UnitType: typeof Unit) => boolean;
+/** Whether `unit` is one of them. */
+export declare const isSoldier: (unit: Unit) => boolean;
 /** Whether `unit` is well enough to go, and can be spared from the city it's in. */
 export declare const canGo: (unit: Unit, game: Game) => boolean;
 /** Those who hold `tile` against `player`. */
@@ -135,6 +137,8 @@ export declare const outsideOf: (
 ) => [outside: Tile, way: number] | null;
 /** The siege `player` is about, or null: looked at again each turn, and kept to while it can be. */
 export declare const siegeOf: (player: Player, game: Game) => Siege | null;
+/** Whether `unit` is for the siege its player is about: a soldier, on the same land, whom nobody else needs. */
+export declare const isForSiege: (unit: Unit, game: Game) => boolean;
 /** All those gathered in camp set out for `outside`, `way` tiles off. */
 export declare const setOut: (
   siege: Siege,
@@ -159,11 +163,6 @@ export declare const isOpen: (
   { target }: Siege,
   player: Player,
   game: Game
-) => boolean;
-/** Whether those who build `UnitType` want it for a siege, rather than to hold what they have. */
-export declare const isSoldierType: (
-  UnitType: typeof Unit,
-  { rules }: Pick<Game, 'rules'>
 ) => boolean;
 /** How many soldiers `player` wants for the siege it's about: as many again as hold the city, and some over, or more where those weren't enough. */
 export declare const soldiersWanted: (player: Player, game: Game) => number;

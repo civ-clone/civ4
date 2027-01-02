@@ -256,13 +256,14 @@ export const getRules = (
                 unitEntry(unit)?.combat ?? 0
               ) / cost,
             soldiers = offers
-              .filter(({ unit }) => isSoldierType(unit, game))
+              .filter(({ unit }) => isSoldierType(unit))
               .sort((a, b) => worth(b) - worth(a)),
             // Worth less in a fight than others for what they cost, but it's they who get the others past walls.
             engine = wantsEngines(city.player(), game)
               ? soldiers.find(({ unit }) => isBatteryType(unit))
               : undefined,
-            best = engine ?? soldiers[0];
+            // And only so many, as they finish nobody off.
+            best = engine ?? soldiers.find(({ unit }) => !isBatteryType(unit));
 
           return best === undefined
             ? null

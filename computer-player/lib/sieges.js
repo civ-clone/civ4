@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.wantsEngines = exports.isBatteryType = exports.soldiersOf = exports.soldiersWanted = exports.isSoldierType = exports.isOpen = exports.isHopeless = exports.isReady = exports.giveUp = exports.armyOf = exports.setOut = exports.siegeOf = exports.outsideOf = exports.isFree = exports.canSetOut = exports.areEnough = exports.hasWalls = exports.isBattery = exports.gatheredAround = exports.isBeside = exports.gatheredOn = exports.foesOn = exports.holding = exports.canGo = exports.isSoldier = exports.walkableFrom = exports.FAIR_CHANCE = exports.EVEN = exports.LIKELY = exports.FIT = exports.REST = exports.BATTERING = exports.LINGER = exports.GATHERING = exports.FEWEST = void 0;
+exports.wantsEngines = exports.isBatteryType = exports.soldiersOf = exports.soldiersWanted = exports.isOpen = exports.isHopeless = exports.isReady = exports.giveUp = exports.armyOf = exports.setOut = exports.isForSiege = exports.siegeOf = exports.outsideOf = exports.isFree = exports.canSetOut = exports.areEnough = exports.hasWalls = exports.isBattery = exports.gatheredAround = exports.isBeside = exports.gatheredOn = exports.foesOn = exports.holding = exports.canGo = exports.isSoldier = exports.isSoldierType = exports.walkableFrom = exports.FAIR_CHANCE = exports.EVEN = exports.LIKELY = exports.FIT = exports.REST = exports.BATTERING = exports.LINGER = exports.GATHERING = exports.FEWEST = void 0;
 // The city a computer player is out to take, and who of its soldiers goes: which of its enemies' is nearest, where they
 //  gather for it, and when there are enough of them. Ours, not how the original has its armies go about it.
 const TerrainFeatures_1 = require("../../world/TerrainFeatures");
@@ -15,7 +15,6 @@ const Unit_1 = require("@civ-clone/core-unit/Unit");
 const apart_1 = require("../../world/lib/apart");
 const isBarbarian_1 = require("@civ-clone/base-civilization-barbarian/isBarbarian");
 const seen_1 = require("@civ-clone/base-unit-seen/lib/seen");
-const Attacker_1 = require("@civ-clone/base-strategy-ai/Rules/Attacker");
 const assault_1 = require("./assault");
 const defence_1 = require("../../culture/lib/defence");
 const unitTable_1 = require("../../unit/unitTable");
@@ -73,23 +72,36 @@ const walkableFrom = (start, game) => {
     return reached;
 };
 exports.walkableFrom = walkableFrom;
-/** Whether `unit` is one of those who take cities. */
-const isSoldier = (unit, { rules }) => unit instanceof Types_1.Land &&
+/**
+ * Whether `UnitType` is one of those who take cities: it's meant for attacking, if for other things too, as Axemen are, and
+ *  not first of all for holding a city. More than `Attacker` has, which is for who attacks by themselves.
+ */
+const isSoldierType = (UnitType) => {
+    var _a;
+    const { combat = 0, defaultUnitAI, domain, noCapture, unitAIs, } = (_a = (0, unitTable_1.unitEntry)(UnitType)) !== null && _a !== void 0 ? _a : {};
+    return (domain === 'Land' &&
+        combat > 0 &&
+        noCapture !== true &&
+        defaultUnitAI !== 'CityDefense' &&
+        Boolean((unitAIs === null || unitAIs === void 0 ? void 0 : unitAIs.Attack) || (unitAIs === null || unitAIs === void 0 ? void 0 : unitAIs.AttackCity)));
+};
+exports.isSoldierType = isSoldierType;
+/** Whether `unit` is one of them. */
+const isSoldier = (unit) => unit instanceof Types_1.Land &&
     !unit.destroyed() &&
     unit.attack().value() > 0 &&
-    (0, Attacker_1.isAttackerBy)(rules, unit.constructor, unit.attack().value(), unit.defence().value());
+    (0, exports.isSoldierType)(unit.constructor);
 exports.isSoldier = isSoldier;
 /**
  * Who stays to hold `tile` when the rest go: the best at holding it who are no use in a siege, and then the least use in
- *  one. Always somebody, and enough of them to be as strong as `threat`.
+ *  one. Always somebody, and one more to go with whoever's off to found a city, and enough of them to be as strong as
+ *  `threat`.
  */
 const keepersOf = (tile, player, game, threat = 0) => {
-    const worth = (unit) => (0, exports.isSoldier)(unit, game)
-        ? -unit.attack().value()
-        : 1000 + unit.defence().value(), keepers = [];
+    const worth = (unit) => (0, exports.isSoldier)(unit) ? -unit.attack().value() : 1000 + unit.defence().value(), keepers = [], city = game.cities.getByTile(tile), least = city !== null && (0, guards_1.sendsFounders)(city, game) ? guards_1.GUARDS_TO_SETTLE : 1;
     let held = 0;
     for (const guard of [...(0, guards_1.guardsOn)(tile, player, game)].sort((a, b) => worth(b) - worth(a))) {
-        if (keepers.length > 0 && held >= threat) {
+        if (keepers.length >= least && held >= threat) {
             break;
         }
         keepers.push(guard);
@@ -103,7 +115,7 @@ const threatNear = (tile, player, game) => (0, guards_1.threatsTo)(tile, player,
     .reduce((total, unit) => total + unit.attack().value(), 0);
 const isFit = (unit, game) => {
     const [left, whole] = unit.hitPoints();
-    return (0, exports.isSoldier)(unit, game) && left >= whole * exports.FIT;
+    return (0, exports.isSoldier)(unit) && left >= whole * exports.FIT;
 };
 /** Whether `unit` is well enough to go, and can be spared from the city it's in. */
 const canGo = (unit, game) => {
@@ -299,6 +311,17 @@ const siegeOf = (player, game) => {
     return siege;
 };
 exports.siegeOf = siegeOf;
+/** Whether `unit` is for the siege its player is about: a soldier, on the same land, whom nobody else needs. */
+const isForSiege = (unit, game) => {
+    if (!(0, exports.isSoldier)(unit)) {
+        return false;
+    }
+    const siege = (0, exports.siegeOf)(unit.player(), game);
+    return (siege !== null &&
+        (0, exports.walkableFrom)(siege.camp.tile(), game).has(unit.tile()) &&
+        (0, exports.canGo)(unit, game));
+};
+exports.isForSiege = isForSiege;
 /** All those gathered in camp set out for `outside`, `way` tiles off. */
 const setOut = (siege, [outside, way], player, game) => {
     siege.army = new Set((0, exports.gatheredOn)(siege.camp.tile(), player, game));
@@ -355,16 +378,6 @@ exports.isHopeless = isHopeless;
 /** Whether `player` is already at war with who holds `siege`'s city, rather than only getting ready to be. */
 const isOpen = ({ target }, player, game) => foesOf(player, game).includes(target.player());
 exports.isOpen = isOpen;
-/** Whether those who build `UnitType` want it for a siege, rather than to hold what they have. */
-const isSoldierType = (UnitType, { rules }) => {
-    var _a;
-    const { combat = 0, domain, noCapture } = (_a = (0, unitTable_1.unitEntry)(UnitType)) !== null && _a !== void 0 ? _a : {};
-    return (domain === 'Land' &&
-        noCapture !== true &&
-        combat > 0 &&
-        (0, Attacker_1.isAttackerBy)(rules, UnitType, combat, combat));
-};
-exports.isSoldierType = isSoldierType;
 /** How many soldiers `player` wants for the siege it's about: as many again as hold the city, and some over, or more where those weren't enough. */
 const soldiersWanted = (player, game) => {
     var _a, _b;
@@ -382,7 +395,7 @@ const kindsOf = (player, game) => {
     return [
         ...game.units
             .getByPlayer(player)
-            .filter((unit) => (0, exports.isSoldier)(unit, game) &&
+            .filter((unit) => (0, exports.isSoldier)(unit) &&
             walksTo(unit.tile()) &&
             (game.cities.getByTile(unit.tile()) === null ||
                 !keepersOf(unit.tile(), player, game).includes(unit)))
@@ -393,7 +406,7 @@ const kindsOf = (player, game) => {
             .map((city) => { var _a; return (_a = game.cityBuilds.getByCity(city).building()) === null || _a === void 0 ? void 0 : _a.item(); })
             .filter((Item) => typeof Item === 'function' &&
             Object.prototype.isPrototypeOf.call(Unit_1.default, Item) &&
-            (0, exports.isSoldierType)(Item, game)),
+            (0, exports.isSoldierType)(Item)),
     ];
 };
 /** And how many it has. */

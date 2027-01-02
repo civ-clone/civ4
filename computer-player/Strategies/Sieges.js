@@ -47,20 +47,15 @@ class Sieges extends Strategy_1.default {
     }
     handles(action) {
         return ((0, isUnitAction_1.default)(action) &&
-            (0, sieges_1.isSoldier)(action.value(), __classPrivateFieldGet(this, _Sieges_game, "f")) &&
+            (0, sieges_1.isSoldier)(action.value()) &&
             (0, isComputer_1.default)(action.player(), __classPrivateFieldGet(this, _Sieges_game, "f")));
     }
     attempt(action) {
         const unit = action.value(), player = unit.player(), game = __classPrivateFieldGet(this, _Sieges_game, "f");
-        if (!(0, sieges_1.canGo)(unit, game)) {
+        if (!(0, sieges_1.isForSiege)(unit, game)) {
             return false;
         }
         const siege = (0, sieges_1.siegeOf)(player, game);
-        // Nor is it for those on other land.
-        if (siege === null ||
-            !(0, sieges_1.walkableFrom)(siege.camp.tile(), game).has(unit.tile())) {
-            return false;
-        }
         return (__classPrivateFieldGet(this, _Sieges_instances, "m", _Sieges_takesOn).call(this, unit, player) ||
             (siege.outside === null
                 ? __classPrivateFieldGet(this, _Sieges_instances, "m", _Sieges_gathers).call(this, unit, siege, player)
@@ -193,23 +188,15 @@ _Sieges_game = new WeakMap(), _Sieges_instances = new WeakSet(), _Sieges_takesOn
     return hasBegun;
 };
 /** Calls those of `player`'s soldiers that are resting in its cities and can be spared to the siege there is, if there is one. */
-const callOut = (player, game) => {
-    const siege = (0, sieges_1.siegeOf)(player, game);
-    if (siege === null) {
-        return;
-    }
-    const walks = (0, sieges_1.walkableFrom)(siege.camp.tile(), game);
-    game.units
-        .getByPlayer(player)
-        .filter((unit) => {
-        var _a;
-        return unit.busy() !== null &&
-            ((_a = game.cities.getByTile(unit.tile())) === null || _a === void 0 ? void 0 : _a.player()) === player &&
-            walks.has(unit.tile()) &&
-            (0, sieges_1.canGo)(unit, game);
-    })
-        .forEach((unit) => unit.activate());
-};
+const callOut = (player, game) => game.units
+    .getByPlayer(player)
+    .filter((unit) => {
+    var _a;
+    return unit.busy() !== null &&
+        ((_a = game.cities.getByTile(unit.tile())) === null || _a === void 0 ? void 0 : _a.player()) === player &&
+        (0, sieges_1.isForSiege)(unit, game);
+})
+    .forEach((unit) => unit.activate());
 exports.callOut = callOut;
 exports.default = Sieges;
 //# sourceMappingURL=Sieges.js.map

@@ -17,6 +17,7 @@ const Actions_1 = require("../../unit/Actions");
 const guards_1 = require("../lib/guards");
 const CitySite_1 = require("@civ-clone/base-strategy-ai/Rules/CitySite");
 const FoundsCities_1 = require("@civ-clone/base-unit-trait-founds-cities/FoundsCities");
+const sieges_1 = require("../lib/sieges");
 const Settling_1 = require("../lib/Settling");
 const Strategy_1 = require("@civ-clone/core-strategy/Strategy");
 const giveOrder_1 = require("@civ-clone/base-strategy-ai/lib/Unit/giveOrder");
@@ -49,6 +50,10 @@ class Escorts extends Strategy_1.default {
             : others >= guards_1.GUARDS_TO_SETTLE ||
                 !((0, guards_1.sendsFounders)(city, __classPrivateFieldGet(this, _Escorts_game, "f")) ||
                     __classPrivateFieldGet(this, _Escorts_settling, "f").wantsToSettle(city))) {
+            return false;
+        }
+        // One of those who stay does, and the siege counts on the rest.
+        if (city !== null && (0, sieges_1.isForSiege)(unit, __classPrivateFieldGet(this, _Escorts_game, "f"))) {
             return false;
         }
         // It keeps its moves, to go when they do (`follow`).
