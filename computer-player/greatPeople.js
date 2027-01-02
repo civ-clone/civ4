@@ -16,7 +16,19 @@ const TradeWithGreatMerchants_1 = require("@civ-clone/base-strategy-great-person
 /** How many turns one waits for something better before settling: every turn in a city counts. */
 exports.PATIENCE = 5;
 const register = (game) => {
-    const founding = new Founders_1.default(game), hurrying = new HurryWithGreatEngineers_1.default(game), trading = new TradeWithGreatMerchants_1.default(game), isNeeded = (unit) => founding.wants(unit) || hurrying.wants(unit) || trading.wants(unit), settling = new SettleGreatPeople_1.default(game, {
+    const founding = new Founders_1.default(game), hurrying = new HurryWithGreatEngineers_1.default(game), trading = new TradeWithGreatMerchants_1.default(game), asked = new WeakMap(), 
+    // Worked out once a turn for each of them, as it's asked of everybody by everybody else, and takes looking over every
+    //  city.
+    isNeeded = (unit) => {
+        var _a;
+        const turn = game.turn.value(), [when, last] = (_a = asked.get(unit)) !== null && _a !== void 0 ? _a : [null, false];
+        if (when === turn) {
+            return last;
+        }
+        const now = founding.wants(unit) || hurrying.wants(unit) || trading.wants(unit);
+        asked.set(unit, [turn, now]);
+        return now;
+    }, settling = new SettleGreatPeople_1.default(game, {
         kinds: [
             Units_1.GreatArtist,
             Units_1.GreatEngineer,

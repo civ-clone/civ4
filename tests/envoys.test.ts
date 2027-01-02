@@ -1,4 +1,6 @@
 import '../index';
+import HurryWithGreatEngineers from '@civ-clone/base-strategy-great-person/Strategies/HurryWithGreatEngineers';
+import { choose } from '../great-people/lib/goldenAge';
 import BeforeTurn from '@civ-clone/core-strategy-ai-client/PlayerActions/BeforeTurn';
 import Founders from '../computer-player/Strategies/Founders';
 import { costsOf } from '../treasury/lib/costs';
@@ -50,7 +52,7 @@ import { religionsIn } from '../religion/lib/religions';
 import City from '@civ-clone/core-city/City';
 import { Gold } from '../city/Yields';
 import { Road } from '../improvements/TileImprovements';
-import { Grassland } from '../world/Terrains';
+import { Grassland, Ocean } from '../world/Terrains';
 import Player from '@civ-clone/core-player/Player';
 import PlayerAction from '@civ-clone/core-player/PlayerAction';
 import Unit from '@civ-clone/core-unit/Unit';
@@ -271,6 +273,85 @@ describe('computer players with something to spread', (): void => {
       game.extension(foundedCorporations).called('MiningInc') === null
     ).to.equal(false);
     expect(artist.player() === player).to.equal(true);
+  });
+
+  it('should look over who else is needed once a turn at most, and not at all without enough of them', async (): Promise<void> => {
+    const played = await play(),
+      { game, place, player } = played,
+      looked: Unit[] = [],
+      original = HurryWithGreatEngineers.prototype.wants;
+
+    // The first takes one and the next two, of different kinds.
+    place(GreatArtist, player, 1, 1);
+    await turns(played, 1);
+
+    const artist = place(GreatArtist, player, 1, 1);
+
+    HurryWithGreatEngineers.prototype.wants = function (unit: Unit): boolean {
+      looked.push(unit);
+
+      return original.call(this, unit);
+    };
+
+    try {
+      const { length } = looked;
+
+      choose(game)(artist, 2, () => true);
+      expect(looked.length).to.equal(length);
+
+      const engineer = place(GreatEngineer, player, 6, 1),
+        ofEngineer = (): number =>
+          looked.filter((unit) => unit === engineer).length;
+
+      // Three kinds are wanted and there are two.
+      choose(game)(artist, 3, () => true);
+      expect(ofEngineer()).to.equal(0);
+      choose(game)(artist, 2, () => true);
+      choose(game)(artist, 2, () => true);
+      expect(ofEngineer()).to.equal(1);
+      game.turn.increment();
+      choose(game)(artist, 2, () => true);
+      expect(ofEngineer()).to.equal(2);
+    } finally {
+      HurryWithGreatEngineers.prototype.wants = original;
+    }
+  });
+
+  it('should keep to where they set out for, where the way to each of two leads by the other', async (): Promise<void> => {
+    const isRoad = (x: number, y: number): boolean =>
+        y === 3 ||
+        (y === 1 && x >= 2) ||
+        (y === 5 && x <= 6) ||
+        (x === 8 && y > 0 && y < 4) ||
+        (x === 0 && y > 2 && y < 6),
+      played = await playOn(
+        1,
+        (x, y) => (isRoad(x, y) ? new Grassland() : new Ocean()),
+        { columns: 10, rows: 7 }
+      ),
+      { at, found, game, learn, place, player } = played,
+      cities = [found(player, 2, 1), found(player, 6, 5)];
+
+    register(game);
+    learn(player, 'Corporation', 'IronWorking', 'Mining', 'Railroad');
+
+    for (let y = 0; y < 7; y++) {
+      for (let x = 0; x < 9; x++) {
+        if (isRoad(x, y)) {
+          game.tileImprovements.register(new Road(at(x, y), game.rules));
+        }
+      }
+    }
+
+    cities.forEach((city) =>
+      game.terrainFeatures.register(new Iron(city.tile().terrain()))
+    );
+    game.turn.increment();
+    place(GreatEngineer, player, 4, 3);
+    await turns({ ...played, cities } as never, 8);
+    expect(
+      game.extension(foundedCorporations).called('MiningInc') === null
+    ).to.equal(false);
   });
 
   it('should reckon a branch as what it really costs, and leave alone one that loses', async (): Promise<void> => {

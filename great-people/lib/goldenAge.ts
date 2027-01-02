@@ -8,23 +8,35 @@ import { apart } from '../../world/lib/apart';
 export const choose =
   (game: Pick<Game, 'rules' | 'units'>): GreatPeopleChoice =>
   (unit, requirement, uses) => {
-    const chosen = new Map<Function, Unit>([[unit.constructor, unit]]);
-
-    [...game.units.getByPlayer(unit.player())]
-      .filter(
+    const chosen = new Map<Function, Unit>([[unit.constructor, unit]]),
+      others = [...game.units.getByPlayer(unit.player())].filter(
         (other) =>
           other !== unit &&
+          other.constructor !== unit.constructor &&
           !other.destroyed() &&
-          uses(other) &&
-          !game.rules.process(SpokenFor, other).includes(true)
-      )
+          uses(other)
+      );
+
+    // Before anybody's asked what else they have to do.
+    if (
+      new Set(others.map((other) => other.constructor)).size <
+      requirement - 1
+    ) {
+      return null;
+    }
+
+    others
       .map((other) => ({
         other,
         distance: apart(unit.tile(), other.tile()).distance,
       }))
       .sort((a, b) => a.distance - b.distance)
       .forEach(({ other }) => {
-        if (chosen.size < requirement && !chosen.has(other.constructor)) {
+        if (
+          chosen.size < requirement &&
+          !chosen.has(other.constructor) &&
+          !game.rules.process(SpokenFor, other).includes(true)
+        ) {
           chosen.set(other.constructor, other);
         }
       });

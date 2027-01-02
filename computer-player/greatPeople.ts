@@ -28,8 +28,24 @@ export const register = (game: Game): void => {
   const founding = new Founders(game),
     hurrying = new HurryWithGreatEngineers(game),
     trading = new TradeWithGreatMerchants(game),
-    isNeeded = (unit: Unit): boolean =>
-      founding.wants(unit) || hurrying.wants(unit) || trading.wants(unit),
+    asked = new WeakMap<Unit, [turn: number, isNeeded: boolean]>(),
+    // Worked out once a turn for each of them, as it's asked of everybody by everybody else, and takes looking over every
+    //  city.
+    isNeeded = (unit: Unit): boolean => {
+      const turn = game.turn.value(),
+        [when, last] = asked.get(unit) ?? [null, false];
+
+      if (when === turn) {
+        return last;
+      }
+
+      const now =
+        founding.wants(unit) || hurrying.wants(unit) || trading.wants(unit);
+
+      asked.set(unit, [turn, now]);
+
+      return now;
+    },
     settling = new SettleGreatPeople(game, {
       kinds: [
         GreatArtist,
