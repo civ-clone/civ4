@@ -1,6 +1,8 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getRules = void 0;
+const VassalTerm_1 = require("../terms/VassalTerm");
+const become_1 = require("../../vassals/lib/become");
 const revolution_1 = require("../../civics/lib/revolution");
 const convert_1 = require("../../religion/lib/convert");
 const wars_1 = require("../../diplomacy/lib/wars");
@@ -50,8 +52,12 @@ const getRules = (game) => {
             (0, stopTrading_1.stopTrading)(term.from(), term.against(), game);
             (0, base_attitude_1.remember)(game, term.against(), term.to(), 'HiredTradeEmbargo', 1);
         }),
-        // A war that's broken out since is the end of it.
-        new DealValid_1.default('civ4-approaches:deal/valid/at-peace', new Criterion_1.default((deal, putAs) => putAs instanceof Approach_1.default), new Effect_1.default((deal) => !(0, enemies_1.areEnemies)(deal.by(), deal.other(), game))),
+        ...kind(VassalTerm_1.default, 'vassal', (term) => (0, become_1.mayServe)(term.from(), term.to(), game) &&
+            (0, enemies_1.areEnemies)(term.from(), term.to(), game) === term.surrendering(), (term) => void (0, become_1.serve)(term.from(), term.to(), game)),
+        // A war that's broken out since is the end of it, unless it's to end one.
+        new DealValid_1.default('civ4-approaches:deal/valid/at-peace', new Criterion_1.default((deal, putAs) => putAs instanceof Approach_1.default), new Effect_1.default((deal) => deal
+            .terms()
+            .some((term) => term instanceof VassalTerm_1.default && term.surrendering()) || !(0, enemies_1.areEnemies)(deal.by(), deal.other(), game))),
         // Somebody who's been given what they asked for, or demanded, keeps the peace from then on, as does whoever gave it.
         new TermCarriedOut_1.default('civ4-approaches:term/carried-out/peace-promised', new Criterion_1.default((term, deal, putAs) => putAs instanceof Approach_1.default &&
             ['AskForHelp', 'DemandTribute'].includes(putAs.why())), new Effect_1.default((term) => (0, wars_1.promisePeace)(term.to(), term.from(), game))),

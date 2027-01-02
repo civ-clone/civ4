@@ -4,9 +4,9 @@ Civilization IV's rules for civ-clone: Beyond the Sword, version 3.19. So far it
 the advances, the difficulty levels, the years, the world with its resources and improvements, units and their
 promotions, buildings and cities, their culture and borders, its civilizations and leaders, the civics they govern by,
 their religions, their great people and golden ages, the corporations they found, how a game begins and who's met in
-it, what their leaders think of each other, the councils they sit in, the spies they send, the barbarians, how people
-tire of war, score and the ways a game ends, and how computer players play it with `@civ-clone/simple-ai-client`. No
-app offers it yet.
+it, what their leaders think of each other, the councils they sit in, the spies they send, who serves whom, the
+barbarians, how people tire of war, score and the ways a game ends, and how computer players play it with
+`@civ-clone/simple-ai-client`. No app offers it yet.
 
 `tables` has the numbers of the game's own rules files, made by `tools/make-tables.py` from a player's own copy:
 
@@ -40,11 +40,19 @@ first, then Warlords', then the original game's, as the game does.
   what peace costs, is ours. A person can be fought, too, in a game with
   [Deals](https://github.com/civ-clone/plugin-deals), where they can talk to a leader they've met and ask for peace.
   Without it computer players don't choose to, as there would be no way to end it: a war a person declares on one goes
-  on, and doesn't keep it from others. They don't yet have allies or vassals, and what comes of those counts for
-  nothing until they do. With Deals, what trade has been worth counts as the original has it, by what an add-on says
-  each thing is worth: for somebody who gives more than they get, and against somebody who trades with whoever a leader
-  likes least. That their borders are open to each other doesn't count as trade, as it does there. A leader has only so
-  much gold for anybody, as there: more, the more people it has and the longer it has known them.
+  on, and doesn't keep it from others. They don't yet have allies, and what comes of those counts for nothing until
+  they do. With Deals, what trade has been worth counts as the original has it, by what an add-on says each thing is
+  worth: for somebody who gives more than they get, and against somebody who trades with whoever a leader likes least.
+  That their borders are open to each other doesn't count as trade, as it does there. A leader has only so much gold
+  for anybody, as there: more, the more people it has and the longer it has known them.
+- One civilization can serve another, once whoever it's to serve knows Feudalism: having given in to them, or for their
+  protection. What a vassal and whoever it serves are to each other (the wars and the peace they share, who goes onto
+  whose land, what it does to their people's mood, their upkeep and their scores), when one goes free, and when a
+  leader would sooner serve than stand alone follow how the original goes about it. Only computer players serve
+  anybody, and they come to people to be taken in as they come about anything else. A computer player takes in whoever
+  it's beating but for somebody with one city left, which is ours. Nobody can ask it of somebody yet, colonies don't
+  part from who founded them, and a vassal doesn't pay tribute. Nor does whoever they serve get to go into their
+  cities.
 - Leaders come to people of their own accord: to ask for an advance, or for a religion or a civic to be taken up, a war
   joined or trade broken off with somebody, to demand gold or an advance, to give one, and to open borders. When, how
   often, in which order and what comes of the answer follow how the original goes about it. They don't demand maps or

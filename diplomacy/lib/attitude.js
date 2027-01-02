@@ -1,6 +1,8 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.feelsAtLeast = exports.worstEnemyOf = exports.attitudeLevel = exports.levelFor = exports.attitudeOf = exports.PEACE_PROMISED = exports.attitudeReasons = exports.shareWar = exports.shareFavouriteCivic = exports.TRADE = exports.WAR_SUCCESS = exports.TURNS = exports.attitudeLevels = void 0;
+const vassals_1 = require("../../vassals/lib/vassals");
+const power_1 = require("../../power/lib/power");
 const base_attitude_1 = require("@civ-clone/base-attitude");
 const religions_1 = require("../../religion/lib/religions");
 const land_1 = require("./land");
@@ -44,6 +46,8 @@ exports.TRADE = {
 // The most that trade counts for, and how much gold it has to have been worth for each of it, for each turn they've known
 //  each other: twice that to an enemy, and a third of what the enemy paid for. The original asks for twice as much, of
 //  something it reckons at 2 for each piece of gold.
+// The most that somebody's having vassals counts against them.
+const MOST_FOR_VASSALS = 6;
 const MOST_FOR_TRADE = 4, WORTH_EACH = 2.5;
 // What each turn of something counts for, by the table: `divisor` of them for each point, as far as `limit`.
 const over = (turns, divisor = 0, limit = 0) => divisor === 0
@@ -146,6 +150,16 @@ const tradeReasons = (holder, toward, game) => {
         },
     ];
 };
+/** How much the strength of those who serve `toward` is held against them, by how much of everybody's it is. */
+const resentment = (holder, toward, game) => {
+    const vassals = (0, vassals_1.vassalsOf)(toward, game);
+    if (vassals.length === 0 || vassals.includes(holder)) {
+        return 0;
+    }
+    const strength = (players) => players.reduce((total, player) => total + (0, power_1.powerOf)(player, game), 0);
+    return Math.floor((MOST_FOR_VASSALS * strength(vassals)) /
+        Math.max(1, strength((0, civilizations_1.civilizations)(game.players.entries(), game.rules))));
+};
 /** Everything `holder`'s leader has for and against `toward`, and what each counts for, but for what counts for nothing. */
 const attitudeReasons = (holder, toward, game) => {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j;
@@ -214,6 +228,7 @@ const attitudeReasons = (holder, toward, game) => {
                 : 0,
         },
         ...tradeReasons(holder, toward, game),
+        { cause: 'vassals', value: -resentment(holder, toward, game) },
         ...(0, base_attitude_1.memoriesOf)(game, holder, toward)
             .filter((entry) => percents[entry.cause()] !== undefined)
             .map((entry) => ({
@@ -225,8 +240,10 @@ const attitudeReasons = (holder, toward, game) => {
 exports.attitudeReasons = attitudeReasons;
 /** What somebody promised `holder`'s peace by giving it what it asked for is remembered by: the turn it's until. */
 exports.PEACE_PROMISED = 'peace-promised-until';
-/** How `holder` feels about `toward`, all told. */
-const attitudeOf = (holder, toward, game) => Math.max(-100, Math.min(100, (0, exports.attitudeReasons)(holder, toward, game).reduce((total, { value }) => total + value, 0)));
+/** How `holder` feels about `toward`, all told. Whoever serves somebody of their own accord thinks nobody better. */
+const attitudeOf = (holder, toward, game) => (0, vassals_1.servesGladly)(holder, toward, game)
+    ? 100
+    : Math.max(-100, Math.min(100, (0, exports.attitudeReasons)(holder, toward, game).reduce((total, { value }) => total + value, 0)));
 exports.attitudeOf = attitudeOf;
 /** What a feeling is called. */
 const levelFor = (attitude) => attitude >= 10

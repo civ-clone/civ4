@@ -177,6 +177,10 @@ export const getRules = (
     // Whoever it's declared on won't forget it, nor will their friends, if they aren't fighting them too.
     new DeclaredWar(
       'civ4-diplomacy:declared-war/remembered',
+      // Nobody's blamed for what they were made to do.
+      new Criterion(
+        (by: Player, against: Player, forced: boolean): boolean => !forced
+      ),
       new Effect((by: Player, against: Player): void => {
         if (isBarbarian(by) || isBarbarian(against)) {
           return;

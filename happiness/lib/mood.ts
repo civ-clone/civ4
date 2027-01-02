@@ -1,3 +1,4 @@
+import { isVassal, vassalsOf } from '../../vassals/lib/vassals';
 import { civicAnger } from '../../civics/lib/anger';
 import { religiousAnger } from '../../religion/lib/anger';
 import { religionsIn, stateReligionOf } from '../../religion/lib/religions';
@@ -85,6 +86,8 @@ export const moodOf = (city: City, game: Game): Cause[] => {
         ]
       ),
       [-sufferedBy(city, game).unhappy, 'stirred-up'],
+      [vassalsOf(player, game).length * defines.VASSAL_HAPPINESS, 'vassals'],
+      [isVassal(player, game) ? -defines.VASSAL_HAPPINESS : 0, 'master'],
       [levelOf(player, game.difficulty, game.clients).happyBonus, 'difficulty'],
       ...fromTraits(player, ({ happiness }) => happiness).map(
         ([source, amount]): Cause => [amount, source]

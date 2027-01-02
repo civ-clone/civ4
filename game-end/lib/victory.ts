@@ -1,6 +1,7 @@
 import {
   ScoreGame,
-  landOf,
+  landCounted,
+  peopleCounted,
   peopleOf,
   runningScore,
 } from '../../score/lib/score';
@@ -38,7 +39,7 @@ export const dominationNeeds = (
       .entries()
       .reduce((total, player) => total + peopleOf(player, game), 0),
     [, next = 0] = contenders(game)
-      .map((player) => peopleOf(player, game))
+      .map((player) => peopleCounted(player, game))
       .sort((a, b) => b - a),
     // All there have ever been, as the more there were the less each could come to have.
     began = civilizations(
@@ -76,8 +77,8 @@ export const dominationOf = (
         .filter((tile) => tile.isLand()).length ?? 0;
 
   return {
-    land: (100 * landOf(player, game)) / Math.max(1, land),
-    people: (100 * peopleOf(player, game)) / Math.max(1, everybody),
+    land: (100 * landCounted(player, game)) / Math.max(1, land),
+    people: (100 * peopleCounted(player, game)) / Math.max(1, everybody),
   };
 };
 

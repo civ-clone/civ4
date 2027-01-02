@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getRules = void 0;
+const vassals_1 = require("../../../vassals/lib/vassals");
 const attitude_1 = require("../../lib/attitude");
 const wars_1 = require("../../lib/wars");
 const means_1 = require("../../../computer-player/lib/means");
@@ -115,8 +116,12 @@ const getRules = (game) => {
     //  as far as they can.
     callOff = (player) => {
         const temper = (0, leaders_1.temperOf)(player);
+        // Who serves somebody has no say in it, and a peace with whoever they serve is theirs too.
+        if ((0, vassals_1.isVassal)(player, game)) {
+            return;
+        }
         (0, wars_1.atWarWith)(player, game)
-            .filter(isOurs)
+            .filter((other) => isOurs(other) && !(0, vassals_1.isVassal)(other, game))
             .forEach((other) => {
             var _a;
             const ours = (0, wars_1.planFor)(player, other, game), hadEnough = ours === null

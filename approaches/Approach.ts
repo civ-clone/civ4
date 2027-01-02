@@ -13,8 +13,10 @@ export type ApproachKind =
   | 'OpenBorders'
   | 'ReligionPressure'
   | 'StopTrading'
+  | 'Surrender'
   | 'TradeMap'
-  | 'TradeTech';
+  | 'TradeTech'
+  | 'Vassalage';
 
 /**
  * What a computer player's leader has come to a person with, of its own accord: an offer like any other, which also says why

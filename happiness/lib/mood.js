@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.moodOf = exports.angerOf = void 0;
+const vassals_1 = require("../../vassals/lib/vassals");
 const anger_1 = require("../../civics/lib/anger");
 const anger_2 = require("../../religion/lib/anger");
 const religions_1 = require("../../religion/lib/religions");
@@ -55,6 +56,8 @@ const moodOf = (city, game) => {
             source,
         ]),
         [-(0, CitySabotage_1.sufferedBy)(city, game).unhappy, 'stirred-up'],
+        [(0, vassals_1.vassalsOf)(player, game).length * defines_1.defines.VASSAL_HAPPINESS, 'vassals'],
+        [(0, vassals_1.isVassal)(player, game) ? -defines_1.defines.VASSAL_HAPPINESS : 0, 'master'],
         [(0, level_1.levelOf)(player, game.difficulty, game.clients).happyBonus, 'difficulty'],
         ...(0, traits_1.fromTraits)(player, ({ happiness }) => happiness).map(([source, amount]) => [amount, source]),
         ...(0, civics_1.fromCivics)(player, ({ happyPerMilitaryUnit }) => happyPerMilitaryUnit, game).map(([source, amount]) => [amount * guardsOf(city, game), source]),

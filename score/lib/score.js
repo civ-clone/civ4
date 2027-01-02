@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.runningScore = exports.totalScore = exports.scoreOf = exports.peopleOf = exports.landOf = exports.TERMS = void 0;
+exports.runningScore = exports.totalScore = exports.scoreOf = exports.peopleCounted = exports.landCounted = exports.peopleOf = exports.landOf = exports.TERMS = void 0;
+const vassals_1 = require("../../vassals/lib/vassals");
 const advanceTable_1 = require("../../science/advanceTable");
 const buildingClasses_1 = require("../../tables/buildingClasses");
 const buildings_1 = require("../../buildings/lib/buildings");
@@ -71,10 +72,15 @@ const peopleOf = (player, { cities, cityGrowth }) => sum(cities
     .filter((city) => !city.destroyed())
     .map((city) => cityGrowth.getByCity(city).size()));
 exports.peopleOf = peopleOf;
+/** The same as they count to a score, or to having most of the world: half of a vassal's are whoever's they serve. */
+const landCounted = (player, game) => (0, vassals_1.sharedWithMaster)(player, (each) => (0, exports.landOf)(each, game), game);
+exports.landCounted = landCounted;
+const peopleCounted = (player, game) => (0, vassals_1.sharedWithMaster)(player, (each) => (0, exports.peopleOf)(each, game), game);
+exports.peopleCounted = peopleCounted;
 /** What `player` has of each. */
 const amountsOf = (player, game) => ({
-    citizens: (0, exports.peopleOf)(player, game),
-    land: (0, exports.landOf)(player, game),
+    citizens: (0, exports.peopleCounted)(player, game),
+    land: (0, exports.landCounted)(player, game),
     advances: sum(game.playerResearch
         .getByPlayer(player)
         .complete()

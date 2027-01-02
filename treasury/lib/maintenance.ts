@@ -1,3 +1,4 @@
+import { vassalsOf } from '../../vassals/lib/vassals';
 import { buildingsIn, workingIn } from '../../buildings/lib/buildings';
 import { civicTotal } from '../../civics/lib/civics';
 import City from '@civ-clone/core-city/City';
@@ -70,13 +71,16 @@ const distanceIn = (city: City, size: number, game: Game): number => {
   );
 };
 
-/** What it costs for how many cities its player has. */
+/** What it costs for how many cities its player has, and those who serve them. */
 const numbersIn = (city: City, size: number, game: Game): number => {
   const level = levelOf(city.player(), game.difficulty, game.clients);
 
   return Math.min(
     level.maxNumCitiesMaintenance * 100,
-    game.cities.getByPlayer(city.player()).length *
+    [city.player(), ...vassalsOf(city.player(), game)].reduce(
+      (total, player) => total + game.cities.getByPlayer(player).length,
+      0
+    ) *
       times(
         Math.floor((100 * (size + 17)) / 18),
         worldSizeOf(game.landMasses).numCitiesMaintenancePercent,

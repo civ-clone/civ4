@@ -1,3 +1,5 @@
+import { advanceTable } from '../science/advanceTable';
+import { routesOf } from '../trade/lib/routes';
 import { cultureStores } from '@civ-clone/base-yield-culture/CultureStore';
 import { cityTempers } from '../culture/CityTemper';
 import { mayRevolt } from '../culture/lib/revolt';
@@ -27,6 +29,7 @@ import {
   Submarine,
   Warrior,
   Workers,
+  BuddhistMissionary,
 } from '../unit/Units';
 import { ITransport } from '@civ-clone/core-unit-transport/Transport';
 import ProcessYield from '@civ-clone/core-city/Rules/ProcessYield';
@@ -479,6 +482,7 @@ describe('missions', (): void => {
       .forPlayer(player)
       .change(game.extension(foundedReligions).byReligion(faith.religion), 0);
     expect(since(plain)).to.equal(0);
+
     giveReligion(theirs, faith, game);
     // Ours is its holy city too, and it isn't their state's.
     expect(price()).to.be.closeTo(
@@ -592,6 +596,49 @@ describe('missions', (): void => {
         .complete()
         .map((advance) => advance.constructor.name)
     ).to.include('Mysticism');
+
+    // There's nothing of anybody's in one that may be learnt again and again.
+    learn(rival, 'FutureTechnology');
+    advanceTable.forEach(({ advance }) =>
+      game.playerResearch.getByPlayer(player).addAdvance(advance as any)
+    );
+    expect(targets(spy, 'BuyTech')).to.not.include('FutureTechnology');
+  });
+
+  it('should cost less to do where trade goes between the two', async (): Promise<void> => {
+    const { at, game, home, player, rival, theirs } = await ready(),
+      revolt = espionage.find(({ key }) => key === 'CityRevolt')!,
+      price = (): number =>
+        priceAt(revolt, player, rival, theirs.tile(), null, game)(100000),
+      before = price();
+
+    for (let x = 0; x < 8; x++) {
+      for (let y = 0; y < 8; y++) {
+        game.tileImprovements.register(new Road(at(x, y), game.rules));
+      }
+    }
+
+    openBordersBetween(player, rival, game);
+    game.turn.increment();
+    expect(routesOf(theirs, game).some(({ city }) => city === home)).to.equal(
+      true
+    );
+    expect(price()).to.be.lessThan(before);
+  });
+
+  it('should have one way home, whoever’s there', async (): Promise<void> => {
+    const { at, game, home, place, player, rival } = await ready(),
+      spy = place(Spy, player, 2, 1);
+
+    openBordersBetween(player, rival, game);
+    place(BuddhistMissionary, rival, 1, 1);
+    spy.moves().set(1);
+    expect(
+      spy
+        .actions(home.tile())
+        .filter((action) => action.constructor.name === 'Move')
+    ).to.have.lengthOf(1);
+    expect(at(1, 1) === home.tile()).to.equal(true);
   });
 
   it('should have them take up a civic of ours, and a religion, with no Anarchy', async (): Promise<void> => {

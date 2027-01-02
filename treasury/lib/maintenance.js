@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.maintenanceOf = exports.maintenancePercent = exports.furthestApart = void 0;
+const vassals_1 = require("../../vassals/lib/vassals");
 const buildings_1 = require("../../buildings/lib/buildings");
 const civics_1 = require("../../civics/lib/civics");
 const Buildings_1 = require("../../buildings/Buildings");
@@ -38,10 +39,10 @@ const distanceIn = (city, size, game) => {
     }));
     return Math.min(Math.max(0, ...costs.map(({ cost }) => cost)), ...costs.filter(({ governs }) => governs).map(({ cost }) => cost));
 };
-/** What it costs for how many cities its player has. */
+/** What it costs for how many cities its player has, and those who serve them. */
 const numbersIn = (city, size, game) => {
     const level = (0, level_1.levelOf)(city.player(), game.difficulty, game.clients);
-    return Math.min(level.maxNumCitiesMaintenance * 100, game.cities.getByPlayer(city.player()).length *
+    return Math.min(level.maxNumCitiesMaintenance * 100, [city.player(), ...(0, vassals_1.vassalsOf)(city.player(), game)].reduce((total, player) => total + game.cities.getByPlayer(player).length, 0) *
         times(Math.floor((100 * (size + 17)) / 18), (0, worldSize_1.worldSizeOf)(game.landMasses).numCitiesMaintenancePercent, level.numCitiesMaintenancePercent));
 };
 /** And what it costs to be overseas, by how many more they have on the same land. */

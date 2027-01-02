@@ -17,7 +17,7 @@ const dominationNeeds = (game) => {
     const everybody = game.players
         .entries()
         .reduce((total, player) => total + (0, score_1.peopleOf)(player, game), 0), [, next = 0] = (0, exports.contenders)(game)
-        .map((player) => (0, score_1.peopleOf)(player, game))
+        .map((player) => (0, score_1.peopleCounted)(player, game))
         .sort((a, b) => b - a), 
     // All there have ever been, as the more there were the less each could come to have.
     began = (0, civilizations_1.default)(game.playerWorlds.entries().map((world) => world.player()), game.rules).length;
@@ -37,8 +37,8 @@ const dominationOf = (player, game) => {
         .entries()
         .reduce((total, each) => total + (0, score_1.peopleOf)(each, game), 0), land = (_b = (_a = (0, currentWorld_1.currentWorld)(game.landMasses)) === null || _a === void 0 ? void 0 : _a.entries().filter((tile) => tile.isLand()).length) !== null && _b !== void 0 ? _b : 0;
     return {
-        land: (100 * (0, score_1.landOf)(player, game)) / Math.max(1, land),
-        people: (100 * (0, score_1.peopleOf)(player, game)) / Math.max(1, everybody),
+        land: (100 * (0, score_1.landCounted)(player, game)) / Math.max(1, land),
+        people: (100 * (0, score_1.peopleCounted)(player, game)) / Math.max(1, everybody),
     };
 };
 exports.dominationOf = dominationOf;

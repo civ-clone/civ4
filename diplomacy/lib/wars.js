@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.willTalk = exports.peacePrice = exports.peaceWorth = exports.warWorth = exports.oddsAgainst = exports.plan = exports.endWar = exports.breakPeace = exports.goToWar = exports.mayDeclareWar = exports.promisePeace = exports.isPeaceSworn = exports.planFor = exports.plansOf = exports.enemiesOf = exports.atWarWith = void 0;
+const vassals_1 = require("../../vassals/lib/vassals");
 const Declarations_1 = require("@civ-clone/library-diplomacy/Declarations");
 const attitude_1 = require("./attitude");
 const WarPlan_1 = require("../WarPlan");
@@ -46,11 +47,12 @@ exports.isPeaceSworn = isPeaceSworn;
 /** Neither of the two goes to war with the other for as long as a peace is kept. */
 const promisePeace = (player, other, game) => (0, base_attitude_1.setRemembered)(game, player, other, attitude_1.PEACE_PROMISED, game.turn.value() + defines_1.defines.PEACE_TREATY_LENGTH);
 exports.promisePeace = promisePeace;
-/** Whether `player` may declare war on `other`. */
+/** Whether `player` may declare war on `other`. Nobody does who serves somebody, nor on whoever serves them, or whoever serves somebody they've sworn peace with. */
 const mayDeclareWar = (player, other, game) => player !== other &&
     (0, hasMet_1.hasMet)(player, other, game) &&
     !(0, enemies_1.areEnemies)(player, other, game) &&
-    !(0, exports.isPeaceSworn)(player, other, game);
+    (0, vassals_1.masterOf)(player, game) === null &&
+    (0, vassals_1.sideOf)(other, game).every((each) => each !== player && !(0, exports.isPeaceSworn)(player, each, game));
 exports.mayDeclareWar = mayDeclareWar;
 /** `player` declares war on `other`, if it may. */
 const goToWar = (player, other, game) => {
@@ -66,20 +68,25 @@ exports.goToWar = goToWar;
  *  everybody takes it so.
  */
 const breakPeace = (player, other, game) => {
-    if (!(0, enemies_1.areEnemies)(player, other, game)) {
+    // But between those on one side it's only a wrong.
+    if (!(0, enemies_1.areEnemies)(player, other, game) && !(0, vassals_1.areOneSide)(player, other, game)) {
         (0, declareWar_1.declareWar)((0, dependencies_1.dependenciesOf)(game), player, other);
     }
 };
 exports.breakPeace = breakPeace;
-/** `player` and `other` stop fighting. */
-const endWar = (player, other, game) => (0, declareWar_1.makePeace)((0, dependencies_1.dependenciesOf)(game), player, other);
+/** `player` and `other` stop fighting, and so does everybody on the side of either. */
+const endWar = (player, other, game) => (0, vassals_1.sideOf)(player, game).forEach((one) => (0, vassals_1.sideOf)(other, game)
+    .filter((each) => each !== one)
+    .forEach((each) => (0, declareWar_1.makePeace)((0, dependencies_1.dependenciesOf)(game), one, each)));
 exports.endWar = endWar;
 /** `player` starts to get ready for a war with `other`. */
 const plan = (player, other, aim, game) => game.interactions.register(new WarPlan_1.default(player, other, aim, game.rules, game.turn));
 exports.plan = plan;
-/** How strong `other` is thought to be next to `player`, and whoever's with it: 1 for as strong. */
-const oddsAgainst = (player, other, game, allies = []) => (0, power_1.powerOf)(other, game) /
-    Math.max(1, [player, ...allies].reduce((total, each) => total + (0, power_1.powerOf)(each, game), 0));
+/** How strong `other` and all on its side are thought to be next to `player` and those on theirs, and whoever's with it: 1 for as strong. */
+const oddsAgainst = (player, other, game, allies = []) => {
+    const together = (players) => [...new Set(players.flatMap((each) => (0, vassals_1.sideOf)(each, game)))].reduce((total, each) => total + (0, power_1.powerOf)(each, game), 0);
+    return together([other]) / Math.max(1, together([player, ...allies]));
+};
 exports.oddsAgainst = oddsAgainst;
 /**
  * What there is for `player` to gain from a war with `other`: the cities of theirs close to its own, the bigger and nearer

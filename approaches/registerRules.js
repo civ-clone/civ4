@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.register = void 0;
+const VassalTerm_1 = require("./terms/VassalTerm");
 const core_game_1 = require("@civ-clone/core-game");
 const approach_1 = require("./lib/approach");
 const AdoptCivicTerm_1 = require("./terms/AdoptCivicTerm");
@@ -32,7 +33,7 @@ const register = (game) => {
             registerTerm(game);
         }
     });
-    game.classes.register(AdoptCivicTerm_1.default, Approach_1.default, ConvertTerm_1.default, JoinWarTerm_1.default, StopTradingTerm_1.default);
+    game.classes.register(AdoptCivicTerm_1.default, Approach_1.default, ConvertTerm_1.default, JoinWarTerm_1.default, StopTradingTerm_1.default, VassalTerm_1.default);
     game.rules.register(...(0, errands_1.default)(game), ...(0, terms_1.default)(game), 
     // Nobody answers for a computer player what it's offered outside of talks.
     new MayOffer_1.default('civ4-approaches:may-offer/to-people', new Effect_1.default((player, other) => (0, isHuman_1.default)(other, game.clients))), 

@@ -1,3 +1,5 @@
+import VassalTerm from '../terms/VassalTerm';
+import { mayServe, serve } from '../../vassals/lib/become';
 import { adoptCivics, civicsToAdopt } from '../../civics/lib/revolution';
 import { adoptReligion, religionsToAdopt } from '../../religion/lib/convert';
 import {
@@ -114,14 +116,27 @@ export const getRules = (
         remember(game, term.against(), term.to(), 'HiredTradeEmbargo', 1);
       }
     ),
-    // A war that's broken out since is the end of it.
+    ...kind(
+      VassalTerm,
+      'vassal',
+      (term) =>
+        mayServe(term.from(), term.to(), game) &&
+        areEnemies(term.from(), term.to(), game) === term.surrendering(),
+      (term) => void serve(term.from(), term.to(), game)
+    ),
+    // A war that's broken out since is the end of it, unless it's to end one.
     new DealValid(
       'civ4-approaches:deal/valid/at-peace',
       new Criterion(
         (deal: Deal, putAs: unknown): boolean => putAs instanceof Approach
       ),
       new Effect(
-        (deal: Deal): boolean => !areEnemies(deal.by(), deal.other(), game)
+        (deal: Deal): boolean =>
+          deal
+            .terms()
+            .some(
+              (term) => term instanceof VassalTerm && term.surrendering()
+            ) || !areEnemies(deal.by(), deal.other(), game)
       )
     ),
     // Somebody who's been given what they asked for, or demanded, keeps the peace from then on, as does whoever gave it.

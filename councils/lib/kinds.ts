@@ -1,3 +1,4 @@
+import { isVassal } from '../../vassals/lib/vassals';
 import { endWar, goToWar, mayDeclareWar } from '../../diplomacy/lib/wars';
 import { haveOpenBorders, knowsOpenBorders } from '../../diplomacy/lib/borders';
 import { isLasting, voteCalled } from './inForce';
@@ -83,7 +84,9 @@ export const canBeDone = (
   if (vote.forceWar) {
     return others.every(
       (player) =>
-        areEnemies(player, about!, game) || mayDeclareWar(player, about!, game)
+        areEnemies(player, about!, game) ||
+        isVassal(player, game) ||
+        mayDeclareWar(player, about!, game)
     );
   }
 
@@ -115,7 +118,10 @@ export const mayBePut = (
       if (vote.forcePeace) {
         return (
           full.includes(about) &&
-          members.some((player) => atWar(player, about, game))
+          !isVassal(about, game) &&
+          members.some(
+            (player) => atWar(player, about, game) && !isVassal(player, game)
+          )
         );
       }
 
@@ -253,7 +259,10 @@ export const carryOut = (
     );
   } else if (vote.forcePeace) {
     others
-      .filter((player) => atWar(player, about!, game))
+      // Whoever serves somebody is at peace once they are.
+      .filter(
+        (player) => atWar(player, about!, game) && !isVassal(player, game)
+      )
       .forEach((player) => endWar(player, about!, game));
   } else if (vote.forceNoTrade) {
     others

@@ -1,7 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.placeOfWork = exports.spiesWanted = exports.waysIn = exports.isReady = exports.bestMission = exports.marksOf = void 0;
-const land_1 = require("../../diplomacy/lib/land");
 const missions_1 = require("../../espionage/lib/missions");
 const spies_1 = require("../../espionage/lib/spies");
 const points_1 = require("../../espionage/lib/points");
@@ -54,8 +53,11 @@ const waysIn = (spy, mark, game) => game.cities
     .sort((one, other) => one.tile().distanceFrom(spy.tile()) -
     other.tile().distanceFrom(spy.tile()));
 exports.waysIn = waysIn;
-/** How many spies `player` has any use for: one for each of those they'd spy on with land in common, as they go on foot, and no more than a couple. */
-const spiesWanted = (player, game) => Math.min(MOST_SPIES, (0, exports.marksOf)(player, game).filter((mark) => (0, land_1.shareLand)(player, mark, game)).length);
+/** How many spies `city`'s player has any use for from there: one for each of those they'd spy on with a city on the same land, as they go on foot, and no more than a couple. */
+const spiesWanted = (city, game) => Math.min(MOST_SPIES, (0, exports.marksOf)(city.player(), game).filter((mark) => game.cities
+    .getByPlayer(mark)
+    .some((each) => game.landMasses.getByTile(each.tile()) ===
+    game.landMasses.getByTile(city.tile()))).length);
 exports.spiesWanted = spiesWanted;
 /** Whose land `spy` is at work on, if it's a city of somebody worth spying on. */
 const placeOfWork = (spy, game) => {

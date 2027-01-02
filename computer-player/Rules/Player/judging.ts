@@ -238,7 +238,7 @@ export const getRules = (
           unit,
           need: A_SPY,
           have: countOf(city.player(), unit),
-          wanted: spiesWanted(city.player(), game),
+          wanted: spiesWanted(city, game),
         };
       })
     ),

@@ -1,3 +1,4 @@
+import { sharedWithMaster } from '../../vassals/lib/vassals';
 import { advanceTable, knownAdvance } from '../../science/advanceTable';
 import { Game } from '@civ-clone/core-game';
 import GameResult from '@civ-clone/core-turn-based-game/GameResult';
@@ -24,6 +25,7 @@ export type ScoreGame = Pick<
   | 'cityGrowth'
   | 'cityImprovements'
   | 'difficulty'
+  | 'extension'
   | 'gameResult'
   | 'landMasses'
   | 'playerResearch'
@@ -148,10 +150,21 @@ export const peopleOf = (
       .map((city) => cityGrowth.getByCity(city).size())
   );
 
+/** The same as they count to a score, or to having most of the world: half of a vassal's are whoever's they serve. */
+export const landCounted = (
+  player: Player,
+  game: Pick<Game, 'cities' | 'extension'>
+): number => sharedWithMaster(player, (each) => landOf(each, game), game);
+
+export const peopleCounted = (
+  player: Player,
+  game: Pick<Game, 'cities' | 'cityGrowth' | 'extension'>
+): number => sharedWithMaster(player, (each) => peopleOf(each, game), game);
+
 /** What `player` has of each. */
 const amountsOf = (player: Player, game: ScoreGame): Amounts => ({
-  citizens: peopleOf(player, game),
-  land: landOf(player, game),
+  citizens: peopleCounted(player, game),
+  land: landCounted(player, game),
   advances: sum(
     game.playerResearch
       .getByPlayer(player)

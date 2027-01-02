@@ -1,6 +1,9 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getRules = void 0;
+const VassalTerm_1 = require("../terms/VassalTerm");
+const become_1 = require("../../vassals/lib/become");
+const willing_1 = require("../../vassals/lib/willing");
 const Approaching_1 = require("./Approaching");
 const trading_1 = require("../../diplomacy/lib/trading");
 const power_1 = require("../../power/lib/power");
@@ -34,8 +37,9 @@ const LEFT_TO_THEM = 50;
 const PUTS_BY_FROM = 40;
 /** What leaders come to people with, in the order they think of it. */
 const getRules = (game) => {
-    const errand = (name, why, terms) => new Approaching_1.Approaching(`civ4-approaches:approaching/${name}`, new Effect_1.default((leader, person) => ({
+    const errand = (name, why, terms, when = {}) => new Approaching_1.Approaching(`civ4-approaches:approaching/${name}`, new Effect_1.default((leader, person) => ({
         why,
+        ...when,
         deal: () => {
             const put = terms(leader, person);
             return put.length === 0 ? null : new Deal_1.default(leader, person, ...put);
@@ -60,6 +64,9 @@ const getRules = (game) => {
             Math.floor(game.turn.value() / 2)) *
             ((0, wars_1.atWarWith)(player, game).length > 0 ? 1.5 : 1));
     return [
+        errand('surrender', 'Surrender', (leader, person) => (0, willing_1.wouldSurrender)(leader, person, game)
+            ? [new VassalTerm_1.default(leader, person, true)]
+            : [], { atWar: true, often: 'PeaceTreaty' }),
         errand('religion', 'ReligionPressure', (leader, person) => {
             const known = (0, religions_1.stateReligionOf)(leader, game), religion = known && (0, religions_1.foundedAs)(known, game);
             return religion && (0, convert_1.religionsToAdopt)(person, game).includes(religion)
@@ -124,6 +131,9 @@ const getRules = (game) => {
                 new RightOfPassageTerm_1.default(person, leader),
             ]
             : []),
+        errand('vassalage', 'Vassalage', (leader, person) => (0, become_1.mayServe)(leader, person, game) && (0, willing_1.wouldServe)(leader, person, game)
+            ? [new VassalTerm_1.default(leader, person, false)]
+            : [], { often: 'PermanentAlliance' }),
     ];
 };
 exports.getRules = getRules;

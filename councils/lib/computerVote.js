@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.computerVote = exports.wouldPropose = void 0;
+const vassals_1 = require("../../vassals/lib/vassals");
 const attitude_1 = require("../../diplomacy/lib/attitude");
 const wars_1 = require("../../diplomacy/lib/wars");
 const civics_1 = require("../../civics/lib/civics");
@@ -158,15 +159,18 @@ const computerVote = (player, motion, chamber, game) => {
     const vote = (0, inForce_1.voteCalled)(motion.kind()), head = chamber.council.head();
     if ((0, kinds_1.isForSomebody)(vote)) {
         const { candidates } = chamber;
+        const master = (0, vassals_1.masterOf)(player, game);
         return candidates.includes(player)
             ? player
-            : (_b = (_a = candidates
-                .map((candidate) => [
-                candidate,
-                (0, attitude_1.attitudeOf)(player, candidate, game),
-            ])
-                .filter(([, liked]) => liked > (vote.victory ? LIKED_TO_WIN : LIKED_TO_LEAD))
-                .sort(([, one], [, other]) => other - one)[0]) === null || _a === void 0 ? void 0 : _a[0]) !== null && _b !== void 0 ? _b : 'abstain';
+            : master !== null && candidates.includes(master)
+                ? master
+                : (_b = (_a = candidates
+                    .map((candidate) => [
+                    candidate,
+                    (0, attitude_1.attitudeOf)(player, candidate, game),
+                ])
+                    .filter(([, liked]) => liked > (vote.victory ? LIKED_TO_WIN : LIKED_TO_LEAD))
+                    .sort(([, one], [, other]) => other - one)[0]) === null || _a === void 0 ? void 0 : _a[0]) !== null && _b !== void 0 ? _b : 'abstain';
     }
     // Whoever heads it stands by what they put, and so do their friends.
     if (head !== null &&

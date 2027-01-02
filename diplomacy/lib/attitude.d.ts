@@ -54,7 +54,7 @@ export declare const attitudeReasons: (
 ) => AttitudeReason[];
 /** What somebody promised `holder`'s peace by giving it what it asked for is remembered by: the turn it's until. */
 export declare const PEACE_PROMISED = 'peace-promised-until';
-/** How `holder` feels about `toward`, all told. */
+/** How `holder` feels about `toward`, all told. Whoever serves somebody of their own accord thinks nobody better. */
 export declare const attitudeOf: (
   holder: Player,
   toward: Player,

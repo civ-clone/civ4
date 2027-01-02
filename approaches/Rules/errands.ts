@@ -1,3 +1,6 @@
+import VassalTerm from '../terms/VassalTerm';
+import { mayServe } from '../../vassals/lib/become';
+import { wouldServe, wouldSurrender } from '../../vassals/lib/willing';
 import { Approaching, Errand } from './Approaching';
 import {
   advancesFor,
@@ -51,13 +54,15 @@ export const getRules = (game: Game): Approaching[] => {
   const errand = (
       name: string,
       why: ApproachKind,
-      terms: (leader: Player, person: Player) => Term[]
+      terms: (leader: Player, person: Player) => Term[],
+      when: Pick<Errand, 'atWar' | 'often'> = {}
     ): Approaching =>
       new Approaching(
         `civ4-approaches:approaching/${name}`,
         new Effect(
           (leader: Player, person: Player): Errand => ({
             why,
+            ...when,
             deal: (): Deal | null => {
               const put = terms(leader, person);
 
@@ -102,6 +107,15 @@ export const getRules = (game: Game): Approaching[] => {
           );
 
   return [
+    errand(
+      'surrender',
+      'Surrender',
+      (leader, person) =>
+        wouldSurrender(leader, person, game)
+          ? [new VassalTerm(leader, person, true)]
+          : [],
+      { atWar: true, often: 'PeaceTreaty' }
+    ),
     errand('religion', 'ReligionPressure', (leader, person) => {
       const known = stateReligionOf(leader, game),
         religion = known && foundedAs(known, game);
@@ -204,6 +218,15 @@ export const getRules = (game: Game): Approaching[] => {
             new RightOfPassageTerm(person, leader),
           ]
         : []
+    ),
+    errand(
+      'vassalage',
+      'Vassalage',
+      (leader, person) =>
+        mayServe(leader, person, game) && wouldServe(leader, person, game)
+          ? [new VassalTerm(leader, person, false)]
+          : [],
+      { often: 'PermanentAlliance' }
     ),
   ];
 };
