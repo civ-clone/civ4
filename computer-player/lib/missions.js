@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.missionsFrom = exports.isEnvoy = void 0;
+exports.missionWorth = exports.missionsFrom = exports.isEnvoy = void 0;
 const religions_1 = require("../../religion/lib/religions");
 const Yields_1 = require("../../city/Yields");
 const branches_1 = require("./branches");
@@ -10,6 +10,10 @@ const corporations_1 = require("../../corporations/lib/corporations");
 const spread_1 = require("../../religion/lib/spread");
 const executives_1 = require("../../corporations/lib/executives");
 const religionTable_1 = require("../../religion/religionTable");
+/** What going on a mission at all is worth, beside what a building does: a religion's, say, for how people feel and what they make of it. */
+const A_MISSION = 5;
+/** And a branch, whatever it brings in, as only those who have one can send anybody to open more. */
+const A_BRANCH = 10;
 /** Whether whoever `entry` is of is a Missionary or an Executive: somebody with something to take to cities. */
 const isEnvoy = ({ corporationSpreads, religionSpreads, }) => corporationSpreads !== undefined || religionSpreads !== undefined;
 exports.isEnvoy = isEnvoy;
@@ -47,5 +51,14 @@ const missionsFrom = (from, player, { corporationSpreads = {}, religionSpreads =
         city.tile().distanceFrom(from) - other.tile().distanceFrom(from));
 };
 exports.missionsFrom = missionsFrom;
+/** How keen `player` is on sending such as `entry`, for `missions` they could go on: what a religion is worth, or the best branch. Ours. */
+const missionWorth = (player, { corporationSpreads = {} }, missions, game) => Object.keys(corporationSpreads).reduce((_, key) => {
+    const corporation = (0, corporationTable_1.corporationCalled)(key);
+    return (A_BRANCH +
+        Math.max(0, ...missions.map((city) => city.player() === player
+            ? (0, branches_1.branchWorth)(city, corporation, game)
+            : corporation.headquarterCommerces.gold)));
+}, A_MISSION);
+exports.missionWorth = missionWorth;
 exports.default = exports.missionsFrom;
 //# sourceMappingURL=missions.js.map

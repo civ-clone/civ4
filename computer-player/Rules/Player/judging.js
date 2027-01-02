@@ -49,8 +49,8 @@ const WORKERS = 8;
 const ESCORT = 20;
 /** And soldiers for a siege, with none yet. */
 const SOLDIERS = 12;
-/** And somebody to take its religion or its corporation to a city, and the most of them to have at once. */
-const ENVOYS = 3, MOST_ENVOYS = 2;
+/** The most of each kind of Missionary and Executive to have at once. */
+const MOST_ENVOYS = 2;
 const isEnvoyType = (UnitType) => {
     const entry = (0, unitTable_1.unitEntry)(UnitType);
     return entry !== null && (0, missions_1.isEnvoy)(entry);
@@ -100,13 +100,15 @@ const getRules = (game) => {
             var _a;
             const player = city.player(), wanted = offers
                 .filter(({ unit }) => isEnvoyType(unit))
-                .map(({ unit }) => ({
-                unit,
-                need: ENVOYS,
-                have: countOf(player, unit),
-                wanted: Math.min(MOST_ENVOYS, (0, missions_1.missionsFrom)(city.tile(), player, (0, unitTable_1.unitEntry)(unit), game)
-                    .length),
-            }));
+                .map(({ unit }) => {
+                const entry = (0, unitTable_1.unitEntry)(unit), missions = (0, missions_1.missionsFrom)(city.tile(), player, entry, game);
+                return {
+                    unit,
+                    need: (0, missions_1.missionWorth)(player, entry, missions, game),
+                    have: countOf(player, unit),
+                    wanted: Math.min(MOST_ENVOYS, missions.length),
+                };
+            });
             return (_a = wanted.find(({ have, wanted }) => have < wanted)) !== null && _a !== void 0 ? _a : null;
         })),
         // Strength tells by far more than its own amount in a battle, so a few who are strong are worth more than many who aren't.

@@ -72,7 +72,10 @@ const civicWorth = (player, civic, game) => {
         ((_1 = civic.nonStateReligionHappiness) !== null && _1 !== void 0 ? _1 : 0) * full -
         ((_2 = civic.goldPerMilitaryUnit) !== null && _2 !== void 0 ? _2 : 0) * soldiers -
         (civic.noCorporations
-            ? (0, branches_1.branchesWorth)(player, game) + (0, branches_1.paidFromAbroad)(player, game)
+            ? (0, branches_1.branchesWorth)(player, game) +
+                (0, branches_1.paidFromAbroad)(player, game) +
+                // Those take a while, and a good many Executives.
+                (0, branches_1.branchesToCome)(player, game) / 2
             : civic.noForeignCorporations
                 ? (0, branches_1.branchesWorth)(player, game, true)
                 : 0) -

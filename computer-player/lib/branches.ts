@@ -1,6 +1,6 @@
 import {
-  branchesOf,
   corporationsIn,
+  isLetIn,
   isRunBy,
   madeIn,
   suppliesIn,
@@ -9,6 +9,8 @@ import City from '@civ-clone/core-city/City';
 import { CorporationEntry } from '../../tables/corporations';
 import { Game } from '@civ-clone/core-game';
 import Player from '@civ-clone/core-player/Player';
+import { corporationCalled } from '../../corporations/corporationTable';
+import { foundedCorporations } from '../../corporations/FoundedCorporation';
 import { branchCost } from '../../corporations/lib/upkeep';
 
 /** What each thing a branch makes is worth beside a gold, where it isn't as much. */
@@ -54,30 +56,47 @@ export const branchesWorth = (
     )
     .reduce((total, worth) => total + worth, 0);
 
+/** The corporations `player` runs. */
+const runBy = (player: Player, game: Game): CorporationEntry[] =>
+  game
+    .extension(foundedCorporations)
+    .map((founded) => corporationCalled(founded.name()))
+    .filter((corporation) => isRunBy(player, corporation, game));
+
 /** What `player` is paid a turn by the branches there are in others' cities. */
 export const paidFromAbroad = (player: Player, game: Game): number =>
-  [
-    ...new Set(
-      game.cities
-        .getByPlayer(player)
-        .flatMap((city) => corporationsIn(city, game))
-    ),
-  ]
-    .filter((corporation) => isRunBy(player, corporation, game))
-    .reduce(
-      (total, corporation) =>
-        total +
-        corporation.headquarterCommerces.gold *
-          Math.max(
-            0,
-            branchesOf(corporation, game) -
-              game.cities
-                .getByPlayer(player)
-                .filter((city) =>
-                  corporationsIn(city, game).includes(corporation)
-                ).length
-          ),
-      0
-    );
+  runBy(player, game).reduce(
+    (total, corporation) =>
+      total +
+      corporation.headquarterCommerces.gold *
+        (
+          game
+            .extension(foundedCorporations)
+            .called(corporation.key)
+            ?.cities() ?? []
+        ).filter(
+          (city) =>
+            city.player() !== player &&
+            isLetIn(city.player(), corporation, game)
+        ).length,
+    0
+  );
+
+/** What the branches `player` has yet to open in their own cities, of corporations they run, would be worth to them. */
+export const branchesToCome = (player: Player, game: Game): number => {
+  const cities = game.cities.getByPlayer(player);
+
+  return runBy(player, game).reduce(
+    (total, corporation) =>
+      cities
+        .filter((city) => !corporationsIn(city, game).includes(corporation))
+        .reduce(
+          (sum, city) =>
+            sum + Math.max(0, branchWorth(city, corporation, game)),
+          total
+        ),
+    0
+  );
+};
 
 export default branchesWorth;

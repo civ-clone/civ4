@@ -1,9 +1,13 @@
 import '../index';
 import { Iron } from '../resources/Resources';
 import { GreatEngineer } from '../unit/Units';
-import { MiningIncExecutive } from '../unit/NewUnits';
+import { BuddhistMissionary, MiningIncExecutive } from '../unit/NewUnits';
 import { PlayerCivics, playerCivics } from '../civics/PlayerCivics';
-import { branchWorth, paidFromAbroad } from '../computer-player/lib/branches';
+import {
+  branchWorth,
+  branchesToCome,
+  paidFromAbroad,
+} from '../computer-player/lib/branches';
 import { corporationsIn, openIn } from '../corporations/lib/corporations';
 import { foundedCorporations } from '../corporations/FoundedCorporation';
 import { foundReligion } from '../religion/lib/found';
@@ -24,7 +28,7 @@ import { corporationCalled } from '../corporations/corporationTable';
 import { expect } from 'chai';
 import { foundedReligions } from '@civ-clone/core-religion/FoundedReligion';
 import { openingCost } from '../corporations/lib/executives';
-import { missionsFrom } from '../computer-player/lib/missions';
+import { missionWorth, missionsFrom } from '../computer-player/lib/missions';
 import { play as playOn } from './lib/play';
 import { playerReligions } from '../religion/PlayerReligion';
 import { register } from '../computer-player/registerRules';
@@ -173,10 +177,7 @@ describe('computer players with something to spread', (): void => {
     foundReligion(player, buddhism, game);
 
     const holy = cities.find((city) => religionsIn(city, game).length > 0)!,
-      without = holy === home ? other : home,
-      BuddhistMissionary = Object.values(await import('../unit/Units')).find(
-        (Type) => unitEntry(Type as any)?.religionSpreads?.Buddhism
-      ) as typeof Unit;
+      without = holy === home ? other : home;
 
     expect(wanted(holy, BuddhistMissionary)).to.eql([BuddhistMissionary.name]);
 
@@ -196,6 +197,37 @@ describe('computer players with something to spread', (): void => {
     expect(wanted(holy, BuddhistMissionary).length).to.equal(
       religionsIn(without, game).length > 0 ? 0 : 1
     );
+  });
+
+  it('should rather keep the chance to spread one than close its doors', async (): Promise<void> => {
+    const { cities, game, headquarters, lay, player } = await play(),
+      [home, other] = cities,
+      worth = (): number =>
+        civicWorth(player, civicCalled('StateProperty')!, game);
+
+    lay(home);
+    headquarters(home);
+    expect(branchesToCome(player, game)).to.equal(0);
+
+    const before = worth();
+
+    lay(other);
+    expect(branchesToCome(player, game)).to.equal(2);
+    expect(worth()).to.equal(before - 1);
+  });
+
+  it('should want Executives more, the better the branches they could open', async (): Promise<void> => {
+    const { cities, game, gold, headquarters, lay, player } = await play(),
+      [home, other, theirs] = cities,
+      executive = unitEntry(MiningIncExecutive)!,
+      missionary = unitEntry(BuddhistMissionary)!;
+
+    lay(home, other, theirs);
+    headquarters(home);
+    gold(500);
+    expect(missionWorth(player, missionary, [other], game)).to.equal(5);
+    expect(missionWorth(player, executive, [other], game)).to.equal(12);
+    expect(missionWorth(player, executive, [other, theirs], game)).to.equal(14);
   });
 
   it('should weigh what its corporations bring in before closing its doors to them', async (): Promise<void> => {

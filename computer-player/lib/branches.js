@@ -1,7 +1,9 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.paidFromAbroad = exports.branchesWorth = exports.branchWorth = void 0;
+exports.branchesToCome = exports.paidFromAbroad = exports.branchesWorth = exports.branchWorth = void 0;
 const corporations_1 = require("../../corporations/lib/corporations");
+const corporationTable_1 = require("../../corporations/corporationTable");
+const FoundedCorporation_1 = require("../../corporations/FoundedCorporation");
 const upkeep_1 = require("../../corporations/lib/upkeep");
 /** What each thing a branch makes is worth beside a gold, where it isn't as much. */
 const WORTH = {
@@ -27,19 +29,29 @@ const branchesWorth = (player, game, onlyForeign = false) => game.cities
     .map((corporation) => (0, exports.branchWorth)(city, corporation, game)))
     .reduce((total, worth) => total + worth, 0);
 exports.branchesWorth = branchesWorth;
+/** The corporations `player` runs. */
+const runBy = (player, game) => game
+    .extension(FoundedCorporation_1.foundedCorporations)
+    .map((founded) => (0, corporationTable_1.corporationCalled)(founded.name()))
+    .filter((corporation) => (0, corporations_1.isRunBy)(player, corporation, game));
 /** What `player` is paid a turn by the branches there are in others' cities. */
-const paidFromAbroad = (player, game) => [
-    ...new Set(game.cities
-        .getByPlayer(player)
-        .flatMap((city) => (0, corporations_1.corporationsIn)(city, game))),
-]
-    .filter((corporation) => (0, corporations_1.isRunBy)(player, corporation, game))
-    .reduce((total, corporation) => total +
-    corporation.headquarterCommerces.gold *
-        Math.max(0, (0, corporations_1.branchesOf)(corporation, game) -
-            game.cities
-                .getByPlayer(player)
-                .filter((city) => (0, corporations_1.corporationsIn)(city, game).includes(corporation)).length), 0);
+const paidFromAbroad = (player, game) => runBy(player, game).reduce((total, corporation) => {
+    var _a, _b;
+    return total +
+        corporation.headquarterCommerces.gold *
+            ((_b = (_a = game
+                .extension(FoundedCorporation_1.foundedCorporations)
+                .called(corporation.key)) === null || _a === void 0 ? void 0 : _a.cities()) !== null && _b !== void 0 ? _b : []).filter((city) => city.player() !== player &&
+                (0, corporations_1.isLetIn)(city.player(), corporation, game)).length;
+}, 0);
 exports.paidFromAbroad = paidFromAbroad;
+/** What the branches `player` has yet to open in their own cities, of corporations they run, would be worth to them. */
+const branchesToCome = (player, game) => {
+    const cities = game.cities.getByPlayer(player);
+    return runBy(player, game).reduce((total, corporation) => cities
+        .filter((city) => !(0, corporations_1.corporationsIn)(city, game).includes(corporation))
+        .reduce((sum, city) => sum + Math.max(0, (0, exports.branchWorth)(city, corporation, game)), total), 0);
+};
+exports.branchesToCome = branchesToCome;
 exports.default = exports.branchesWorth;
 //# sourceMappingURL=branches.js.map

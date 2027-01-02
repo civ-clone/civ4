@@ -21,6 +21,12 @@ import { mayTakeHold } from '../../religion/lib/spread';
 import { openingCost } from '../../corporations/lib/executives';
 import { religionCalled } from '../../religion/religionTable';
 
+/** What going on a mission at all is worth, beside what a building does: a religion's, say, for how people feel and what they make of it. */
+const A_MISSION = 5;
+
+/** And a branch, whatever it brings in, as only those who have one can send anybody to open more. */
+const A_BRANCH = 10;
+
 /** Whether whoever `entry` is of is a Missionary or an Executive: somebody with something to take to cities. */
 export const isEnvoy = ({
   corporationSpreads,
@@ -97,5 +103,28 @@ export const missionsFrom = (
         city.tile().distanceFrom(from) - other.tile().distanceFrom(from)
     );
 };
+
+/** How keen `player` is on sending such as `entry`, for `missions` they could go on: what a religion is worth, or the best branch. Ours. */
+export const missionWorth = (
+  player: Player,
+  { corporationSpreads = {} }: UnitEntry,
+  missions: City[],
+  game: Game
+): number =>
+  Object.keys(corporationSpreads).reduce((_, key) => {
+    const corporation = corporationCalled(key);
+
+    return (
+      A_BRANCH +
+      Math.max(
+        0,
+        ...missions.map((city) =>
+          city.player() === player
+            ? branchWorth(city, corporation, game)
+            : corporation.headquarterCommerces.gold
+        )
+      )
+    );
+  }, A_MISSION);
 
 export default missionsFrom;

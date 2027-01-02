@@ -54,7 +54,7 @@ import SeaWork from '../../lib/SeaWork';
 import { WorkBoat, Workers } from '../../../unit/Units';
 import Yield from '@civ-clone/core-yield/Yield';
 import { areEnemies } from '../../../diplomacy/lib/enemies';
-import { isEnvoy, missionsFrom } from '../../lib/missions';
+import { isEnvoy, missionWorth, missionsFrom } from '../../lib/missions';
 import { buildingScore } from '../../lib/buildingWorth';
 import { hidesNationality } from '../../../unit/lib/territory';
 import {
@@ -78,9 +78,8 @@ const ESCORT = 20;
 /** And soldiers for a siege, with none yet. */
 const SOLDIERS = 12;
 
-/** And somebody to take its religion or its corporation to a city, and the most of them to have at once. */
-const ENVOYS = 3,
-  MOST_ENVOYS = 2;
+/** The most of each kind of Missionary and Executive to have at once. */
+const MOST_ENVOYS = 2;
 
 const isEnvoyType = (UnitType: typeof Unit): boolean => {
   const entry = unitEntry(UnitType);
@@ -200,16 +199,17 @@ export const getRules = (
           const player = city.player(),
             wanted = offers
               .filter(({ unit }) => isEnvoyType(unit))
-              .map(({ unit }) => ({
-                unit,
-                need: ENVOYS,
-                have: countOf(player, unit),
-                wanted: Math.min(
-                  MOST_ENVOYS,
-                  missionsFrom(city.tile(), player, unitEntry(unit)!, game)
-                    .length
-                ),
-              }));
+              .map(({ unit }) => {
+                const entry = unitEntry(unit)!,
+                  missions = missionsFrom(city.tile(), player, entry, game);
+
+                return {
+                  unit,
+                  need: missionWorth(player, entry, missions, game),
+                  have: countOf(player, unit),
+                  wanted: Math.min(MOST_ENVOYS, missions.length),
+                };
+              });
 
           return wanted.find(({ have, wanted }) => have < wanted) ?? null;
         }

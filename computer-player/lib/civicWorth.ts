@@ -1,4 +1,4 @@
-import { branchesWorth, paidFromAbroad } from './branches';
+import { branchesToCome, branchesWorth, paidFromAbroad } from './branches';
 import { branchesCost } from '../../corporations/lib/upkeep';
 import { Production, Trade } from '../../world/Yields';
 import { CivicEntry } from '../../tables/civics';
@@ -99,7 +99,10 @@ export const civicWorth = (
     (civic.nonStateReligionHappiness ?? 0) * full -
     (civic.goldPerMilitaryUnit ?? 0) * soldiers -
     (civic.noCorporations
-      ? branchesWorth(player, game) + paidFromAbroad(player, game)
+      ? branchesWorth(player, game) +
+        paidFromAbroad(player, game) +
+        // Those take a while, and a good many Executives.
+        branchesToCome(player, game) / 2
       : civic.noForeignCorporations
       ? branchesWorth(player, game, true)
       : 0) -

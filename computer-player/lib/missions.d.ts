@@ -15,4 +15,11 @@ export declare const missionsFrom: (
   { corporationSpreads, religionSpreads }: UnitEntry,
   game: Game
 ) => City[];
+/** How keen `player` is on sending such as `entry`, for `missions` they could go on: what a religion is worth, or the best branch. Ours. */
+export declare const missionWorth: (
+  player: Player,
+  { corporationSpreads }: UnitEntry,
+  missions: City[],
+  game: Game
+) => number;
 export default missionsFrom;

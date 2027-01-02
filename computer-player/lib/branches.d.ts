@@ -20,4 +20,6 @@ export declare const branchesWorth: (
 ) => number;
 /** What `player` is paid a turn by the branches there are in others' cities. */
 export declare const paidFromAbroad: (player: Player, game: Game) => number;
+/** What the branches `player` has yet to open in their own cities, of corporations they run, would be worth to them. */
+export declare const branchesToCome: (player: Player, game: Game) => number;
 export default branchesWorth;
