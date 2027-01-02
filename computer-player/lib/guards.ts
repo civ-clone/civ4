@@ -66,23 +66,24 @@ export const knows = (
 /** How near an enemy is, in tiles, to be on somebody before they can get away. */
 export const DANGER_WITHIN = 2;
 
-/** Whether an enemy `player` knows of is near `tile`, with nobody there to hold it: no place to send anybody to work. */
-export const isDangerous = (tile: Tile, player: Player, game: Game): boolean =>
-  guardsOn(tile, player, game).length === 0 &&
+/** Whoever `player` can see near `tile` that could fall on it. */
+export const threatsTo = (tile: Tile, player: Player, game: Game): Unit[] =>
   tile
     .getSurroundingArea(DANGER_WITHIN)
     .entries()
-    .some((near) =>
-      game.units
-        .getByTile(near)
-        .some(
-          (unit) =>
-            unit.player() !== player &&
-            !unit.destroyed() &&
-            unit instanceof Land &&
-            unit.attack().value() > 0 &&
-            areEnemies(unit.player(), player, game) &&
-            isSeenBy(unit, player, game.rules) &&
-            knows(player, near, game)
-        )
+    .filter((near) => knows(player, near, game))
+    .flatMap((near) => game.units.getByTile(near))
+    .filter(
+      (unit) =>
+        unit.player() !== player &&
+        !unit.destroyed() &&
+        unit instanceof Land &&
+        unit.attack().value() > 0 &&
+        areEnemies(unit.player(), player, game) &&
+        isSeenBy(unit, player, game.rules)
     );
+
+/** Whether an enemy `player` knows of is near `tile`, with nobody there to hold it: no place to send anybody to work. */
+export const isDangerous = (tile: Tile, player: Player, game: Game): boolean =>
+  guardsOn(tile, player, game).length === 0 &&
+  threatsTo(tile, player, game).length > 0;

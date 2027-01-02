@@ -32,6 +32,12 @@ export declare const knows: (
 ) => boolean;
 /** How near an enemy is, in tiles, to be on somebody before they can get away. */
 export declare const DANGER_WITHIN = 2;
+/** Whoever `player` can see near `tile` that could fall on it. */
+export declare const threatsTo: (
+  tile: Tile,
+  player: Player,
+  game: Game
+) => Unit[];
 /** Whether an enemy `player` knows of is near `tile`, with nobody there to hold it: no place to send anybody to work. */
 export declare const isDangerous: (
   tile: Tile,

@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.isDangerous = exports.DANGER_WITHIN = exports.knows = exports.sendsFounders = exports.hasFounders = exports.guardsOn = exports.isGuard = exports.GUARDS_TO_SETTLE = void 0;
+exports.isDangerous = exports.threatsTo = exports.DANGER_WITHIN = exports.knows = exports.sendsFounders = exports.hasFounders = exports.guardsOn = exports.isGuard = exports.GUARDS_TO_SETTLE = void 0;
 const Fortifies_1 = require("@civ-clone/base-unit-trait-fortifies/Fortifies");
 const FoundsCities_1 = require("@civ-clone/base-unit-trait-founds-cities/FoundsCities");
 const Types_1 = require("../../unit/Types");
@@ -43,19 +43,21 @@ const knows = (player, tile, { playerWorlds }) => playerWorlds.getByPlayer(playe
 exports.knows = knows;
 /** How near an enemy is, in tiles, to be on somebody before they can get away. */
 exports.DANGER_WITHIN = 2;
+/** Whoever `player` can see near `tile` that could fall on it. */
+const threatsTo = (tile, player, game) => tile
+    .getSurroundingArea(exports.DANGER_WITHIN)
+    .entries()
+    .filter((near) => (0, exports.knows)(player, near, game))
+    .flatMap((near) => game.units.getByTile(near))
+    .filter((unit) => unit.player() !== player &&
+    !unit.destroyed() &&
+    unit instanceof Types_1.Land &&
+    unit.attack().value() > 0 &&
+    (0, enemies_1.areEnemies)(unit.player(), player, game) &&
+    (0, seen_1.isSeenBy)(unit, player, game.rules));
+exports.threatsTo = threatsTo;
 /** Whether an enemy `player` knows of is near `tile`, with nobody there to hold it: no place to send anybody to work. */
 const isDangerous = (tile, player, game) => (0, exports.guardsOn)(tile, player, game).length === 0 &&
-    tile
-        .getSurroundingArea(exports.DANGER_WITHIN)
-        .entries()
-        .some((near) => game.units
-        .getByTile(near)
-        .some((unit) => unit.player() !== player &&
-        !unit.destroyed() &&
-        unit instanceof Types_1.Land &&
-        unit.attack().value() > 0 &&
-        (0, enemies_1.areEnemies)(unit.player(), player, game) &&
-        (0, seen_1.isSeenBy)(unit, player, game.rules) &&
-        (0, exports.knows)(player, near, game)));
+    (0, exports.threatsTo)(tile, player, game).length > 0;
 exports.isDangerous = isDangerous;
 //# sourceMappingURL=guards.js.map

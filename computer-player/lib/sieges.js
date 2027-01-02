@@ -79,13 +79,28 @@ const isSoldier = (unit, { rules }) => unit instanceof Types_1.Land &&
     unit.attack().value() > 0 &&
     (0, Attacker_1.isAttackerBy)(rules, unit.constructor, unit.attack().value(), unit.defence().value());
 exports.isSoldier = isSoldier;
-/** Who stays to hold `tile` when the rest go: the best at holding it who's no use in a siege, or else the least use in one. */
-const keeperOf = (tile, player, game) => {
+/**
+ * Who stays to hold `tile` when the rest go: the best at holding it who are no use in a siege, and then the least use in
+ *  one. Always somebody, and enough of them to be as strong as `threat`.
+ */
+const keepersOf = (tile, player, game, threat = 0) => {
     const worth = (unit) => (0, exports.isSoldier)(unit, game)
         ? -unit.attack().value()
-        : 1000 + unit.defence().value(), [best] = [...(0, guards_1.guardsOn)(tile, player, game)].sort((a, b) => worth(b) - worth(a));
-    return best !== null && best !== void 0 ? best : null;
+        : 1000 + unit.defence().value(), keepers = [];
+    let held = 0;
+    for (const guard of [...(0, guards_1.guardsOn)(tile, player, game)].sort((a, b) => worth(b) - worth(a))) {
+        if (keepers.length > 0 && held >= threat) {
+            break;
+        }
+        keepers.push(guard);
+        held += guard.defence().value();
+    }
+    return keepers;
 };
+/** How strong all the enemies out near `tile` are: those in a city of their own are there to hold that. */
+const threatNear = (tile, player, game) => (0, guards_1.threatsTo)(tile, player, game)
+    .filter((unit) => game.cities.getByTile(unit.tile()) === null)
+    .reduce((total, unit) => total + unit.attack().value(), 0);
 const isFit = (unit, game) => {
     const [left, whole] = unit.hitPoints();
     return (0, exports.isSoldier)(unit, game) && left >= whole * exports.FIT;
@@ -98,8 +113,8 @@ const canGo = (unit, game) => {
     if (game.cities.getByTile(unit.tile()) === null) {
         return true;
     }
-    const keeper = keeperOf(unit.tile(), unit.player(), game);
-    return keeper !== null && keeper !== unit;
+    const [tile, player] = [unit.tile(), unit.player()], keepers = keepersOf(tile, player, game, threatNear(tile, player, game));
+    return keepers.length > 0 && !keepers.includes(unit);
 };
 exports.canGo = canGo;
 /** Those who hold `tile` against `player`. */
@@ -117,12 +132,16 @@ const foesOn = (tile, player, game) => {
 exports.foesOn = foesOn;
 /** The soldiers of `player`'s on `tile` that could go on from it. */
 const gatheredOn = (tile, player, game) => {
-    const isInCity = game.cities.getByTile(tile) !== null, keeper = isInCity ? keeperOf(tile, player, game) : null;
-    return isInCity && keeper === null
+    const isInCity = game.cities.getByTile(tile) !== null, keepers = isInCity
+        ? keepersOf(tile, player, game, threatNear(tile, player, game))
+        : [];
+    return isInCity && keepers.length === 0
         ? []
         : game.units
             .getByTile(tile)
-            .filter((unit) => unit.player() === player && unit !== keeper && isFit(unit, game));
+            .filter((unit) => unit.player() === player &&
+            !keepers.includes(unit) &&
+            isFit(unit, game));
 };
 exports.gatheredOn = gatheredOn;
 /** Whether `unit` is out beside `target`, and not in a city of its own there. */
@@ -327,8 +346,10 @@ const isHopeless = (siege, game) => {
     return (strong === 0 ||
         (arrived === null
             ? strong * 2 < siege.strong || turn - left > exports.LINGER * 2 + 2 * way
-            : open !== null &&
-                turn - Math.max(open, stormed !== null && stormed !== void 0 ? stormed : open, expected !== null && expected !== void 0 ? expected : open) > exports.LINGER * 2));
+            : open === null
+                ? // Whoever got there is gone again, and the rest can't.
+                    turn - left > exports.LINGER * 2 + 2 * way + exports.BATTERING + behind(siege)
+                : turn - Math.max(open, stormed !== null && stormed !== void 0 ? stormed : open, expected !== null && expected !== void 0 ? expected : open) > exports.LINGER * 2));
 };
 exports.isHopeless = isHopeless;
 /** Whether `player` is already at war with who holds `siege`'s city, rather than only getting ready to be. */
@@ -364,7 +385,7 @@ const kindsOf = (player, game) => {
             .filter((unit) => (0, exports.isSoldier)(unit, game) &&
             walksTo(unit.tile()) &&
             (game.cities.getByTile(unit.tile()) === null ||
-                keeperOf(unit.tile(), player, game) !== unit))
+                !keepersOf(unit.tile(), player, game).includes(unit)))
             .map((unit) => unit.constructor),
         ...game.cities
             .getByPlayer(player)

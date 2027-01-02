@@ -853,6 +853,75 @@ describe('how an assault is judged', (): void => {
     expect(army.filter((unit) => canGo(unit, game)).length).to.equal(2);
   });
 
+  it('should keep those a city needs while the enemy is at its gates', async (): Promise<void> => {
+    const { at, found, game, pass, place, player, rival } = await play(
+        1,
+        grass,
+        wide,
+        ways
+      ),
+      city = found(player, 2, 9),
+      army = [1, 2, 3, 4].map(() => place(Swordman, player, 2, 9)),
+      staying = (): number =>
+        army.filter((unit) => unit.tile() === city.tile()).length;
+
+    place(Warrior, player, 2, 9);
+
+    const raiders = [1, 2, 3, 4].map(() => place(Swordman, rival, 4, 10));
+
+    (game as any).playerWorlds.getByPlayer(player).register(at(4, 10));
+    await pass();
+    expect(staying()).to.equal(4);
+
+    // One of them only is a threat to one of those.
+    raiders.slice(1).forEach((unit) => unit.destroy());
+    expect(army.filter((unit) => canGo(unit, game)).length).to.equal(3);
+    raiders[0].destroy();
+    expect(army.filter((unit) => canGo(unit, game)).length).to.equal(4);
+  });
+
+  it('should give up when those who got there are lost and the rest cannot', async (): Promise<void> => {
+    const { game, pass, place, player, rival } = await play(
+        1,
+        (x, y) =>
+          x !== 30 && (y === 3 || (x > 18 && x < 26))
+            ? new Grassland()
+            : new Mountains(),
+        wide,
+        [
+          [2, 3],
+          [22, 3],
+        ]
+      ),
+      rider = place(HorseArcher, player, 2, 3),
+      army = [1, 2, 3, 4, 5].map(() => place(Swordman, player, 2, 3)),
+      siege = () => siegeOf(player, game)!;
+    let turn = 0;
+
+    place(Archer, rival, 22, 3);
+    place(Archer, rival, 22, 3);
+
+    for (; turn < 30 && siege().arrived === null; turn++) {
+      await pass();
+    }
+
+    expect(siege().arrived === null).to.equal(false);
+
+    if (!rider.destroyed()) {
+      rider.destroy();
+    }
+
+    const front = Math.max(...army.map((unit) => unit.tile().x()));
+
+    [1, 2, 3, 4, 5].forEach(() => place(Longbowman, rival, front + 2, 3));
+
+    for (; turn < 100 && siege().outside !== null; turn++) {
+      await pass();
+    }
+
+    expect(siege().outside).to.equal(null);
+  });
+
   it('should turn back when few of them are left on the way', async (): Promise<void> => {
     const { game, pass, place, player, rival } = await play(1, grass, wide, [
         [2, 3],

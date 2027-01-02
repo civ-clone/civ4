@@ -2,7 +2,7 @@
 //  gather for it, and when there are enough of them. Ours, not how the original has its armies go about it.
 import { Forest, Hill, Jungle } from '../../world/TerrainFeatures';
 import { atWarWith, plansOf } from '../../diplomacy/lib/wars';
-import { guardsOn, knows } from './guards';
+import { guardsOn, knows, threatsTo } from './guards';
 import { areEnemies } from '../../diplomacy/lib/enemies';
 import { canDefend } from '../../unit/lib/battle';
 import City from '@civ-clone/core-city/City';
@@ -144,18 +144,42 @@ export const isSoldier = (unit: Unit, { rules }: Pick<Game, 'rules'>) =>
     unit.defence().value()
   );
 
-/** Who stays to hold `tile` when the rest go: the best at holding it who's no use in a siege, or else the least use in one. */
-const keeperOf = (tile: Tile, player: Player, game: Game): Unit | null => {
+/**
+ * Who stays to hold `tile` when the rest go: the best at holding it who are no use in a siege, and then the least use in
+ *  one. Always somebody, and enough of them to be as strong as `threat`.
+ */
+const keepersOf = (
+  tile: Tile,
+  player: Player,
+  game: Game,
+  threat = 0
+): Unit[] => {
   const worth = (unit: Unit): number =>
       isSoldier(unit, game)
         ? -unit.attack().value()
         : 1000 + unit.defence().value(),
-    [best] = [...guardsOn(tile, player, game)].sort(
-      (a, b) => worth(b) - worth(a)
-    );
+    keepers: Unit[] = [];
+  let held = 0;
 
-  return best ?? null;
+  for (const guard of [...guardsOn(tile, player, game)].sort(
+    (a, b) => worth(b) - worth(a)
+  )) {
+    if (keepers.length > 0 && held >= threat) {
+      break;
+    }
+
+    keepers.push(guard);
+    held += guard.defence().value();
+  }
+
+  return keepers;
 };
+
+/** How strong all the enemies out near `tile` are: those in a city of their own are there to hold that. */
+const threatNear = (tile: Tile, player: Player, game: Game): number =>
+  threatsTo(tile, player, game)
+    .filter((unit) => game.cities.getByTile(unit.tile()) === null)
+    .reduce((total, unit) => total + unit.attack().value(), 0);
 
 const isFit = (unit: Unit, game: Game): boolean => {
   const [left, whole] = unit.hitPoints();
@@ -173,9 +197,10 @@ export const canGo = (unit: Unit, game: Game): boolean => {
     return true;
   }
 
-  const keeper = keeperOf(unit.tile(), unit.player(), game);
+  const [tile, player] = [unit.tile(), unit.player()],
+    keepers = keepersOf(tile, player, game, threatNear(tile, player, game));
 
-  return keeper !== null && keeper !== unit;
+  return keepers.length > 0 && !keepers.includes(unit);
 };
 
 /** Those who hold `tile` against `player`. */
@@ -200,15 +225,19 @@ export const foesOn = (tile: Tile, player: Player, game: Game): Unit[] => {
 /** The soldiers of `player`'s on `tile` that could go on from it. */
 export const gatheredOn = (tile: Tile, player: Player, game: Game): Unit[] => {
   const isInCity = game.cities.getByTile(tile) !== null,
-    keeper = isInCity ? keeperOf(tile, player, game) : null;
+    keepers = isInCity
+      ? keepersOf(tile, player, game, threatNear(tile, player, game))
+      : [];
 
-  return isInCity && keeper === null
+  return isInCity && keepers.length === 0
     ? []
     : game.units
         .getByTile(tile)
         .filter(
           (unit) =>
-            unit.player() === player && unit !== keeper && isFit(unit, game)
+            unit.player() === player &&
+            !keepers.includes(unit) &&
+            isFit(unit, game)
         );
 };
 
@@ -513,8 +542,10 @@ export const isHopeless = (siege: Siege, game: Game): boolean => {
     strong === 0 ||
     (arrived === null
       ? strong * 2 < siege.strong || turn - left > LINGER * 2 + 2 * way
-      : open !== null &&
-        turn - Math.max(open, stormed ?? open, expected ?? open) > LINGER * 2)
+      : open === null
+      ? // Whoever got there is gone again, and the rest can't.
+        turn - left > LINGER * 2 + 2 * way + BATTERING + behind(siege)
+      : turn - Math.max(open, stormed ?? open, expected ?? open) > LINGER * 2)
   );
 };
 
@@ -570,7 +601,7 @@ const kindsOf = (player: Player, game: Game): (typeof Unit)[] => {
           isSoldier(unit, game) &&
           walksTo(unit.tile()) &&
           (game.cities.getByTile(unit.tile()) === null ||
-            keeperOf(unit.tile(), player, game) !== unit)
+            !keepersOf(unit.tile(), player, game).includes(unit))
       )
       .map((unit) => unit.constructor as typeof Unit),
     ...game.cities

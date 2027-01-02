@@ -22,7 +22,7 @@ import { unitEntry } from '../../unit/unitTable';
 const { MAX_HIT_POINTS } = defines;
 
 /** How many times it's fought out. */
-const TIMES = 20;
+const TIMES = 200;
 
 /** Whether `unit` is there to wear down all who hold a city, whatever becomes of it. */
 export const isSiegeEngine = (unit: Unit): boolean =>

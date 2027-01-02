@@ -14,7 +14,7 @@ const capture_1 = require("../../unit/lib/capture");
 const unitTable_1 = require("../../unit/unitTable");
 const { MAX_HIT_POINTS } = defines_1.defines;
 /** How many times it's fought out. */
-const TIMES = 20;
+const TIMES = 200;
 /** Whether `unit` is there to wear down all who hold a city, whatever becomes of it. */
 const isSiegeEngine = (unit) => { var _a; return ((_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.combatType) === 'Siege'; };
 exports.isSiegeEngine = isSiegeEngine;
