@@ -24,6 +24,22 @@ const friendlyCulture = (
     )
     .reduce((total, culture) => total + culture.value(), 0);
 
+const tireBy = (
+  player: Player,
+  rival: Player,
+  amount: number,
+  game: Pick<Game, 'extension'>
+): void => {
+  if (
+    amount > 0 &&
+    player !== rival &&
+    !isBarbarian(player) &&
+    !isBarbarian(rival)
+  ) {
+    game.extension(warWeariness).between(player, rival).add(amount);
+  }
+};
+
 /**
  * Something has happened on `tile` that tires `player`'s people of war with `rival`: the more so the further from home it
  *  is. Nobody minds fighting in their own country, and nobody tires of fighting barbarians.
@@ -35,21 +51,20 @@ export const tire = (
   points: number,
   game: TiringGame
 ): void => {
-  if (player === rival || isBarbarian(player) || isBarbarian(rival)) {
-    return;
-  }
-
   const ours = friendlyCulture(tile, player, game),
     theirs = friendlyCulture(tile, rival, game),
     share =
       ours + theirs === 0 ? 100 : Math.floor((100 * theirs) / (ours + theirs));
 
-  if (share > 0) {
-    game
-      .extension(warWeariness)
-      .between(player, rival)
-      .add(share * points);
-  }
+  tireBy(player, rival, share * points, game);
 };
+
+/** The same of something they mind as much wherever it happened. */
+export const tireAnywhere = (
+  player: Player,
+  rival: Player,
+  points: number,
+  game: Pick<Game, 'extension'>
+): void => tireBy(player, rival, 100 * points, game);
 
 export default tire;

@@ -2,9 +2,7 @@ import { instance as availableCityBuildItemsRegistryInstance } from '@civ-clone/
 import { isTrained } from './lib/training';
 import { unitTable } from './unitTable';
 
-/** What a city can be asked to train. Not, until there are projects, what needs the Manhattan Project. */
-export const buildItems = unitTable
-  .filter((known) => isTrained(known) && known.entry.nukeRange === undefined)
-  .map(({ unit }) => unit);
+/** What a city can be asked to train. */
+export const buildItems = unitTable.filter(isTrained).map(({ unit }) => unit);
 
 availableCityBuildItemsRegistryInstance.register(...(buildItems as any[]));

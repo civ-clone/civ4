@@ -36,6 +36,9 @@ const enemies_1 = require("../../../diplomacy/lib/enemies");
 const buildingWorth_1 = require("../../lib/buildingWorth");
 const territory_1 = require("../../../unit/lib/territory");
 const Projects_1 = require("../../../projects/Projects");
+const weapons_1 = require("../../../nuclear/lib/weapons");
+const wars_1 = require("../../../diplomacy/lib/wars");
+const nuclear_1 = require("../../lib/nuclear");
 const internetWorth_1 = require("../../lib/internetWorth");
 const buildingTable_1 = require("../../../buildings/buildingTable");
 const odds_1 = require("../../lib/odds");
@@ -45,6 +48,10 @@ const WORKERS = 8;
 const ESCORT = 20;
 /** And soldiers for a siege, with none yet. */
 const SOLDIERS = 12;
+/** And a nuclear weapon, once it has thought of it: one time of asking in so many. */
+const NUCLEAR_WEAPONS = 12, THINKS_OF_THEM = 12;
+/** And the project that lets everybody have them, which hardly any leader begins, and a guard against them. */
+const LETTING_THEM_LOOSE = 6, THINKS_OF_THAT = 100, GUARDING_AGAINST_THEM = 6;
 /** The most units out exploring at once. */
 const EXPLORERS = 1;
 const NO_SITE = { worth: 0, crowded: false };
@@ -151,6 +158,24 @@ const getRules = (game) => {
                     wanted: (0, sieges_1.soldiersWanted)(city.player(), game),
                 };
         })),
+        // As many as two for each of its cities, or of everybody else's if they've fewer, and one more: the fewer it has, the
+        //  likelier. It's for when there's no war to make other things for.
+        new UnitsWanted_1.default('civ4-computer-player:city/units-wanted/nuclear-weapons', new Criterion_1.default((city, offers) => offers.some(({ unit }) => (0, nuclear_1.isNuclear)(unit))), new Criterion_1.default((city) => game.rng() * THINKS_OF_THEM < 1 &&
+            (0, sieges_1.siegeOf)(city.player(), game) === null &&
+            (0, wars_1.enemiesOf)(city.player(), game).length === 0), new Effect_1.default((city, offers) => {
+            const player = city.player(), [best] = offers
+                .filter(({ unit }) => (0, nuclear_1.isNuclear)(unit) && (0, nuclear_1.isOfUseIn)(city, unit, game))
+                .sort((a, b) => a.cost - b.cost), ours = game.cities.getByPlayer(player).length, wanted = 1 + 2 * Math.min(ours, game.cities.length - ours), have = game.units
+                .getByPlayer(player)
+                .filter((unit) => (0, weapons_1.blastOf)(unit) !== null).length +
+                game.cities
+                    .getByPlayer(player)
+                    .filter((other) => { var _a; return (0, nuclear_1.isNuclear)((_a = game.cityBuilds.getByCity(other).building()) === null || _a === void 0 ? void 0 : _a.item()); }).length;
+            return best === undefined ||
+                game.rng() * 100 >= 90 - (80 * have) / wanted
+                ? null
+                : { unit: best.unit, need: NUCLEAR_WEAPONS, have, wanted };
+        })),
         new TerrainJobs_1.default('civ4-computer-player:tile/terrain-jobs', new Effect_1.default((tile, player) => landWork.jobs(tile, player))),
         new TerrainWorkSite_1.default('civ4-computer-player:tile/terrain-work-site', new Effect_1.default((tile, player, job) => landWork.allows(tile, player, job))),
         new BattleOdds_1.default('civ4-computer-player:unit/battle-odds/at-peace', new High_1.default(), 
@@ -160,6 +185,8 @@ const getRules = (game) => {
         new BattleOdds_1.default('civ4-computer-player:unit/battle-odds/rounds', new Effect_1.default((attacker, defender, attack, defence) => (0, odds_1.oddsOf)(attacker, defender, attack.value(), defence.value(), game))),
         new BuildPriority_1.default('civ4-computer-player:city/build-priority', new Criterion_1.default((cityBuild, item) => Object.prototype.isPrototypeOf.call(CityImprovement_1.default, item) && (0, buildingTable_1.knownBuilding)(item) !== null), new Effect_1.default((cityBuild, item, yields) => (0, buildingWorth_1.buildingScore)(cityBuild.city(), (0, buildingTable_1.knownBuilding)(item), yields, game))),
         new BuildPriority_1.default('civ4-computer-player:city/build-priority/internet', new Criterion_1.default((cityBuild, item) => item === Projects_1.Internet), new Effect_1.default((cityBuild) => (0, internetWorth_1.internetScore)(cityBuild.city().player(), game))),
+        new BuildPriority_1.default('civ4-computer-player:city/build-priority/manhattan-project', new Criterion_1.default((cityBuild, item) => item === Projects_1.ManhattanProject), new Effect_1.default(() => game.rng() * THINKS_OF_THAT < 1 ? LETTING_THEM_LOOSE : -1)),
+        new BuildPriority_1.default('civ4-computer-player:city/build-priority/strategic-defence', new Criterion_1.default((cityBuild, item) => item === Projects_1.StrategicDefenceInitiative), new Effect_1.default(() => GUARDING_AGAINST_THEM)),
     ];
 };
 exports.getRules = getRules;

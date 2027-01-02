@@ -136,8 +136,8 @@ describe('projects', (): void => {
     expect(builds(capital)).not.to.include('ApolloProgramme');
     learn(player, 'Rocketry', 'Fission', 'Laser');
     expect(builds(capital)).to.include('ApolloProgramme');
-    // These wait for nuclear weapons.
-    expect(builds(capital)).not.to.include('ManhattanProject');
+    expect(builds(capital)).to.include('ManhattanProject');
+    // Nobody has anything to be guarded from.
     expect(builds(capital)).not.to.include('StrategicDefenceInitiative');
 
     learn(barbarians, 'Rocketry');

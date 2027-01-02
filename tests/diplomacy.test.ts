@@ -1,3 +1,5 @@
+import Struck from '../nuclear/Rules/Struck';
+import { Nuclear } from '../unit/Units';
 import { dependenciesOf } from '../diplomacy/lib/dependencies';
 import Offer from '@civ-clone/base-diplomacy/Offer';
 import {
@@ -152,6 +154,36 @@ const alone = (game: Game, Type: any, id: string, ...args: any[]): void =>
     .forEach((rule) => rule.process(...args));
 
 describe('what computer players’ leaders think of each other', (): void => {
+  it('should be the worse for a nuclear weapon, to those it hits and whoever wished them no ill', async (): Promise<void> => {
+    const { game, join, player, rival, theirs, why } = await play(),
+      friend = join(),
+      weapon = new (Nuclear as any)(
+        null,
+        player,
+        game.cities.getByPlayer(player)[0].tile(),
+        game.rules,
+        game.transports
+      );
+
+    goToWar(player, rival, game);
+
+    const success = remembered(game, player, rival, WAR_SUCCESS);
+
+    game.rules.process(Struck, weapon, theirs.tile(), [rival]);
+    expect(remembered(game, rival, player, 'NukedUs')).to.equal(1);
+    expect(remembered(game, friend, player, 'NukedFriend')).to.equal(1);
+    expect(remembered(game, friend, player, 'NukedUs')).to.equal(0);
+    expect(remembered(game, player, rival, WAR_SUCCESS) - success).to.equal(10);
+    expect(why('NukedUs', rival, player)).to.be.below(0);
+
+    // Nobody weeps for somebody they can't abide.
+    setRemembered(game, friend, rival, 'DeclaredWar', 50);
+    expect(attitudeLevel(friend, rival, game)).to.equal('Furious');
+    game.rules.process(Struck, weapon, theirs.tile(), [rival]);
+    expect(remembered(game, friend, player, 'NukedFriend')).to.equal(1);
+    expect(remembered(game, rival, player, 'NukedUs')).to.equal(2);
+  });
+
   it('should be called by how far it is either way', (): void => {
     expect([-10, -9, -3, -2, 0, 2, 3, 9, 10].map(levelFor)).to.eql([
       'Furious',

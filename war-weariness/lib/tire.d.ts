@@ -13,4 +13,11 @@ export declare const tire: (
   points: number,
   game: TiringGame
 ) => void;
+/** The same of something they mind as much wherever it happened. */
+export declare const tireAnywhere: (
+  player: Player,
+  rival: Player,
+  points: number,
+  game: Pick<Game, 'extension'>
+) => void;
 export default tire;

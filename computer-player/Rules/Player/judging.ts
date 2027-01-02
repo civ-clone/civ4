@@ -56,7 +56,14 @@ import Yield from '@civ-clone/core-yield/Yield';
 import { areEnemies } from '../../../diplomacy/lib/enemies';
 import { buildingScore } from '../../lib/buildingWorth';
 import { hidesNationality } from '../../../unit/lib/territory';
-import { Internet } from '../../../projects/Projects';
+import {
+  Internet,
+  ManhattanProject,
+  StrategicDefenceInitiative,
+} from '../../../projects/Projects';
+import { blastOf } from '../../../nuclear/lib/weapons';
+import { enemiesOf } from '../../../diplomacy/lib/wars';
+import { isNuclear, isOfUseIn } from '../../lib/nuclear';
 import { internetScore } from '../../lib/internetWorth';
 import { knownBuilding } from '../../../buildings/buildingTable';
 import { oddsOf } from '../../lib/odds';
@@ -69,6 +76,15 @@ const ESCORT = 20;
 
 /** And soldiers for a siege, with none yet. */
 const SOLDIERS = 12;
+
+/** And a nuclear weapon, once it has thought of it: one time of asking in so many. */
+const NUCLEAR_WEAPONS = 12,
+  THINKS_OF_THEM = 12;
+
+/** And the project that lets everybody have them, which hardly any leader begins, and a guard against them. */
+const LETTING_THEM_LOOSE = 6,
+  THINKS_OF_THAT = 100,
+  GUARDING_AGAINST_THEM = 6;
 
 /** The most units out exploring at once. */
 const EXPLORERS = 1;
@@ -278,6 +294,46 @@ export const getRules = (
         }
       )
     ),
+    // As many as two for each of its cities, or of everybody else's if they've fewer, and one more: the fewer it has, the
+    //  likelier. It's for when there's no war to make other things for.
+    new UnitsWanted(
+      'civ4-computer-player:city/units-wanted/nuclear-weapons',
+      new Criterion((city: City, offers: readonly UnitOffer[]): boolean =>
+        offers.some(({ unit }) => isNuclear(unit))
+      ),
+      new Criterion(
+        (city: City): boolean =>
+          game.rng() * THINKS_OF_THEM < 1 &&
+          siegeOf(city.player(), game) === null &&
+          enemiesOf(city.player(), game).length === 0
+      ),
+      new Effect(
+        (city: City, offers: readonly UnitOffer[]): UnitWanted | null => {
+          const player = city.player(),
+            [best] = offers
+              .filter(
+                ({ unit }) => isNuclear(unit) && isOfUseIn(city, unit, game)
+              )
+              .sort((a, b) => a.cost - b.cost),
+            ours = game.cities.getByPlayer(player).length,
+            wanted = 1 + 2 * Math.min(ours, game.cities.length - ours),
+            have =
+              game.units
+                .getByPlayer(player)
+                .filter((unit) => blastOf(unit) !== null).length +
+              game.cities
+                .getByPlayer(player)
+                .filter((other) =>
+                  isNuclear(game.cityBuilds.getByCity(other).building()?.item())
+                ).length;
+
+          return best === undefined ||
+            game.rng() * 100 >= 90 - (80 * have) / wanted
+            ? null
+            : { unit: best.unit, need: NUCLEAR_WEAPONS, have, wanted };
+        }
+      )
+    ),
     new TerrainJobs(
       'civ4-computer-player:tile/terrain-jobs',
       new Effect((tile: Tile, player: Player): TerrainJobValue[] =>
@@ -340,6 +396,24 @@ export const getRules = (
       new Effect((cityBuild: CityBuild): number =>
         internetScore(cityBuild.city().player(), game)
       )
+    ),
+    new BuildPriority(
+      'civ4-computer-player:city/build-priority/manhattan-project',
+      new Criterion(
+        (cityBuild: CityBuild, item: unknown): boolean =>
+          item === ManhattanProject
+      ),
+      new Effect((): number =>
+        game.rng() * THINKS_OF_THAT < 1 ? LETTING_THEM_LOOSE : -1
+      )
+    ),
+    new BuildPriority(
+      'civ4-computer-player:city/build-priority/strategic-defence',
+      new Criterion(
+        (cityBuild: CityBuild, item: unknown): boolean =>
+          item === StrategicDefenceInitiative
+      ),
+      new Effect((): number => GUARDING_AGAINST_THEM)
     ),
   ];
 };

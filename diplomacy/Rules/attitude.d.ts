@@ -5,7 +5,16 @@ import DeclaredWar from '@civ-clone/base-diplomacy/Rules/DeclaredWar';
 import Defeated from '@civ-clone/core-player/Rules/Defeated';
 import { Game } from '@civ-clone/core-game';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
+import Struck from '../../nuclear/Rules/Struck';
 export declare const getRules: (
   game: Game
-) => (BattleFought | Captured | Created | DeclaredWar | Defeated | TurnStart)[];
+) => (
+  | BattleFought
+  | Captured
+  | Created
+  | DeclaredWar
+  | Struck
+  | Defeated
+  | TurnStart
+)[];
 export default getRules;

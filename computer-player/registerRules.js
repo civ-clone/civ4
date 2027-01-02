@@ -11,6 +11,7 @@ const Priority_2 = require("@civ-clone/core-strategy/Rules/Priority");
 const ruling_1 = require("./Rules/Player/ruling");
 const UpgradeUnits_1 = require("@civ-clone/base-unit-action-upgrade/Strategies/UpgradeUnits");
 const greatPeople_1 = require("./greatPeople");
+const NuclearWeapons_1 = require("./Strategies/NuclearWeapons");
 const Refuge_1 = require("./Strategies/Refuge");
 const SeaWorkers_1 = require("./Strategies/SeaWorkers");
 const Sieges_1 = require("./Strategies/Sieges");
@@ -25,10 +26,10 @@ const register = (game) => {
     (0, personality_1.register)(game);
     game.rules.register(
     // Before whatever else a unit in a city would be told to.
-    new Priority_2.default('civ4-computer-player:strategy/priority/errands-first', new Criterion_1.default((action, strategy) => [Escorts_1.default, Refuge_1.default, SeaWorkers_1.default, Sieges_1.default].some((Type) => strategy instanceof Type)), new Effect_1.default(() => new Priorities_1.High())), 
+    new Priority_2.default('civ4-computer-player:strategy/priority/errands-first', new Criterion_1.default((action, strategy) => [Escorts_1.default, NuclearWeapons_1.default, Refuge_1.default, SeaWorkers_1.default, Sieges_1.default].some((Type) => strategy instanceof Type)), new Effect_1.default(() => new Priorities_1.High())), 
     // Once all that comes of the move has: the village they came to is theirs, and not whoever's who comes after them.
     new Moved_1.default('civ4-computer-player:unit/moved/escort', new Priority_1.default(new Priorities_1.Low().value() + 1), new Criterion_1.default((unit) => !unit.destroyed()), new Effect_1.default((unit, action) => (0, Escorts_1.follow)(unit, action.from(), game))), ...(0, judging_1.default)(game), ...(0, roles_1.default)(), ...(0, ruling_2.default)(game));
-    game.strategies.register(new Escorts_1.default(game), new Refuge_1.default(game), new SeaWorkers_1.default(game), new Sieges_1.default(game));
+    game.strategies.register(new Escorts_1.default(game), new NuclearWeapons_1.default(game), new Refuge_1.default(game), new SeaWorkers_1.default(game), new Sieges_1.default(game));
     (0, greatPeople_1.default)(game);
     // Once all else is paid for: what's kept back isn't spent on it.
     game.strategies.register(new UpgradeUnits_1.default(game.rules, game.cities, game.units, game.playerTreasuries, {
