@@ -28,6 +28,15 @@ export declare const promisePeace: (
   other: Player,
   game: Pick<Game, 'interactions' | 'rules' | 'turn'>
 ) => void;
+/**
+ * Whether it's for `player` to end a peace with `other`. It isn't for who serves somebody, nor with those on one side with
+ *  them, nor where anybody on either side has sworn peace with one on the other.
+ */
+export declare const mayBreakPeace: (
+  player: Player,
+  other: Player,
+  game: Pick<Game, 'extension' | 'interactions' | 'turn'>
+) => boolean;
 /** Whether `player` may declare war on `other`. */
 export declare const mayDeclareWar: (
   player: Player,
@@ -49,7 +58,7 @@ export declare const breakPeace: (
   other: Player,
   game: Game
 ) => void;
-/** `player` and `other` stop fighting. */
+/** `player` and `other` stop fighting, and so does everybody on the side of either. */
 export declare const endWar: (
   player: Player,
   other: Player,
@@ -62,7 +71,7 @@ export declare const plan: (
   aim: WarAim,
   game: Game
 ) => void;
-/** How strong `other` is thought to be next to `player`, and whoever's with it: 1 for as strong. */
+/** How strong `other` and all on its side are thought to be next to `player` and those on theirs, and whoever's with it: 1 for as strong. */
 export declare const oddsAgainst: (
   player: Player,
   other: Player,

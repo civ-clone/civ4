@@ -10,7 +10,7 @@ import {
 } from '../computer-player/lib/spies';
 import { carryOut, offersFor } from '../espionage/lib/spies';
 import Contact from '@civ-clone/base-diplomacy-interaction-contact/Contact';
-import { Grassland } from '../world/Terrains';
+import { Coast, Grassland } from '../world/Terrains';
 import { Peace } from '@civ-clone/library-diplomacy/Declarations';
 import { Aztec } from '../civilizations/Civilizations';
 import { dossiers } from '../espionage/Dossier';
@@ -103,15 +103,32 @@ describe('computer players’ spies', (): void => {
   });
 
   it('should be built while there’s somebody to spy on', async (): Promise<void> => {
-    const { game, place, player, rival, spy, wanted } = await play();
+    const { game, home, place, player, rival, spy, wanted } = await play();
 
     place(Warrior, player, 1, 1);
     spy.destroy();
-    expect([spiesWanted(player, game), wanted()]).to.eql([0, 0]);
+    expect([spiesWanted(home, game), wanted()]).to.eql([0, 0]);
     gather(player, rival, 1000, game);
-    expect([spiesWanted(player, game), wanted()]).to.eql([1, 1]);
+    expect([spiesWanted(home, game), wanted()]).to.eql([1, 1]);
     place(Spy, player, 1, 1);
     expect(wanted()).to.equal(0);
+  });
+
+  it('should be wanted only where there’s a way in', async (): Promise<void> => {
+    // Water down the middle.
+    const { found, game, player, rival } = await playOn(1, (x: number) =>
+        x === 4 || x === 8 ? new Coast() : new Grassland()
+      ),
+      far = found(player, 1, 1),
+      near = found(player, 7, 6);
+
+    found(rival, 6, 2);
+    game.interactions.register(
+      new Contact(player, rival, game.rules),
+      new Peace(player, rival, game.rules)
+    );
+    gather(player, rival, 1000, game);
+    expect([far, near].map((city) => spiesWanted(city, game))).to.eql([0, 1]);
   });
 
   it('should get away when those they’re among in the open are taken', async (): Promise<void> => {

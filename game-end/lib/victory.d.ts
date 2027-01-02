@@ -33,3 +33,5 @@ export declare const bestAtTheEnd: (
   turn: number,
   game: VictoryGame
 ) => Player | null;
+/** Whether everybody else who's left serves `player`, and somebody does. */
+export declare const rulesAll: (player: Player, game: Game) => boolean;

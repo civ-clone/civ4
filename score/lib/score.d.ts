@@ -7,6 +7,7 @@ export type ScoreGame = Pick<
   | 'cityGrowth'
   | 'cityImprovements'
   | 'difficulty'
+  | 'extension'
   | 'gameResult'
   | 'landMasses'
   | 'playerResearch'
@@ -33,6 +34,15 @@ export declare const landOf: (
 export declare const peopleOf: (
   player: Player,
   { cities, cityGrowth }: Pick<Game, 'cities' | 'cityGrowth'>
+) => number;
+/** The same as they count to a score, or to having most of the world: half of a vassal's are whoever's they serve. */
+export declare const landCounted: (
+  player: Player,
+  game: Pick<Game, 'cities' | 'extension'>
+) => number;
+export declare const peopleCounted: (
+  player: Player,
+  game: Pick<Game, 'cities' | 'cityGrowth' | 'extension'>
 ) => number;
 /**
  * Each part of `player`'s score, by the share they have of all there is. Once the game's over it's worth more the harder

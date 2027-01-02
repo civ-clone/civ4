@@ -1,3 +1,4 @@
+import { isVassal } from '../../../vassals/lib/vassals';
 import { TURNS, attitudeLevel, feelsAtLeast } from '../../lib/attitude';
 import {
   atWarWith,
@@ -192,8 +193,13 @@ export const getRules = (
     callOff = (player: Player): void => {
       const temper = temperOf(player);
 
+      // Who serves somebody has no say in it, and a peace with whoever they serve is theirs too.
+      if (isVassal(player, game)) {
+        return;
+      }
+
       atWarWith(player, game)
-        .filter(isOurs)
+        .filter((other) => isOurs(other) && !isVassal(other, game))
         .forEach((other): void => {
           const ours = planFor(player, other, game),
             hadEnough =

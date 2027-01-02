@@ -1,10 +1,12 @@
 import {
   ScoreGame,
-  landOf,
+  landCounted,
+  peopleCounted,
   peopleOf,
   runningScore,
 } from '../../score/lib/score';
 import { Game } from '@civ-clone/core-game';
+import { masterOf } from '../../vassals/lib/vassals';
 import Player from '@civ-clone/core-player/Player';
 import civilizations from '@civ-clone/base-game-end/lib/civilizations';
 import { cultureLevels } from '../../tables/cultureLevels';
@@ -38,7 +40,7 @@ export const dominationNeeds = (
       .entries()
       .reduce((total, player) => total + peopleOf(player, game), 0),
     [, next = 0] = contenders(game)
-      .map((player) => peopleOf(player, game))
+      .map((player) => peopleCounted(player, game))
       .sort((a, b) => b - a),
     // All there have ever been, as the more there were the less each could come to have.
     began = civilizations(
@@ -76,8 +78,8 @@ export const dominationOf = (
         .filter((tile) => tile.isLand()).length ?? 0;
 
   return {
-    land: (100 * landOf(player, game)) / Math.max(1, land),
-    people: (100 * peopleOf(player, game)) / Math.max(1, everybody),
+    land: (100 * landCounted(player, game)) / Math.max(1, land),
+    people: (100 * peopleCounted(player, game)) / Math.max(1, everybody),
   };
 };
 
@@ -105,3 +107,13 @@ export const bestAtTheEnd = (turn: number, game: VictoryGame): Player | null =>
     : contenders(game)
         .map((player): [Player, number] => [player, runningScore(player, game)])
         .sort(([, one], [, other]) => other - one)[0]?.[0] ?? null;
+
+/** Whether everybody else who's left serves `player`, and somebody does. */
+export const rulesAll = (player: Player, game: Game): boolean => {
+  const others = contenders(game).filter((other) => other !== player);
+
+  return (
+    others.length > 0 &&
+    others.every((other) => masterOf(other, game) === player)
+  );
+};

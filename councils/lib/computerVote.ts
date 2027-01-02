@@ -1,3 +1,4 @@
+import { masterOf } from '../../vassals/lib/vassals';
 import {
   WAR_SUCCESS,
   attitudeLevel,
@@ -315,8 +316,12 @@ export const computerVote = (
   if (isForSomebody(vote)) {
     const { candidates } = chamber;
 
+    const master = masterOf(player, game);
+
     return candidates.includes(player)
       ? player
+      : master !== null && candidates.includes(master)
+      ? master
       : candidates
           .map((candidate): [Player, number] => [
             candidate,

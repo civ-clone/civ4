@@ -7,6 +7,7 @@ const Actions_1 = require("../../Actions");
 const actionRules_1 = require("@civ-clone/base-unit-action-rules/lib/actionRules");
 const base_unit_orders_1 = require("@civ-clone/base-unit-orders");
 const battle_1 = require("../../lib/battle");
+const enemies_1 = require("../../../diplomacy/lib/enemies");
 const wars_1 = require("../../../diplomacy/lib/wars");
 const fort_1 = require("../../../improvements/lib/fort");
 const barbarians_1 = require("../../lib/barbarians");
@@ -102,16 +103,21 @@ const getRules = (game) => {
     ], captureCriteria = [
         new Criterion_1.default((unit) => (0, capture_1.takesCities)(unit) && !(0, barbarians_1.isAnimal)(unit)),
     ];
-    // Nobody breaks a peace they've only just made, with anybody who's there, or whose land it is if they aren't let in.
+    // Nobody breaks a peace they may not, with anybody they see there, or whose land it is if they aren't let in: one only
+    //  just made, or with those on their own side.
     const peaceMayEnd = new Criterion_1.default((unit, to) => {
         var _a, _b;
         return [
             (0, territory_1.landPartnerOn)(unit, to, game),
             (_b = (_a = game.cities.getByTile(to)) === null || _a === void 0 ? void 0 : _a.player()) !== null && _b !== void 0 ? _b : null,
-            ...units.getByTile(to).map((other) => other.player()),
+            ...units
+                .getByTile(to)
+                .filter((other) => !(0, guests_1.isUnseen)(other))
+                .map((other) => other.player()),
         ].every((other) => other === null ||
             other === unit.player() ||
-            !(0, wars_1.isPeaceSworn)(unit.player(), other, game));
+            (0, enemies_1.areEnemies)(unit.player(), other, game) ||
+            (0, wars_1.mayBreakPeace)(unit.player(), other, game));
     });
     const visitCriteria = [
         Action_1.isNeighbouringTile,

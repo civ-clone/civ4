@@ -1,3 +1,5 @@
+import { servesGladly, vassalsOf } from '../../vassals/lib/vassals';
+import { powerOf } from '../../power/lib/power';
 import {
   AttitudeEntry,
   memoriesOf,
@@ -63,6 +65,9 @@ export const TRADE = {
 // The most that trade counts for, and how much gold it has to have been worth for each of it, for each turn they've known
 //  each other: twice that to an enemy, and a third of what the enemy paid for. The original asks for twice as much, of
 //  something it reckons at 2 for each piece of gold.
+// The most that somebody's having vassals counts against them.
+const MOST_FOR_VASSALS = 6;
+
 const MOST_FOR_TRADE = 4,
   WORTH_EACH = 2.5;
 
@@ -254,6 +259,23 @@ const tradeReasons = (
   ];
 };
 
+/** How much the strength of those who serve `toward` is held against them, by how much of everybody's it is. */
+const resentment = (holder: Player, toward: Player, game: Game): number => {
+  const vassals = vassalsOf(toward, game);
+
+  if (vassals.length === 0 || vassals.includes(holder)) {
+    return 0;
+  }
+
+  const strength = (players: Player[]): number =>
+    players.reduce((total, player) => total + powerOf(player, game), 0);
+
+  return Math.floor(
+    (MOST_FOR_VASSALS * strength(vassals)) /
+      Math.max(1, strength(civilizations(game.players.entries(), game.rules)))
+  );
+};
+
 /** Everything `holder`'s leader has for and against `toward`, and what each counts for, but for what counts for nothing. */
 export const attitudeReasons = (
   holder: Player,
@@ -364,6 +386,7 @@ export const attitudeReasons = (
         : 0,
     },
     ...tradeReasons(holder, toward, game),
+    { cause: 'vassals', value: -resentment(holder, toward, game) },
     ...memoriesOf(game, holder, toward)
       .filter((entry: AttitudeEntry) => percents[entry.cause()] !== undefined)
       .map((entry) => ({
@@ -376,22 +399,24 @@ export const attitudeReasons = (
 /** What somebody promised `holder`'s peace by giving it what it asked for is remembered by: the turn it's until. */
 export const PEACE_PROMISED = 'peace-promised-until';
 
-/** How `holder` feels about `toward`, all told. */
+/** How `holder` feels about `toward`, all told. Whoever serves somebody of their own accord thinks nobody better. */
 export const attitudeOf = (
   holder: Player,
   toward: Player,
   game: Game
 ): number =>
-  Math.max(
-    -100,
-    Math.min(
-      100,
-      attitudeReasons(holder, toward, game).reduce(
-        (total, { value }) => total + value,
-        0
-      )
-    )
-  );
+  servesGladly(holder, toward, game)
+    ? 100
+    : Math.max(
+        -100,
+        Math.min(
+          100,
+          attitudeReasons(holder, toward, game).reduce(
+            (total, { value }) => total + value,
+            0
+          )
+        )
+      );
 
 /** What a feeling is called. */
 export const levelFor = (attitude: number): AttitudeLevel =>

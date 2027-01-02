@@ -123,7 +123,7 @@ const getRules = (game) => {
                 unit,
                 need: A_SPY,
                 have: countOf(city.player(), unit),
-                wanted: (0, spies_1.spiesWanted)(city.player(), game),
+                wanted: (0, spies_1.spiesWanted)(city, game),
             };
         })),
         // Strength tells by far more than its own amount in a battle, so a few who are strong are worth more than many who aren't.

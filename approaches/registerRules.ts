@@ -1,3 +1,4 @@
+import VassalTerm from './terms/VassalTerm';
 import { Game, defaultGame } from '@civ-clone/core-game';
 import { approach, takeAnswers } from './lib/approach';
 import AdoptCivicTerm from './terms/AdoptCivicTerm';
@@ -39,7 +40,8 @@ export const register = (game: Game): void => {
     Approach,
     ConvertTerm,
     JoinWarTerm,
-    StopTradingTerm
+    StopTradingTerm,
+    VassalTerm
   );
 
   game.rules.register(

@@ -17,7 +17,8 @@ export type Tradable =
   | 'goldTrading'
   | 'mapTrading'
   | 'openBordersTrading'
-  | 'techTrading';
+  | 'techTrading'
+  | 'vassalTrading';
 
 /** What a leader refuses anybody it feels no better about than this, by the table's name for it. */
 export type RefusedAt = {

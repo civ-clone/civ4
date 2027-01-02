@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.repeal = exports.carryOut = exports.mayDefy = exports.motionsFor = exports.mayBePut = exports.canBeDone = exports.isForSomebody = exports.electionOf = exports.PROPOSE = void 0;
+const vassals_1 = require("../../vassals/lib/vassals");
 const wars_1 = require("../../diplomacy/lib/wars");
 const borders_1 = require("../../diplomacy/lib/borders");
 const inForce_1 = require("./inForce");
@@ -43,7 +44,9 @@ const canBeDone = (motion, { members, needed, votesOf }, game) => {
                 [player, other].some((each) => (0, borders_1.knowsOpenBorders)(each, game)))));
     }
     if (vote.forceWar) {
-        return others.every((player) => (0, enemies_1.areEnemies)(player, about, game) || (0, wars_1.mayDeclareWar)(player, about, game));
+        return others.every((player) => (0, enemies_1.areEnemies)(player, about, game) ||
+            (0, vassals_1.isVassal)(player, game) ||
+            (0, wars_1.mayDeclareWar)(player, about, game));
     }
     return (!vote.assignCity ||
         (city !== null && !city.destroyed() && city.player() === about));
@@ -57,7 +60,8 @@ const mayBePut = (motion, chamber, game) => {
         }
         if (vote.forcePeace) {
             return (full.includes(about) &&
-                members.some((player) => atWar(player, about, game)));
+                !(0, vassals_1.isVassal)(about, game) &&
+                members.some((player) => atWar(player, about, game) && !(0, vassals_1.isVassal)(player, game)));
         }
         // Only against somebody with no say in it, or who has lost it.
         if (vote.forceNoTrade) {
@@ -116,6 +120,10 @@ const mayDefy = (player, motion, { council, members }, game) => {
     if (council.head() === player || (0, exports.isForSomebody)(vote)) {
         return false;
     }
+    // It isn't theirs to say whom they fight.
+    if ((vote.forceWar || vote.forcePeace) && (0, vassals_1.isVassal)(player, game)) {
+        return false;
+    }
     if (vote.openBorders) {
         return members.some((other) => other !== player && !(0, borders_1.haveOpenBorders)(player, other, game));
     }
@@ -143,7 +151,8 @@ const carryOut = (motion, { members }, game) => {
     }
     else if (vote.forcePeace) {
         others
-            .filter((player) => atWar(player, about, game))
+            // Whoever serves somebody is at peace once they are.
+            .filter((player) => atWar(player, about, game) && !(0, vassals_1.isVassal)(player, game))
             .forEach((player) => (0, wars_1.endWar)(player, about, game));
     }
     else if (vote.forceNoTrade) {

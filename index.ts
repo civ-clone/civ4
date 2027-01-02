@@ -33,6 +33,7 @@ import './trade';
 import './trade-rate';
 import './treasury';
 import './unit';
+import './vassals';
 import './villages';
 import './war-weariness';
 import './world';

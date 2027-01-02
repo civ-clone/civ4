@@ -1,3 +1,5 @@
+import { serve, setFree } from '../vassals/lib/become';
+import { register as registerVassals } from '../vassals/registerRules';
 import { Arabian, Aztec, Greek, Roman } from '../civilizations/Civilizations';
 import { BuddhistTemple } from '../buildings/Buildings';
 import { voteCalled } from '../councils/lib/inForce';
@@ -7,7 +9,13 @@ import {
   ManhattanProject,
   StrategicDefenceInitiative,
 } from '../projects/Projects';
-import { PROPOSE, canBeDone, mayDefy, motionsFor } from '../councils/lib/kinds';
+import {
+  PROPOSE,
+  canBeDone,
+  mayDefy,
+  motionsFor,
+  mayBePut,
+} from '../councils/lib/kinds';
 import Motion, {
   About,
   motions,
@@ -692,6 +700,47 @@ describe('councils', (): void => {
     game.extension(projectsDone).register(new ManhattanProject(person));
     // They may still shelter from those there are.
     expect(builds(home)).to.include('BombShelters');
+  });
+
+  it('should have whoever serves somebody vote for them, and keep the wars they have', async (): Promise<void> => {
+    const { chamber, everybody, game, learn, may, person, quiet, thinks } =
+      await play();
+
+    quiet(person);
+    registerVassals(game);
+
+    const { candidates } = chamber(),
+      isComputer = (player: Player): boolean => player !== person,
+      voter = everybody.find(
+        (player) => isComputer(player) && !candidates.includes(player)
+      )!,
+      // Not whoever they'd have voted for.
+      candidate = candidates.find(
+        (player) => player !== thinks(voter, 'SecretaryGeneral')
+      )!;
+
+    learn(candidate, 'Feudalism');
+    expect(serve(voter, candidate, game)).to.equal(true);
+    // Not for liking them: those who gave in may not.
+    setFree(voter, 'choice', game);
+    goToWar(voter, candidate, game);
+    serve(voter, candidate, game);
+    expect(thinks(voter, 'SecretaryGeneral') === candidate).to.equal(true);
+
+    const other = everybody.find(
+      (player) => player !== candidate && player !== voter
+    )!;
+
+    expect(may()).not.to.include('UnForcePeace');
+    goToWar(candidate, other, game);
+
+    const about = chamber();
+
+    expect(
+      [voter, other].map((player) =>
+        mayBePut(new Motion('Un', 'UnForcePeace', 1, { player }), about, game)
+      )
+    ).to.eql([false, true]);
   });
 
   it('should end wars, and start them', async (): Promise<void> => {

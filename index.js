@@ -35,6 +35,7 @@ require("./trade");
 require("./trade-rate");
 require("./treasury");
 require("./unit");
+require("./vassals");
 require("./villages");
 require("./war-weariness");
 require("./world");

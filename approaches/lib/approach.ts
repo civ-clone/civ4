@@ -50,17 +50,21 @@ export const approach = (
     { contactDelays = {}, contactRands = {} } = temperOf(leader),
     now = game.turn.value();
 
-  if (
-    areEnemies(leader, person, game) ||
-    standingOffer(dependencies, leader, person) !== null
-  ) {
+  if (standingOffer(dependencies, leader, person) !== null) {
     return null;
   }
 
-  for (const { deal, why } of game.rules.process(Approaching, leader, person)) {
-    const once = contactRands[why] ?? 0;
+  const fighting = areEnemies(leader, person, game);
+
+  for (const { atWar = false, deal, often, why } of game.rules.process(
+    Approaching,
+    leader,
+    person
+  )) {
+    const once = contactRands[often ?? why] ?? 0;
 
     if (
+      atWar !== fighting ||
       once <= 0 ||
       remembered(game, leader, person, notBefore(why)) > now ||
       game.rng() * once >= 1
@@ -86,7 +90,7 @@ export const approach = (
         leader,
         person,
         notBefore(why),
-        now + (contactDelays[why] ?? 0)
+        now + (contactDelays[often ?? why] ?? 0)
       );
 
       return made as Approach;

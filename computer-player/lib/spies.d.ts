@@ -15,7 +15,7 @@ export declare const bestMission: (
 export declare const isReady: (spy: Unit, game: Game) => boolean;
 /** The cities of `mark`'s that `spy`'s player has seen and they can get to, the nearest first. */
 export declare const waysIn: (spy: Unit, mark: Player, game: Game) => City[];
-/** How many spies `player` has any use for: one for each of those they'd spy on with land in common, as they go on foot, and no more than a couple. */
-export declare const spiesWanted: (player: Player, game: Game) => number;
+/** How many spies `city`'s player has any use for from there: one for each of those they'd spy on with a city on the same land, as they go on foot, and no more than a couple. */
+export declare const spiesWanted: (city: City, game: Game) => number;
 /** Whose land `spy` is at work on, if it's a city of somebody worth spying on. */
 export declare const placeOfWork: (spy: Unit, game: Game) => Player | null;

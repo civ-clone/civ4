@@ -10,6 +10,8 @@ const AREA = 'civ4-game-end',
 /** How many years before the end everybody hears that it's coming. */
 WARNING_YEARS = 20;
 const register = (game) => game.rules.register(...(0, gameEndRules_1.gameEndRules)(AREA, game), 
+// Nor is there anybody else in the world once they all serve somebody.
+(0, gameEndRules_1.victoryRule)(`${AREA}/vassals`, 'conquest', () => (0, victory_1.contenders)(game).find((player) => (0, victory_1.rulesAll)(player, game)), game), 
 // Whoever's ship has arrived: it's had its chance to go astray by now.
 (0, gameEndRules_1.victoryRule)(AREA, 'spaceship', () => {
     var _a;

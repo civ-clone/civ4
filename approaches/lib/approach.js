@@ -30,13 +30,14 @@ const notBefore = (why) => `not-before:${why}`;
 const approach = (leader, person, game) => {
     var _a, _b;
     const dependencies = (0, dependencies_1.dependenciesOf)(game), { contactDelays = {}, contactRands = {} } = (0, leaders_1.temperOf)(leader), now = game.turn.value();
-    if ((0, enemies_1.areEnemies)(leader, person, game) ||
-        (0, offers_1.standingOffer)(dependencies, leader, person) !== null) {
+    if ((0, offers_1.standingOffer)(dependencies, leader, person) !== null) {
         return null;
     }
-    for (const { deal, why } of game.rules.process(Approaching_1.default, leader, person)) {
-        const once = (_a = contactRands[why]) !== null && _a !== void 0 ? _a : 0;
-        if (once <= 0 ||
+    const fighting = (0, enemies_1.areEnemies)(leader, person, game);
+    for (const { atWar = false, deal, often, why } of game.rules.process(Approaching_1.default, leader, person)) {
+        const once = (_a = contactRands[often !== null && often !== void 0 ? often : why]) !== null && _a !== void 0 ? _a : 0;
+        if (atWar !== fighting ||
+            once <= 0 ||
             (0, base_attitude_1.remembered)(game, leader, person, notBefore(why)) > now ||
             game.rng() * once >= 1) {
             continue;
@@ -47,7 +48,7 @@ const approach = (leader, person, game) => {
         }
         const made = (0, offers_1.makeOffer)(dependencies, put, (of, rules, turn) => new Approach_1.default(of, why, rules, turn));
         if (!(made instanceof offers_1.OfferRefused)) {
-            (0, base_attitude_1.setRemembered)(game, leader, person, notBefore(why), now + ((_b = contactDelays[why]) !== null && _b !== void 0 ? _b : 0));
+            (0, base_attitude_1.setRemembered)(game, leader, person, notBefore(why), now + ((_b = contactDelays[often !== null && often !== void 0 ? often : why]) !== null && _b !== void 0 ? _b : 0));
             return made;
         }
     }

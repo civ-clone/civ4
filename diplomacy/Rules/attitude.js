@@ -78,7 +78,9 @@ const getRules = (game) => {
             }
         })),
         // Whoever it's declared on won't forget it, nor will their friends, if they aren't fighting them too.
-        new DeclaredWar_1.default('civ4-diplomacy:declared-war/remembered', new Effect_1.default((by, against) => {
+        new DeclaredWar_1.default('civ4-diplomacy:declared-war/remembered', 
+        // Nobody's blamed for what they were made to do.
+        new Criterion_1.default((by, against, forced) => !forced), new Effect_1.default((by, against) => {
             if ((0, isBarbarian_1.default)(by) || (0, isBarbarian_1.default)(against)) {
                 return;
             }
