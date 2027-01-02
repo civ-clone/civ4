@@ -10,9 +10,11 @@ var __classPrivateFieldGet = (this && this.__classPrivateFieldGet) || function (
     if (typeof state === "function" ? receiver !== state || !f : !state.has(receiver)) throw new TypeError("Cannot read private member from an object whose class did not declare it");
     return kind === "m" ? f : kind === "a" ? f.call(receiver) : f ? f.value : state.get(receiver);
 };
-var _LandWork_game, _LandWork_land;
+var _LandWork_best, _LandWork_game, _LandWork_land;
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.LandWork = exports.weightsOf = exports.WORTH_CHANGING = exports.UNWORKED = exports.RESOURCE = void 0;
+const civics_1 = require("../../civics/lib/civics");
+const TileOwner_1 = require("@civ-clone/core-territory/TileOwner");
 const Yields_1 = require("../../world/Yields");
 const improvementTable_1 = require("../../improvements/improvementTable");
 const workerJobs_1 = require("../../unit/workerJobs");
@@ -57,6 +59,7 @@ const called = (name) => name.replace(/^./, (first) => first.toLowerCase());
 /** The land work worth doing, for one game. */
 class LandWork {
     constructor(game) {
+        _LandWork_best.set(this, new Map());
         _LandWork_game.set(this, void 0);
         _LandWork_land.set(this, void 0);
         __classPrivateFieldSet(this, _LandWork_game, game, "f");
@@ -82,14 +85,40 @@ class LandWork {
             ? worthOf((_b = growing.yieldChanges) !== null && _b !== void 0 ? _b : {}, weights)
             : 0;
     }
-    /** The improvement most worth having on `tile`, of those `player` could begin there, and how much better that is. */
+    /**
+     * The improvement most worth having on `tile`, of those `player` could begin there, and how much better that is. Each of
+     *  their Workers looks over all of their land, so it's worked out once a turn for each tile, and again as what's on
+     *  it, whose it is, or their advances or civics change. Water that reaches it waits until the next turn.
+     */
     best(tile, player) {
-        var _a;
+        var _a, _b;
         const found = __classPrivateFieldGet(this, _LandWork_land, "f").cityFor(tile, player);
         if (found === null) {
             return null;
         }
-        const [city, worked] = found, weights = __classPrivateFieldGet(this, _LandWork_land, "f").weights(city), here = (_a = __classPrivateFieldGet(this, _LandWork_game, "f").tileImprovements
+        const [city, worked] = found, when = [
+            __classPrivateFieldGet(this, _LandWork_game, "f").turn.value(),
+            player.id(),
+            (_a = (0, TileOwner_1.holderOf)(tile)) === null || _a === void 0 ? void 0 : _a.id(),
+            ...(0, civics_1.civicsOf)(player, __classPrivateFieldGet(this, _LandWork_game, "f")).map(({ key }) => key),
+            city.id(),
+            worked,
+            __classPrivateFieldGet(this, _LandWork_game, "f").playerResearch.getByPlayer(player).complete().length,
+            (_b = (0, canHave_1.growingOn)(__classPrivateFieldGet(this, _LandWork_game, "f"), tile)) === null || _b === void 0 ? void 0 : _b.key,
+            ...__classPrivateFieldGet(this, _LandWork_game, "f").tileImprovements
+                .getByTile(tile)
+                .map((improvement) => improvement.id()),
+        ].join(), known = __classPrivateFieldGet(this, _LandWork_best, "f").get(tile);
+        if (known !== undefined && known[0] === when) {
+            return known[1];
+        }
+        const best = this.bestFor(tile, player, city, worked);
+        __classPrivateFieldGet(this, _LandWork_best, "f").set(tile, [when, best]);
+        return best;
+    }
+    bestFor(tile, player, city, worked) {
+        var _a;
+        const weights = __classPrivateFieldGet(this, _LandWork_land, "f").weights(city), here = (_a = __classPrivateFieldGet(this, _LandWork_game, "f").tileImprovements
             .getByTile(tile)
             .map((improvement) => (0, improvementTable_1.knownImprovement)(improvement))
             .find((known) => known !== null)) !== null && _a !== void 0 ? _a : null, now = here === null ? 0 : this.worthWith(tile, player, here, weights), available = __classPrivateFieldGet(this, _LandWork_game, "f").rules.get(Available_1.default), [best] = [...jobFor]
@@ -172,6 +201,6 @@ class LandWork {
     }
 }
 exports.LandWork = LandWork;
-_LandWork_game = new WeakMap(), _LandWork_land = new WeakMap();
+_LandWork_best = new WeakMap(), _LandWork_game = new WeakMap(), _LandWork_land = new WeakMap();
 exports.default = LandWork;
 //# sourceMappingURL=LandWork.js.map

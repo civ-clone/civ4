@@ -34,7 +34,7 @@ const likesTooWell = (player, other, what, game) => {
         feels(player, other, game) > attitude_1.attitudeLevels.indexOf(most));
 };
 const ofCivics = (player, forced, game) => {
-    const own = (0, civics_1.civicsOf)(player, game), worth = (civic) => (0, civicWorth_1.civicWorth)(player, civic, game), 
+    const own = (0, civics_1.civicsOf)(player, game), standing = (0, civicWorth_1.standingOf)(player, game), worth = (civic) => (0, civicWorth_1.civicWorth)(player, civic, game, standing), 
     // How much better the best of its kind they could have is, next to what it's worth itself: 0.2 for a fifth. Upkeep can
     //  make one worth less than nothing.
     better = Math.max(0, ...forced

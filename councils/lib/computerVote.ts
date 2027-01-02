@@ -16,7 +16,7 @@ import Motion from '@civ-clone/base-council/Motion';
 import Player from '@civ-clone/core-player/Player';
 import { areEnemies } from '../../diplomacy/lib/enemies';
 import { blastOf, defenceOf } from '../../nuclear/lib/weapons';
-import { civicWorth } from '../../computer-player/lib/civicWorth';
+import { civicWorth, standingOf } from '../../computer-player/lib/civicWorth';
 import { civilizations } from '@civ-clone/base-game-end/lib/civilizations';
 import { haveOpenBorders } from '../../diplomacy/lib/borders';
 import { isHuman } from '@civ-clone/base-difficulty/lib/isHuman';
@@ -69,7 +69,9 @@ const ofCivics = (
   game: Game
 ): Opinion => {
   const own = civicsOf(player, game),
-    worth = (civic: CivicEntry): number => civicWorth(player, civic, game),
+    standing = standingOf(player, game),
+    worth = (civic: CivicEntry): number =>
+      civicWorth(player, civic, game, standing),
     // How much better the best of its kind they could have is, next to what it's worth itself: 0.2 for a fifth. Upkeep can
     //  make one worth less than nothing.
     better = Math.max(

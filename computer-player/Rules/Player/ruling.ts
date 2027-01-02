@@ -27,7 +27,7 @@ import { Settlers } from '../../../unit/Units';
 import { SETTLING_SIZE } from '../../lib/Settling';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
 import Wonder from '@civ-clone/core-wonder/Wonder';
-import { civicWorth } from '../../lib/civicWorth';
+import { civicWorth, standingOf } from '../../lib/civicWorth';
 import { anarchyFor, civicsOf } from '../../../civics/lib/civics';
 import isBarbarian from '@civ-clone/base-civilization-barbarian/isBarbarian';
 import isHuman from '@civ-clone/base-difficulty/lib/isHuman';
@@ -63,21 +63,27 @@ export const WONDERS_ANYWAY = 120;
 /** The civics `player` would do best to take up now, if it's worth the Anarchy. */
 export const civicsWanted = (player: Player, game: Game): string[] => {
   const now = civicsOf(player, game),
+    offered = civicsToAdopt(player, game);
+
+  if (offered.length === 0) {
+    return [];
+  }
+
+  const standing = standingOf(player, game),
+    // What's in force is set beside each of those that could take its place.
+    given = new Map(
+      now.map((civic) => [
+        civic.civicOptionType,
+        civicWorth(player, civic, game, standing),
+      ])
+    ),
     better = Object.values(
-      civicsToAdopt(player, game)
+      offered
         .map((civic) => ({
           civic,
           gain:
-            civicWorth(player, civic, game) -
-            now
-              .filter(
-                ({ civicOptionType }) =>
-                  civicOptionType === civic.civicOptionType
-              )
-              .reduce(
-                (total, other) => total + civicWorth(player, other, game),
-                0
-              ),
+            civicWorth(player, civic, game, standing) -
+            (given.get(civic.civicOptionType) ?? 0),
         }))
         .filter(({ gain }) => gain > 0)
         .sort((a, b) => a.gain - b.gain)

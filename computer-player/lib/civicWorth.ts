@@ -22,6 +22,36 @@ import { upkeepOf } from '../../civics/lib/upkeep';
 /** What a leader's favourite is worth over what it does for them. */
 const FAVOURITE = 4;
 
+/** What a player has for a civic to work on. */
+export type Standing = ReturnType<typeof standingOf>;
+
+/** How `player` stands, which takes asking every city what it makes: once, to weigh any number of civics by. */
+export const standingOf = (player: Player, game: Game) => {
+  const cities = game.cities.getByPlayer(player),
+    made = cities.map((city) => city.yields()),
+    amounts = (Type: typeof Research | typeof Production | typeof Trade) =>
+      made.map((yields) => reduceYield(yields, Type as any));
+
+  return {
+    cities,
+    production: amounts(Production),
+    commerce: amounts(Trade),
+    research: amounts(Research),
+    full: made.filter((yields) => roomFor(yields) <= 1).length,
+    warring: civilizations(game.players.entries(), game.rules).some(
+      (other) => other !== player && areEnemies(player, other, game)
+    ),
+    soldiers: game.units
+      .getByPlayer(player)
+      .filter((unit) => unitEntry(unit)?.militarySupport).length,
+    worked: cities
+      .flatMap((city) => city.tilesWorked().entries())
+      .flatMap((tile) => game.tileImprovements.getByTile(tile))
+      .map((improvement) => knownImprovement(improvement)?.entry.key),
+    state: stateReligionOf(player, game) !== null,
+  };
+};
+
 /**
  * What `civic` would do for `player` a turn, in about as much as a point of commerce is worth: what the table says it
  *  gives, by what they have for it to work on, less what it costs. Hurrying is worth nothing, as they don't. Ours, not how the original's decide.
@@ -29,28 +59,21 @@ const FAVOURITE = 4;
 export const civicWorth = (
   player: Player,
   civic: CivicEntry,
-  game: Game
+  game: Game,
+  {
+    cities,
+    commerce,
+    full,
+    production,
+    research,
+    soldiers,
+    state,
+    warring,
+    worked,
+  }: Standing = standingOf(player, game)
 ): number => {
-  const cities = game.cities.getByPlayer(player),
-    made = cities.map((city) => city.yields()),
-    amounts = (Type: typeof Research | typeof Production | typeof Trade) =>
-      made.map((yields) => reduceYield(yields, Type as any)),
-    total = (values: number[]): number =>
+  const total = (values: number[]): number =>
       values.reduce((sum, value) => sum + value, 0),
-    production = amounts(Production),
-    commerce = amounts(Trade),
-    full = made.filter((yields) => roomFor(yields) <= 1).length,
-    warring = civilizations(game.players.entries(), game.rules).some(
-      (other) => other !== player && areEnemies(player, other, game)
-    ),
-    soldiers = game.units
-      .getByPlayer(player)
-      .filter((unit) => unitEntry(unit)?.militarySupport).length,
-    worked = cities
-      .flatMap((city) => city.tilesWorked().entries())
-      .flatMap((tile) => game.tileImprovements.getByTile(tile))
-      .map((improvement) => knownImprovement(improvement)?.entry.key),
-    state = stateReligionOf(player, game) !== null,
     onState = (amount: number | undefined): number => (state ? amount ?? 0 : 0);
 
   return (
@@ -78,8 +101,7 @@ export const civicWorth = (
     ((civic.capitalYieldModifiers?.production ?? 0) *
       (Math.max(0, ...production) + Math.max(0, ...commerce))) /
       100 +
-    ((civic.commerceModifiers?.research ?? 0) * total(amounts(Research))) /
-      100 +
+    ((civic.commerceModifiers?.research ?? 0) * total(research)) / 100 +
     (civic.improvementYieldChanges ?? []).reduce(
       (sum, { improvementType, improvementYields }) =>
         sum +

@@ -23,8 +23,13 @@ export declare class LandWork {
   private worthWith;
   /** What of `tile` goes when `job` is done there: what its trees gave. */
   private clears;
-  /** The improvement most worth having on `tile`, of those `player` could begin there, and how much better that is. */
+  /**
+   * The improvement most worth having on `tile`, of those `player` could begin there, and how much better that is. Each of
+   *  their Workers looks over all of their land, so it's worked out once a turn for each tile, and again as what's on
+   *  it, whose it is, or their advances or civics change. Water that reaches it waits until the next turn.
+   */
   best(tile: Tile, player: Player): [KnownImprovement, number] | null;
+  private bestFor;
   private hasRoute;
   /** A resource needs a road to get to the cities, but is no use to them before it's worked. */
   private wantsRoad;
