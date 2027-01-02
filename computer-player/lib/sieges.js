@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.soldiersOf = exports.soldiersWanted = exports.isSoldierType = exports.isOpen = exports.isForlorn = exports.isOverlong = exports.giveUp = exports.arrive = exports.setOut = exports.siegeOf = exports.outsideOf = exports.areEnough = exports.gatheredAround = exports.gatheredOn = exports.chanceAgainst = exports.foesOn = exports.holding = exports.canGo = exports.isSoldier = exports.walkableFrom = exports.FIT = exports.REST = exports.BATTERING = exports.LINGER = exports.PATIENCE = exports.FEWEST = void 0;
+exports.soldiersOf = exports.soldiersWanted = exports.isSoldierType = exports.isOpen = exports.isHopeless = exports.isReady = exports.giveUp = exports.armyOf = exports.setOut = exports.siegeOf = exports.outsideOf = exports.isFree = exports.canSetOut = exports.areEnough = exports.isSiegeEngine = exports.isBattery = exports.gatheredAround = exports.isBeside = exports.gatheredOn = exports.chanceAgainst = exports.foesOn = exports.holding = exports.canGo = exports.isSoldier = exports.walkableFrom = exports.FAIR_CHANCE = exports.FIT = exports.REST = exports.BATTERING = exports.LINGER = exports.PATIENCE = exports.FEWEST = void 0;
 // The city a computer player is out to take, and who of its soldiers goes: which of its enemies' is nearest, where they
 //  gather for it, and when there are enough of them. Ours, not how the original has its armies go about it.
 const TerrainFeatures_1 = require("../../world/TerrainFeatures");
@@ -23,14 +23,19 @@ const strength_1 = require("@civ-clone/core-unit/strength");
 exports.FEWEST = 3;
 /** How many turns they wait for more, once there are as many of them as of those who hold it and one more. */
 exports.PATIENCE = 12;
-/** And how many outside the city, before they give it up and go back for more. */
+/**
+ * And how many outside the city, once the walls are down and all of them are there, before they fall on it with no more
+ *  than a fair chance. After twice as many they go back for more.
+ */
 exports.LINGER = 5;
-/** And how many turns after they get there they no longer wait for the walls to come down. */
+/** How many turns they wait there for the walls to come down, and for the slowest to get there with what brings them down. */
 exports.BATTERING = 15;
-/** How long they look elsewhere first, once they've given a city up. */
+/** How long they look elsewhere first, or wait in camp, once they've given a city up. */
 exports.REST = 20;
 /** How much of itself a soldier has left, or it rests first. */
 exports.FIT = 0.6;
+/** The chance at which one of them goes on with an assault that has begun. */
+exports.FAIR_CHANCE = 0.3;
 const far = (from, to) => {
     const [a, b] = [from, to].map((at) => (at instanceof City_1.default ? at.tile() : at));
     return (0, apart_1.apart)(a, b).distance;
@@ -122,6 +127,10 @@ const gatheredOn = (tile, player, game) => {
             .filter((unit) => unit.player() === player && unit !== keeper && isFit(unit, game));
 };
 exports.gatheredOn = gatheredOn;
+/** Whether `unit` is out beside `target`, and not in a city of its own there. */
+const isBeside = (unit, target, game) => target.tile().isNeighbourOf(unit.tile()) &&
+    game.cities.getByTile(unit.tile()) === null;
+exports.isBeside = isBeside;
 /** And all of those beside `target`, wherever they came up to it. */
 const gatheredAround = (target, player, game) => target
     .tile()
@@ -129,27 +138,51 @@ const gatheredAround = (target, player, game) => target
     .filter((tile) => game.cities.getByTile(tile) === null)
     .flatMap((tile) => (0, exports.gatheredOn)(tile, player, game));
 exports.gatheredAround = gatheredAround;
-/** Whether `soldiers` of `player`'s are enough to take `siege`'s city: one of them is likely to win for each who holds it. */
-const areEnough = (soldiers, siege, player, game, patience = exports.PATIENCE) => {
-    const turn = game.turn.value(), others = (0, exports.holding)(siege.target.tile(), player, game), { short } = siege;
+/** Whether `unit` can bring walls down. */
+const isBattery = (unit) => { var _a, _b; return ((_b = (_a = (0, unitTable_1.unitEntry)(unit.constructor)) === null || _a === void 0 ? void 0 : _a.bombardRate) !== null && _b !== void 0 ? _b : 0) > 0; };
+exports.isBattery = isBattery;
+/** Whether `unit` is there to wear down all who hold a city, whatever becomes of it. */
+const isSiegeEngine = (unit) => { var _a; return ((_a = (0, unitTable_1.unitEntry)(unit.constructor)) === null || _a === void 0 ? void 0 : _a.combatType) === 'Siege'; };
+exports.isSiegeEngine = isSiegeEngine;
+/**
+ * Whether `soldiers` of `player`'s are enough to take `siege`'s city: one of them is likely to win for each who holds it.
+ *  Or, once they've waited long enough, more of them than hold it have a fair chance: before they set out with what
+ *  brings walls down, nobody can tell, as it's the walls that make it hard.
+ */
+const areEnough = (soldiers, { outside, target }, player, game, isPatient) => {
+    const others = (0, exports.holding)(target.tile(), player, game);
     if (others.length === 0) {
         return soldiers.length > 0;
     }
-    // Each of them asks, and it's no small sum: no fewer than were too few this turn will do.
-    if (soldiers.length < exports.FEWEST ||
-        ((short === null || short === void 0 ? void 0 : short.turn) === turn &&
-            soldiers.length <= short.soldiers &&
-            others.length >= short.others)) {
-        return false;
-    }
-    const isEnough = (soldiers.length > others.length && turn - siege.since >= patience) ||
-        soldiers.reduce((total, unit) => total + (0, exports.chanceAgainst)(unit, others, game), 0) >= others.length;
-    siege.short = isEnough
-        ? null
-        : { turn, soldiers: soldiers.length, others: others.length };
-    return isEnough;
+    const chances = soldiers.map((unit) => (0, exports.chanceAgainst)(unit, others, game));
+    return (chances.reduce((total, chance) => total + chance, 0) >= others.length ||
+        (isPatient &&
+            soldiers.filter((unit, index) => (0, exports.isSiegeEngine)(unit) ||
+                chances[index] >= exports.FAIR_CHANCE ||
+                (outside === null && soldiers.some(exports.isBattery))).length > others.length));
 };
 exports.areEnough = areEnough;
+/** Whether those gathered in camp are enough to set out. Each of them asks, and it's no small sum: no fewer than were too few this turn will do. */
+const canSetOut = (siege, player, game) => {
+    const turn = game.turn.value(), { judged, since, target, waits } = siege, soldiers = (0, exports.gatheredOn)(siege.camp.tile(), player, game);
+    if (turn < waits ||
+        !(0, exports.isOpen)(siege, player, game) ||
+        ((judged === null || judged === void 0 ? void 0 : judged.turn) === turn && soldiers.length <= judged.soldiers) ||
+        (soldiers.length < exports.FEWEST &&
+            (0, exports.holding)(target.tile(), player, game).length > 0)) {
+        return false;
+    }
+    const isEnough = (0, exports.areEnough)(soldiers, siege, player, game, turn - since >= exports.PATIENCE);
+    siege.judged = isEnough ? null : { turn, soldiers: soldiers.length };
+    return isEnough;
+};
+exports.canSetOut = canSetOut;
+/** Whether `player` could gather on `tile`: nobody else is on it, whether or not they could hold it. */
+const isFree = (tile, player, game) => game.cities.getByTile(tile) === null &&
+    game.units
+        .getByTile(tile)
+        .every((unit) => unit.destroyed() || unit.player() === player);
+exports.isFree = isFree;
 /** How many tiles it is to everywhere that can be walked to from `start`, but through `around`. */
 const waysFrom = (start, around) => {
     const ways = new Map([[start, 0]]);
@@ -172,9 +205,7 @@ const outsideOf = (target, from, player, game) => {
         : 0) - ways.get(tile), [best] = target
         .tile()
         .getNeighbours()
-        .filter((tile) => ways.has(tile) &&
-        game.cities.getByTile(tile) === null &&
-        (0, exports.holding)(tile, player, game).length === 0)
+        .filter((tile) => ways.has(tile) && (0, exports.isFree)(tile, player, game))
         .sort((a, b) => worth(b) - worth(a));
     return best === undefined ? null : [best, ways.get(best)];
 };
@@ -215,75 +246,87 @@ const siegeOf = (player, game) => {
                 known.camp.player() === player))) {
         return known;
     }
-    const givenUp = (_b = last === null || last === void 0 ? void 0 : last.givenUp) !== null && _b !== void 0 ? _b : new WeakMap(), targets = targetsOf(player, game), isRested = ([city]) => { var _a; return turn - ((_a = givenUp.get(city)) !== null && _a !== void 0 ? _a : -Infinity) >= exports.REST; }, kept = targets.find(([city]) => city === (known === null || known === void 0 ? void 0 : known.target)), chosen = kept !== undefined && isRested(kept)
+    const givenUp = (_b = last === null || last === void 0 ? void 0 : last.givenUp) !== null && _b !== void 0 ? _b : new WeakMap(), targets = targetsOf(player, game), isRested = ([city]) => { var _a; return turn - ((_a = givenUp.get(city)) !== null && _a !== void 0 ? _a : -Infinity) >= exports.REST; }, kept = targets.find(([city]) => city === (known === null || known === void 0 ? void 0 : known.target)), chosen = kept !== undefined && (isRested(kept) || known.outside !== null)
         ? kept
         : (_d = (_c = targets.find(isRested)) !== null && _c !== void 0 ? _c : kept) !== null && _d !== void 0 ? _d : targets[0];
     if (chosen === undefined) {
         sieges.set(player, { siege: null, turn, givenUp });
         return null;
     }
-    const [target, camp] = chosen, siege = known !== null && chosen === kept && known.camp === camp
+    const [target, camp] = chosen, siege = known !== null && chosen === kept
         ? known
         : {
+            army: new Set(),
             arrived: null,
             camp,
+            expected: null,
+            judged: null,
             left: turn,
+            looked: null,
+            open: null,
             outside: null,
-            short: null,
             since: turn,
             stormed: null,
             target,
-            there: new WeakSet(),
             waits: turn,
             way: 0,
         };
+    // Founded or taken since, or the last one lost: it's nothing to those who are on their way.
+    siege.camp = camp;
     sieges.set(player, { siege, turn, givenUp });
     return siege;
 };
 exports.siegeOf = siegeOf;
-/** They set out for `outside`, `way` tiles off. */
-const setOut = (siege, [outside, way], game) => {
+/** All those gathered in camp set out for `outside`, `way` tiles off. */
+const setOut = (siege, [outside, way], player, game) => {
+    siege.army = new Set((0, exports.gatheredOn)(siege.camp.tile(), player, game));
     siege.arrived = null;
-    siege.left = siege.since = game.turn.value();
+    siege.expected = null;
+    siege.judged = null;
+    siege.left = game.turn.value();
+    siege.looked = null;
+    siege.open = null;
     siege.outside = outside;
-    siege.short = null;
-    siege.there = new WeakSet();
+    siege.stormed = null;
     siege.way = way;
 };
 exports.setOut = setOut;
-/** `unit` is beside the city: what they wait for, they wait for from when the last of them got there. */
-const arrive = (siege, unit, game) => {
-    var _a;
-    if (siege.there.has(unit)) {
-        return;
-    }
-    siege.there.add(unit);
-    siege.since = game.turn.value();
-    (_a = siege.arrived) !== null && _a !== void 0 ? _a : (siege.arrived = siege.since);
-};
-exports.arrive = arrive;
+/** Those who set out and can still fight. */
+const armyOf = ({ army }, game) => [...army].filter((unit) => isFit(unit, game));
+exports.armyOf = armyOf;
 /** They go back for more, or for another city if there's one they haven't lately given up. */
 const giveUp = (siege, player, game) => {
     var _a;
     const turn = game.turn.value();
+    siege.army = new Set();
     siege.outside = null;
-    siege.stormed = null;
     siege.since = turn;
-    // The way is no better for there being more of them.
-    if (siege.arrived === null) {
-        siege.waits = turn + exports.REST;
-    }
+    siege.waits = turn + exports.REST;
     (_a = sieges.get(player)) === null || _a === void 0 ? void 0 : _a.givenUp.set(siege.target, turn);
 };
 exports.giveUp = giveUp;
-/** Whether they've been longer on the way, or at the city, than they ever should be. */
-const isOverlong = ({ arrived, left, way }, game) => arrived === null
-    ? game.turn.value() - left > exports.LINGER * 2 + 2 * way
-    : game.turn.value() - arrived > exports.BATTERING + exports.LINGER * 2 + way;
-exports.isOverlong = isOverlong;
-/** Whether nobody else has come for so long that nobody will: the slowest take about twice as long as the quickest. */
-const isForlorn = ({ since, way }, game) => game.turn.value() - since > exports.LINGER * 2 + Math.ceil(way / 2);
-exports.isForlorn = isForlorn;
+/** How much longer than the quickest of them the slowest may take. */
+const behind = ({ way }) => Math.ceil(way / 2);
+/** Whether there's nothing left to wait for at the city: `isBattered` is whether its walls are down. */
+const isReady = (siege, isBattered, game) => {
+    const waited = game.turn.value() - siege.arrived, army = (0, exports.armyOf)(siege, game);
+    return ((isBattered ||
+        waited >= exports.BATTERING + behind(siege) ||
+        !army.some(exports.isBattery)) &&
+        (waited >= exports.LINGER * 2 + behind(siege) ||
+            army.every((unit) => (0, exports.isBeside)(unit, siege.target, game))));
+};
+exports.isReady = isReady;
+/** Whether nothing will come of it: none of them is left, they can't get there, or they're too few now that they have. */
+const isHopeless = (siege, game) => {
+    const turn = game.turn.value(), { arrived, expected, left, open, stormed, way } = siege;
+    return ((0, exports.armyOf)(siege, game).length === 0 ||
+        (arrived === null
+            ? turn - left > exports.LINGER * 2 + 2 * way
+            : open !== null &&
+                turn - Math.max(open, stormed !== null && stormed !== void 0 ? stormed : open, expected !== null && expected !== void 0 ? expected : open) > exports.LINGER * 2));
+};
+exports.isHopeless = isHopeless;
 /** Whether `player` is already at war with who holds `siege`'s city, rather than only getting ready to be. */
 const isOpen = ({ target }, player, game) => foesOf(player, game).includes(target.player());
 exports.isOpen = isOpen;

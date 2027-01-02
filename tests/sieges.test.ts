@@ -8,6 +8,7 @@ import {
   Scout,
   Swordman,
   Warrior,
+  Workers,
 } from '../unit/Units';
 import { BombardCity } from '../unit/BombardCity';
 import { CityWalls } from '../buildings/Buildings';
@@ -500,6 +501,209 @@ describe('a siege a long way off', (): void => {
       wanted(game.cities.getByTile(siegeOf(player, game)!.camp.tile())!)
     ).to.equal(true);
     expect(wanted(beyond)).to.equal(false);
+  });
+});
+
+describe('an army at the gates', (): void => {
+  const wide = { rows: 13, columns: 40 },
+    grass = () => new Grassland(),
+    /** One city of each, five tiles apart, and who's in them. */
+    face = async (
+      ours: (typeof Unit)[],
+      others: (typeof Unit)[],
+      to: [number, number] = [7, 3]
+    ) => {
+      const played = await play(1, grass, wide, [[2, 3], to]),
+        { game, pass, place, player, rival, theirs } = played,
+        army = ours.map((UnitType) => place(UnitType, player, 2, 3)),
+        garrison = others.map((UnitType) => place(UnitType, rival, ...to));
+
+      return {
+        ...played,
+        army,
+        garrison,
+        isTaken: (): boolean =>
+          theirs.destroyed() || theirs.player() === player,
+        /** A turn of both, so what's mended is. */
+        round: async (): Promise<void> => {
+          await pass();
+          game.rules.process(TurnStart, rival);
+        },
+      };
+    };
+
+  [1, 2].forEach((engines) =>
+    it(`should be no worse for ${engines} of its siege engines`, async (): Promise<void> => {
+      const { game, garrison, isTaken, round, theirs } = await face(
+        [
+          ...Array.from({ length: 6 - engines }, () => HorseArcher),
+          ...Array.from({ length: engines }, () => Catapult),
+        ],
+        [Archer, Archer, Archer, Archer]
+      );
+
+      new CityWalls(theirs, game.rules);
+
+      for (let turn = 0; turn < 40 && !isTaken(); turn++) {
+        await round();
+      }
+
+      expect(isTaken() || garrison.some((unit) => unit.destroyed())).to.equal(
+        true
+      );
+    })
+  );
+
+  it('should be followed by nobody alone once it is lost', async (): Promise<void> => {
+    const { army, game, luck, place, player, round } = await face(
+        [Swordman, Swordman, Swordman, Swordman],
+        [Archer, Archer]
+      ),
+      later: Unit[] = [];
+
+    // Whoever attacks loses.
+    luck(0);
+
+    let alone = 0;
+
+    for (let turn = 0; turn < 45; turn++) {
+      if (army.every((unit) => unit.destroyed()) && turn % 4 === 0) {
+        later.push(place(Swordman, player, 2, 3));
+      }
+
+      await round();
+
+      const out = later.filter(
+        (unit) =>
+          !unit.destroyed() && game.cities.getByTile(unit.tile()) === null
+      );
+
+      if (out.length > 0 && out.length < FEWEST) {
+        alone++;
+      }
+    }
+
+    expect(later.length).to.be.above(5);
+    expect(alone).to.equal(0);
+  });
+
+  it('should finish off the last who hold it, however few are left', async (): Promise<void> => {
+    const { army, isTaken, luck, round, theirs } = await face(
+      [Swordman, Swordman, Swordman],
+      [Warrior]
+    );
+
+    for (
+      let turn = 0;
+      turn < 20 &&
+      !army.every((unit) => unit.tile().isNeighbourOf(theirs.tile()));
+      turn++
+    ) {
+      // None of them gets to fight before all are there.
+      await round();
+
+      if (isTaken()) {
+        break;
+      }
+
+      if (
+        army.filter((unit) => unit.tile().distanceFrom(theirs.tile()) < 3)
+          .length === 3
+      ) {
+        army[0]!.destroy();
+        break;
+      }
+    }
+
+    expect(isTaken()).to.equal(false);
+    luck(0.999);
+
+    for (let turn = 0; turn < 4 && !isTaken(); turn++) {
+      await round();
+    }
+
+    expect(isTaken()).to.equal(true);
+  });
+
+  it('should gather beside somebody harmless who is in its place', async (): Promise<void> => {
+    const { game, isTaken, luck, place, player, rival, round } = await face(
+      [Swordman, Swordman, Swordman],
+      [Warrior]
+    );
+
+    luck(0.999);
+    await round();
+
+    const before = siegeOf(player, game)!.outside!;
+
+    place(Workers, rival, before.x(), before.y());
+
+    for (let turn = 0; turn < 10 && !isTaken(); turn++) {
+      await round();
+    }
+
+    expect(isTaken()).to.equal(true);
+  });
+
+  it('should go on, whatever becomes of the city it set out from', async (): Promise<void> => {
+    const { found, game, home, isTaken, luck, place, player, round } =
+      await face([Swordman, Swordman, Swordman, Swordman], [Warrior], [14, 3]);
+
+    found(player, 2, 9);
+    place(Warrior, player, 2, 9);
+    luck(0.999);
+
+    for (let turn = 0; turn < 5; turn++) {
+      await round();
+    }
+
+    expect(siegeOf(player, game)!.outside === null).to.equal(false);
+    home.destroy();
+
+    for (let turn = 0; turn < 12 && !isTaken(); turn++) {
+      await round();
+    }
+
+    expect(isTaken()).to.equal(true);
+  });
+
+  it('should fall on it in the end, whoever is still coming', async (): Promise<void> => {
+    const { garrison, isTaken, luck, place, player, rival, round } = await face(
+      [Swordman, Swordman, Swordman, Swordman, Swordman, Swordman],
+      [Archer, Archer, Archer, Archer]
+    );
+
+    luck(0.999);
+
+    for (let turn = 0; turn < 40 && !isTaken(); turn++) {
+      if (turn % 4 === 0) {
+        place(Swordman, player, 2, 3);
+      }
+
+      if (turn % 12 === 0) {
+        garrison.push(place(Archer, rival, 7, 3));
+      }
+
+      await round();
+    }
+
+    expect(isTaken() || garrison.some((unit) => unit.destroyed())).to.equal(
+      true
+    );
+  });
+
+  it('should not set out for what none of them could do', async (): Promise<void> => {
+    const { army, round } = await face(
+      Array.from({ length: 6 }, () => Swordman),
+      [Infantry, Infantry, Infantry, Infantry]
+    );
+
+    for (let turn = 0; turn < 40; turn++) {
+      await round();
+      expect(
+        army.every((unit) => unit.tile().x() === 2 && unit.tile().y() === 3)
+      ).to.equal(true);
+    }
   });
 });
 

@@ -10,9 +10,9 @@ var __classPrivateFieldGet = (this && this.__classPrivateFieldGet) || function (
     if (typeof state === "function" ? receiver !== state || !f : !state.has(receiver)) throw new TypeError("Cannot read private member from an object whose class did not declare it");
     return kind === "m" ? f : kind === "a" ? f.call(receiver) : f ? f.value : state.get(receiver);
 };
-var _Sieges_instances, _Sieges_game, _Sieges_takesOn, _Sieges_gathers, _Sieges_storms, _Sieges_assault, _Sieges_givesUp;
+var _Sieges_instances, _Sieges_game, _Sieges_takesOn, _Sieges_gathers, _Sieges_storms, _Sieges_looks, _Sieges_batter, _Sieges_assault;
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.callOut = exports.Sieges = exports.FAIR_CHANCE = exports.GOOD_CHANCE = void 0;
+exports.callOut = exports.Sieges = exports.GOOD_CHANCE = void 0;
 const Actions_1 = require("../../unit/Actions");
 const sieges_1 = require("../lib/sieges");
 const BombardCity_1 = require("../../unit/BombardCity");
@@ -21,19 +21,17 @@ const defence_1 = require("../../culture/lib/defence");
 const giveOrder_1 = require("@civ-clone/base-strategy-ai/lib/Unit/giveOrder");
 const isComputer_1 = require("../../diplomacy/lib/isComputer");
 const isUnitAction_1 = require("@civ-clone/base-strategy-ai/Strategies/lib/isUnitAction");
-const unitTable_1 = require("../../unit/unitTable");
-/** The chance at which a soldier takes on somebody it comes across, or the last who hold a city. */
+/** The chance at which a soldier takes on somebody it comes across. */
 exports.GOOD_CHANCE = 0.65;
 /** What a city may still add to its defence, in percent, once its walls have been brought down far enough. */
 const LOW_WALLS = 10;
-/** And the chance at which one goes on with an assault that has begun. */
-exports.FAIR_CHANCE = 0.3;
-const isSiegeEngine = (unit) => { var _a; return ((_a = (0, unitTable_1.unitEntry)(unit.constructor)) === null || _a === void 0 ? void 0 : _a.combatType) === 'Siege'; };
 /** Attacks whoever's on `tile`, unless that would break a peace: a sneak attack is an attack too. */
 const attack = (unit, tile) => !unit.actions(tile).some((action) => action instanceof Actions_1.SneakAttack) &&
     (0, giveOrder_1.default)(unit, tile, Actions_1.Attack);
 /** Those beside `target` who can still fall on it this turn. */
 const ready = (target, player, game) => (0, sieges_1.gatheredAround)(target, player, game).filter((unit) => unit.active() && unit.moves().value() > 0);
+/** Whether `target`'s walls still add much to its defence. */
+const hasWalls = (target, game) => (0, defence_1.cityDefence)(target, true, game) > LOW_WALLS;
 /** Goes on to `tile`, and waits there or wherever it gets to. */
 const march = (unit, tile) => (unit.tile() !== tile &&
     (0, giveOrder_1.default)(unit, tile, tile.isNeighbourOf(unit.tile()) ? Actions_1.Move : Actions_1.GoTo)) ||
@@ -88,72 +86,94 @@ _Sieges_game = new WeakMap(), _Sieges_instances = new WeakSet(), _Sieges_takesOn
     return best !== undefined && attack(unit, best.tile);
 }, _Sieges_gathers = function _Sieges_gathers(unit, siege, player) {
     const game = __classPrivateFieldGet(this, _Sieges_game, "f"), camp = siege.camp.tile();
-    if (unit.tile() === camp &&
-        game.turn.value() >= siege.waits &&
-        (0, sieges_1.isOpen)(siege, player, game) &&
-        (0, sieges_1.areEnough)((0, sieges_1.gatheredOn)(camp, player, game), siege, player, game)) {
+    if (unit.tile() === camp && (0, sieges_1.canSetOut)(siege, player, game)) {
         const where = (0, sieges_1.outsideOf)(siege.target, camp, player, game);
         if (where !== null) {
-            (0, sieges_1.setOut)(siege, where, game);
+            (0, sieges_1.setOut)(siege, where, player, game);
             return march(unit, where[0]);
         }
+        // It's the same for all of them: they look again next turn.
+        siege.waits = game.turn.value() + 1;
     }
     return march(unit, camp);
 }, _Sieges_storms = function _Sieges_storms(unit, siege, player) {
     var _a;
-    const game = __classPrivateFieldGet(this, _Sieges_game, "f"), { target } = siege, turn = game.turn.value(), others = (0, sieges_1.holding)(target.tile(), player, game);
-    if (!(0, sieges_1.isOpen)(siege, player, game) ||
-        (siege.stormed !== turn && (0, sieges_1.isOverlong)(siege, game))) {
-        return __classPrivateFieldGet(this, _Sieges_instances, "m", _Sieges_givesUp).call(this, unit, siege, player);
+    const game = __classPrivateFieldGet(this, _Sieges_game, "f"), { army, camp } = siege, tile = siege.target.tile(), isThere = (0, sieges_1.isBeside)(unit, siege.target, game);
+    // One who was too hurt to go on is one of them again.
+    if (isThere) {
+        army.add(unit);
     }
     // Somebody has got there first.
-    if ((0, sieges_1.holding)(siege.outside, player, game).length > 0) {
-        [siege.outside, siege.way] = (_a = (0, sieges_1.outsideOf)(target, siege.camp.tile(), player, game)) !== null && _a !== void 0 ? _a : [null, siege.way];
+    if (!(0, sieges_1.isFree)(siege.outside, player, game)) {
+        [siege.outside, siege.way] = (_a = (0, sieges_1.outsideOf)(siege.target, camp.tile(), player, game)) !== null && _a !== void 0 ? _a : [null, siege.way];
     }
     const { outside } = siege;
-    if (outside === null) {
-        return __classPrivateFieldGet(this, _Sieges_instances, "m", _Sieges_givesUp).call(this, unit, siege, player);
+    if (outside === null ||
+        !(0, sieges_1.isOpen)(siege, player, game) ||
+        (0, sieges_1.isHopeless)(siege, game)) {
+        (0, sieges_1.giveUp)(siege, player, game);
+        return march(unit, camp.tile());
     }
-    if (others.length === 0 &&
-        target.tile().isNeighbourOf(unit.tile()) &&
-        (0, giveOrder_1.default)(unit, target.tile(), Actions_1.CaptureCity)) {
-        return true;
+    if (!army.has(unit)) {
+        const gathered = (0, sieges_1.gatheredOn)(camp.tile(), player, game);
+        if (unit.tile() !== camp.tile() || gathered.length < sieges_1.FEWEST) {
+            return march(unit, camp.tile());
+        }
+        gathered.forEach((other) => army.add(other));
+        siege.expected = game.turn.value() + siege.way;
     }
-    // Those in camp who weren't there as the rest left go after them only if they're still at it.
-    if (!target.tile().isNeighbourOf(unit.tile())) {
+    if (!isThere) {
         return march(unit, outside);
+    }
+    if ((0, sieges_1.holding)(tile, player, game).length === 0 &&
+        (0, giveOrder_1.default)(unit, tile, Actions_1.CaptureCity)) {
+        return true;
     }
     // Anywhere beside it will do, where the way to the rest is through the city.
     if (outside.isNeighbourOf(unit.tile()) && (0, giveOrder_1.default)(unit, outside, Actions_1.Move)) {
         return true;
     }
-    (0, sieges_1.arrive)(siege, unit, game);
-    // The walls come down first, while there's anybody behind them, and the wait for that doesn't count.
-    if (others.length > 0 &&
-        siege.stormed !== turn &&
-        (0, defence_1.cityDefence)(target, true, game) > LOW_WALLS &&
-        (0, giveOrder_1.default)(unit, target.tile(), BombardCity_1.BombardCity)) {
-        siege.since = turn;
-        return true;
-    }
-    const battering = turn - siege.arrived < sieges_1.BATTERING &&
-        others.length > 0 &&
-        (0, defence_1.cityDefence)(target, true, game) > LOW_WALLS &&
-        (0, sieges_1.gatheredAround)(target, player, game).some((other) => { var _a, _b; return ((_b = (_a = (0, unitTable_1.unitEntry)(other)) === null || _a === void 0 ? void 0 : _a.bombardRate) !== null && _b !== void 0 ? _b : 0) > 0; });
-    if (!battering &&
-        siege.stormed !== turn &&
-        (0, sieges_1.areEnough)(ready(target, player, game), siege, player, game, sieges_1.LINGER)) {
-        siege.stormed = turn;
-    }
-    if (siege.stormed !== turn) {
-        return (0, sieges_1.isForlorn)(siege, game)
-            ? __classPrivateFieldGet(this, _Sieges_instances, "m", _Sieges_givesUp).call(this, unit, siege, player)
-            : (0, giveOrder_1.default)(unit, unit.tile(), Actions_1.NoOrders);
-    }
-    __classPrivateFieldGet(this, _Sieges_instances, "m", _Sieges_assault).call(this, siege, player);
+    __classPrivateFieldGet(this, _Sieges_instances, "m", _Sieges_looks).call(this, siege, player);
     return unit.destroyed() || !unit.active()
         ? true
         : (0, giveOrder_1.default)(unit, unit.tile(), Actions_1.NoOrders);
+}, _Sieges_looks = function _Sieges_looks(siege, player) {
+    var _a;
+    const game = __classPrivateFieldGet(this, _Sieges_game, "f"), turn = game.turn.value(), { target } = siege;
+    if (siege.looked === turn) {
+        return;
+    }
+    siege.looked = turn;
+    (_a = siege.arrived) !== null && _a !== void 0 ? _a : (siege.arrived = turn);
+    if (siege.open === null) {
+        __classPrivateFieldGet(this, _Sieges_instances, "m", _Sieges_batter).call(this, target, player);
+        if ((0, sieges_1.isReady)(siege, !hasWalls(target, game), game)) {
+            siege.open = turn;
+        }
+    }
+    // While what brings them down is at it, or still on its way, nobody falls on them.
+    if (siege.open === null && hasWalls(target, game)) {
+        if ([...siege.army].some((unit) => !unit.destroyed() && (0, sieges_1.isBattery)(unit))) {
+            return;
+        }
+    }
+    if ((0, sieges_1.areEnough)(ready(target, player, game), siege, player, game, siege.open !== null && turn - siege.open >= sieges_1.LINGER) &&
+        __classPrivateFieldGet(this, _Sieges_instances, "m", _Sieges_assault).call(this, siege, player)) {
+        siege.stormed = turn;
+        return;
+    }
+    // They're mended meanwhile.
+    __classPrivateFieldGet(this, _Sieges_instances, "m", _Sieges_batter).call(this, target, player);
+}, _Sieges_batter = function _Sieges_batter(target, player) {
+    const game = __classPrivateFieldGet(this, _Sieges_game, "f");
+    ready(target, player, game)
+        .filter(sieges_1.isBattery)
+        .forEach((unit) => {
+        if (hasWalls(target, game) &&
+            (0, sieges_1.holding)(target.tile(), player, game).length > 0) {
+            (0, giveOrder_1.default)(unit, target.tile(), BombardCity_1.BombardCity);
+        }
+    });
 }, _Sieges_assault = function _Sieges_assault({ target }, player) {
     const game = __classPrivateFieldGet(this, _Sieges_game, "f"), tile = target.tile(), spent = new Set();
     for (;;) {
@@ -162,12 +182,12 @@ _Sieges_game = new WeakMap(), _Sieges_instances = new WeakSet(), _Sieges_takesOn
             .map((unit) => ({
             unit,
             chance: (0, sieges_1.chanceAgainst)(unit, others, game),
-            first: isSiegeEngine(unit) ? 1 : 0,
+            first: (0, sieges_1.isSiegeEngine)(unit) ? 1 : 0,
         }))
-            .filter(({ chance, first }) => first === 1 || chance >= exports.FAIR_CHANCE)
+            .filter(({ chance, first }) => first === 1 || chance >= sieges_1.FAIR_CHANCE)
             .sort((a, b) => b.first - a.first || b.chance - a.chance);
         if (next === undefined || target.player() === player) {
-            return;
+            return spent.size > 0;
         }
         spent.add(next.unit);
         if (others.length > 0) {
@@ -177,21 +197,21 @@ _Sieges_game = new WeakMap(), _Sieges_instances = new WeakSet(), _Sieges_takesOn
             (0, giveOrder_1.default)(next.unit, tile, Actions_1.CaptureCity);
         }
     }
-}, _Sieges_givesUp = function _Sieges_givesUp(unit, siege, player) {
-    (0, sieges_1.giveUp)(siege, player, __classPrivateFieldGet(this, _Sieges_game, "f"));
-    return march(unit, siege.camp.tile());
 };
 /** Calls those of `player`'s soldiers that are resting in its cities and can be spared to the siege there is, if there is one. */
 const callOut = (player, game) => {
-    if ((0, sieges_1.siegeOf)(player, game) === null) {
+    const siege = (0, sieges_1.siegeOf)(player, game);
+    if (siege === null) {
         return;
     }
+    const walks = (0, sieges_1.walkableFrom)(siege.camp.tile(), game);
     game.units
         .getByPlayer(player)
         .filter((unit) => {
         var _a;
         return unit.busy() !== null &&
             ((_a = game.cities.getByTile(unit.tile())) === null || _a === void 0 ? void 0 : _a.player()) === player &&
+            walks.has(unit.tile()) &&
             (0, sieges_1.canGo)(unit, game);
     })
         .forEach((unit) => unit.activate());
