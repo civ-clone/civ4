@@ -1126,9 +1126,9 @@ describe('events', (): void => {
 
     answer('SlaveRevolt2');
     await asked;
-    expect(told.map(([name, , key]) => [name, key])).to.eql([
-      ['event:chosen', 'SlaveRevolt2'],
-    ]);
+    expect(
+      told.map(([name, , key, { isAsked }]) => [name, key, isAsked])
+    ).to.eql([['event:chosen', 'SlaveRevolt2', true]]);
     expect(game.extension(happenings).length).to.equal(0);
   });
 
@@ -1145,9 +1145,11 @@ describe('events', (): void => {
     for (const settled of [0, 0, 1]) {
       game.turn.increment();
       mayHappen(player, game);
-      expect(told.filter(([name]) => name === 'event:chosen')).to.have.lengthOf(
-        settled
-      );
+      expect(
+        told
+          .filter(([name]) => name === 'event:chosen')
+          .map(([, , , { isAsked }]) => isAsked)
+      ).to.eql(settled ? [false] : []);
     }
   });
 

@@ -64,12 +64,13 @@ const note = (event: EventTriggerEntry, player: Player, game: Game): void => {
 const settleBy = (
   key: string | null,
   happening: Happening,
-  game: Game
+  game: Game,
+  isAsked: boolean = false
 ): void => {
   game.extension(happenings).unregister(happening);
 
   if (key !== null) {
-    choose(key, happening, game);
+    choose(key, happening, game, isAsked);
   }
 };
 
@@ -234,7 +235,7 @@ export const askAbout = async (player: Player, game: Game): Promise<void> => {
       const open = choicesFor(happening, game);
 
       if (key === null || open.includes(key)) {
-        settleBy(key, happening, game);
+        settleBy(key, happening, game, choices.length > 1);
       } else if (asks > 0) {
         settleBy(bestOf(open, happening, game), happening, game);
       }

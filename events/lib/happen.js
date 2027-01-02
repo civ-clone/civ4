@@ -39,10 +39,10 @@ const note = (event, player, game) => {
             : [player]).forEach((each) => registry.forPlayer(each).note(event.key));
     }
 };
-const settleBy = (key, happening, game) => {
+const settleBy = (key, happening, game, isAsked = false) => {
     game.extension(Happening_1.happenings).unregister(happening);
     if (key !== null) {
-        (0, carryOut_1.choose)(key, happening, game);
+        (0, carryOut_1.choose)(key, happening, game, isAsked);
     }
 };
 /** Something has happened: a computer player does what they will at once, as does anybody with only one thing to do. */
@@ -155,7 +155,7 @@ const askAbout = async (player, game) => {
             }
             const open = (0, choices_1.choicesFor)(happening, game);
             if (key === null || open.includes(key)) {
-                settleBy(key, happening, game);
+                settleBy(key, happening, game, choices.length > 1);
             }
             else if (asks > 0) {
                 settleBy((0, worth_1.bestOf)(open, happening, game), happening, game);

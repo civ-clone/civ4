@@ -280,9 +280,10 @@ const convert = (choice, happening, game) => {
 };
 /**
  * Does all that the choice the tables call `key` does about `happening`, and then whatever may come of it. The engine
- *  emits `event:chosen` with the happening, the choice, the gold it came to, and whether it only came of another.
+ *  emits `event:chosen` with the happening, the choice, the gold it came to, whether it only came of another, and
+ *  whether a person was asked and chose it.
  */
-const carryOut = (key, happening, game, isFurther) => {
+const carryOut = (key, happening, game, isFurther, isAsked) => {
     var _a, _b, _c, _d, _e;
     const choice = (0, eventTable_1.choiceCalled)(key), player = happening.player(), other = happening.other(), { espionagePoints = 0, freeUnitSupport = 0, inflationMod = 0 } = choice, cities = (0, choices_1.citiesOf)(choice, happening, game), city = (0, choices_1.cityOf)(choice, happening), learnt = (0, choices_1.advanceFor)(choice, happening, game), gold = pay(choice, happening, game);
     if (espionagePoints !== 0 && other !== null) {
@@ -315,11 +316,16 @@ const carryOut = (key, happening, game, isFurther) => {
     if (choice.pickOtherPlayerCity && city) {
         (0, settle_1.settle)(city, game);
     }
-    game.engine.emit('event:chosen', happening, key, { gold, isFurther, learnt });
+    game.engine.emit('event:chosen', happening, key, {
+        gold,
+        isAsked,
+        isFurther,
+        learnt,
+    });
     Object.entries((_c = choice.additionalEvents) !== null && _c !== void 0 ? _c : {}).forEach(([further, percent]) => {
         if ((0, choices_1.mayChoose)(further, happening, game) &&
             Math.floor(game.rng() * 100) < percent) {
-            carryOut(further, happening, game, true);
+            carryOut(further, happening, game, true, false);
         }
     });
     // What goes on happening where it did, unless that was the end of it.
@@ -337,7 +343,7 @@ const carryOut = (key, happening, game, isFurther) => {
         })));
     }
 };
-const choose = (key, happening, game) => carryOut(key, happening, game, false);
+const choose = (key, happening, game, isAsked = false) => carryOut(key, happening, game, false, isAsked);
 exports.choose = choose;
 exports.default = exports.choose;
 //# sourceMappingURL=carryOut.js.map

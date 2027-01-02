@@ -491,13 +491,15 @@ const convert = (
 
 /**
  * Does all that the choice the tables call `key` does about `happening`, and then whatever may come of it. The engine
- *  emits `event:chosen` with the happening, the choice, the gold it came to, and whether it only came of another.
+ *  emits `event:chosen` with the happening, the choice, the gold it came to, whether it only came of another, and
+ *  whether a person was asked and chose it.
  */
 const carryOut = (
   key: string,
   happening: Happening,
   game: Game,
-  isFurther: boolean
+  isFurther: boolean,
+  isAsked: boolean
 ): void => {
   const choice = choiceCalled(key),
     player = happening.player(),
@@ -546,7 +548,12 @@ const carryOut = (
     settle(city, game);
   }
 
-  game.engine.emit('event:chosen', happening, key, { gold, isFurther, learnt });
+  game.engine.emit('event:chosen', happening, key, {
+    gold,
+    isAsked,
+    isFurther,
+    learnt,
+  });
 
   Object.entries(choice.additionalEvents ?? {}).forEach(
     ([further, percent]) => {
@@ -554,7 +561,7 @@ const carryOut = (
         mayChoose(further, happening, game) &&
         Math.floor(game.rng() * 100) < percent
       ) {
-        carryOut(further, happening, game, true);
+        carryOut(further, happening, game, true, false);
       }
     }
   );
@@ -579,7 +586,11 @@ const carryOut = (
   }
 };
 
-export const choose = (key: string, happening: Happening, game: Game): void =>
-  carryOut(key, happening, game, false);
+export const choose = (
+  key: string,
+  happening: Happening,
+  game: Game,
+  isAsked: boolean = false
+): void => carryOut(key, happening, game, false, isAsked);
 
 export default choose;
