@@ -29,6 +29,9 @@ const LOW_WALLS = 10;
 /** And the chance at which one goes on with an assault that has begun. */
 exports.FAIR_CHANCE = 0.3;
 const isSiegeEngine = (unit) => { var _a; return ((_a = (0, unitTable_1.unitEntry)(unit.constructor)) === null || _a === void 0 ? void 0 : _a.combatType) === 'Siege'; };
+/** Attacks whoever's on `tile`, unless that would break a peace: a sneak attack is an attack too. */
+const attack = (unit, tile) => !unit.actions(tile).some((action) => action instanceof Actions_1.SneakAttack) &&
+    (0, giveOrder_1.default)(unit, tile, Actions_1.Attack);
 /** Goes on to `tile`, and waits there or wherever it gets to. */
 const march = (unit, tile) => (unit.tile() !== tile &&
     (0, giveOrder_1.default)(unit, tile, tile.isNeighbourOf(unit.tile()) ? Actions_1.Move : Actions_1.GoTo)) ||
@@ -55,7 +58,9 @@ class Sieges extends Strategy_1.default {
             return false;
         }
         const siege = (0, sieges_1.siegeOf)(player, game);
-        if (siege === null) {
+        // Nor is it for those on other land.
+        if (siege === null ||
+            !(0, sieges_1.walkableFrom)(siege.camp.tile(), game).has(unit.tile())) {
             return false;
         }
         return (__classPrivateFieldGet(this, _Sieges_instances, "m", _Sieges_takesOn).call(this, unit, player) ||
@@ -70,7 +75,7 @@ _Sieges_game = new WeakMap(), _Sieges_instances = new WeakSet(), _Sieges_takesOn
         .tile()
         .getNeighbours()
         .filter((tile) => game.cities.getByTile(tile) === null)
-        .map((tile) => ({ tile, others: (0, sieges_1.holding)(tile, player, game) }))
+        .map((tile) => ({ tile, others: (0, sieges_1.foesOn)(tile, player, game) }))
         .filter(({ others }) => others.length > 0)
         .map(({ others, tile }) => ({
         tile,
@@ -78,7 +83,7 @@ _Sieges_game = new WeakMap(), _Sieges_instances = new WeakSet(), _Sieges_takesOn
     }))
         .filter(({ chance }) => chance >= exports.GOOD_CHANCE)
         .sort((a, b) => b.chance - a.chance);
-    return best !== undefined && (0, giveOrder_1.default)(unit, best.tile, Actions_1.Attack);
+    return best !== undefined && attack(unit, best.tile);
 }, _Sieges_gathers = function _Sieges_gathers(unit, siege, player) {
     const game = __classPrivateFieldGet(this, _Sieges_game, "f"), camp = siege.camp.tile();
     if (unit.tile() === camp &&
@@ -92,8 +97,17 @@ _Sieges_game = new WeakMap(), _Sieges_instances = new WeakSet(), _Sieges_takesOn
     }
     return march(unit, camp);
 }, _Sieges_storms = function _Sieges_storms(unit, siege, player) {
-    const game = __classPrivateFieldGet(this, _Sieges_game, "f"), { outside, target } = siege, turn = game.turn.value(), others = (0, sieges_1.holding)(target.tile(), player, game);
-    if (!(0, sieges_1.isOpen)(siege, player, game)) {
+    const game = __classPrivateFieldGet(this, _Sieges_game, "f"), { target } = siege, turn = game.turn.value(), others = (0, sieges_1.holding)(target.tile(), player, game);
+    if (!(0, sieges_1.isOpen)(siege, player, game) ||
+        (siege.stormed !== turn && (0, sieges_1.isOverlong)(siege, game))) {
+        return __classPrivateFieldGet(this, _Sieges_instances, "m", _Sieges_givesUp).call(this, unit, siege, player);
+    }
+    // Somebody has got there first.
+    if ((0, sieges_1.holding)(siege.outside, player, game).length > 0) {
+        siege.outside = (0, sieges_1.outsideOf)(target, siege.camp.tile(), player, game);
+    }
+    const { outside } = siege;
+    if (outside === null) {
         return __classPrivateFieldGet(this, _Sieges_instances, "m", _Sieges_givesUp).call(this, unit, siege, player);
     }
     if (others.length === 0 &&
@@ -147,12 +161,15 @@ _Sieges_game = new WeakMap(), _Sieges_instances = new WeakSet(), _Sieges_takesOn
             return;
         }
         spent.add(next.unit);
-        (0, giveOrder_1.default)(next.unit, tile, others.length > 0 ? Actions_1.Attack : Actions_1.CaptureCity);
+        if (others.length > 0) {
+            attack(next.unit, tile);
+        }
+        else {
+            (0, giveOrder_1.default)(next.unit, tile, Actions_1.CaptureCity);
+        }
     }
 }, _Sieges_givesUp = function _Sieges_givesUp(unit, siege, player) {
-    siege.outside = null;
-    siege.stormed = null;
-    siege.since = __classPrivateFieldGet(this, _Sieges_game, "f").turn.value();
+    (0, sieges_1.giveUp)(siege, player, __classPrivateFieldGet(this, _Sieges_game, "f"));
     return march(unit, siege.camp.tile());
 };
 /** Calls those of `player`'s soldiers that are resting in its cities and can be spared to the siege there is, if there is one. */

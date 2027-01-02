@@ -1,6 +1,16 @@
-import { Archer, Catapult, Swordman, Warrior } from '../unit/Units';
+import {
+  Archer,
+  Catapult,
+  Galley,
+  Infantry,
+  Longbowman,
+  Scout,
+  Swordman,
+  Warrior,
+} from '../unit/Units';
 import { BombardCity } from '../unit/BombardCity';
 import { CityWalls } from '../buildings/Buildings';
+import { Grassland, Mountains, Ocean } from '../world/Terrains';
 import Contact from '@civ-clone/base-diplomacy-interaction-contact/Contact';
 import Player from '@civ-clone/core-player/Player';
 import PlayerAction from '@civ-clone/core-player/PlayerAction';
@@ -8,10 +18,12 @@ import Tile from '@civ-clone/core-world/Tile';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
 import Unit from '@civ-clone/core-unit/Unit';
 import { Peace } from '@civ-clone/library-diplomacy/Declarations';
+import { areEnemies } from '../diplomacy/lib/enemies';
 import { cityDefence } from '../culture/lib/defence';
 import { expect } from 'chai';
 import { plan } from '../diplomacy/lib/wars';
 import { play as shared } from './lib/play';
+import { register as registerDiplomacy } from '../diplomacy/registerRules';
 import { register } from '../computer-player/registerRules';
 import {
   FEWEST,
@@ -23,8 +35,8 @@ import {
 } from '../computer-player/lib/sieges';
 
 /** A city of each of theirs on the one land, a Warrior in `player`'s, and the two at war. */
-const play = async (seed = 1) => {
-  const played = await shared(seed),
+const play = async (seed = 1, terrain?: Parameters<typeof shared>[1]) => {
+  const played = await shared(seed, terrain),
     { found, game, place, player, rival } = played;
 
   register(game);
@@ -109,6 +121,7 @@ describe('sieges', (): void => {
     expect(soldiersWanted(player, game)).to.equal(0);
 
     plan(player, rival, 'total', game);
+    game.turn.increment();
     expect(siegeOf(player, game)!.target === theirs).to.equal(true);
     await march();
     await march();
@@ -222,6 +235,113 @@ describe('sieges', (): void => {
     expect(left[0]).to.equal(46);
     expect(left[left.length - 1]).to.be.at.most(10);
     expect(catapults.some((unit) => !unit.destroyed())).to.equal(true);
+  });
+});
+
+describe('what a siege leaves alone', (): void => {
+  it('should fall on nobody it is at peace with', async (): Promise<void> => {
+    const { found, game, barbarians, luck, march, place, player, rival } =
+      await play();
+
+    registerDiplomacy(game);
+    game.interactions.register(new Peace(player, rival, game.rules));
+    found(barbarians, 5, 5);
+
+    const swordsman = place(Swordman, player, 2, 1),
+      bystanders = [place(Warrior, rival, 3, 1), place(Scout, rival, 2, 0)];
+
+    luck(0.999);
+    await march();
+    expect(siegeOf(player, game)!.target.player() === barbarians).to.equal(
+      true
+    );
+    expect(bystanders.some((unit) => unit.destroyed())).to.equal(false);
+    expect(swordsman.destroyed()).to.equal(false);
+    expect(areEnemies(player, rival, game)).to.equal(false);
+
+    // A Barbarian there is fair game.
+    const raider = place(Warrior, barbarians, 1, 2);
+
+    for (let turn = 0; turn < 3; turn++) {
+      await march();
+    }
+
+    expect(raider.destroyed()).to.equal(true);
+  });
+
+  it('should take a city with only a ship in port', async (): Promise<void> => {
+    const { luck, march, place, player, rival, theirs } = await play(1, (x) =>
+      x === 6 ? new Ocean() : new Grassland()
+    );
+
+    place(Galley, rival, 5, 3);
+    [1, 2, 3].forEach(() => place(Swordman, player, 1, 3));
+    luck(0.999);
+
+    for (let turn = 0; turn < 12 && theirs.player() === rival; turn++) {
+      await march();
+    }
+
+    expect(theirs.player() === player || theirs.destroyed()).to.equal(true);
+  });
+
+  it('should go for nothing it cannot walk to', async (): Promise<void> => {
+    const { found, game, player, barbarians } = await play(1, (x) =>
+      x === 3 ? new Mountains() : x === 8 ? new Ocean() : new Grassland()
+    );
+
+    expect(siegeOf(player, game)).to.equal(null);
+
+    const near = found(barbarians, 1, 6);
+
+    game.turn.increment();
+    expect(siegeOf(player, game)!.target === near).to.equal(true);
+  });
+
+  it('should find another place to gather when theirs is taken', async (): Promise<void> => {
+    const { game, march, place, player, rival } = await play();
+
+    [1, 2, 3].forEach(() => place(Swordman, player, 1, 3));
+    place(Warrior, rival, 5, 3);
+    await march();
+
+    const before = siegeOf(player, game)!.outside!;
+
+    [1, 2, 3].forEach(() => place(Infantry, rival, before.x(), before.y()));
+    await march();
+
+    const { outside } = siegeOf(player, game)!;
+
+    expect(outside === null || outside === before).to.equal(false);
+  });
+
+  it('should give up in the end with siege engines too, and try another city', async (): Promise<void> => {
+    const { found, game, march, place, player, rival, theirs } = await play();
+
+    place(Catapult, player, 1, 3);
+    [1, 2, 3, 4].forEach(() => place(Swordman, player, 1, 3));
+    new CityWalls(theirs, game.rules);
+    place(Warrior, rival, 5, 3);
+    await march();
+    await march();
+    expect(siegeOf(player, game)!.target === theirs).to.equal(true);
+
+    for (let i = 0; i < 12; i++) {
+      place(Longbowman, rival, 5, 3);
+    }
+
+    const other = found(rival, 5, 6);
+
+    for (
+      let turn = 0;
+      turn < 45 && siegeOf(player, game)?.target === theirs;
+      turn++
+    ) {
+      game.rules.process(TurnStart, rival);
+      await march();
+    }
+
+    expect(siegeOf(player, game)?.target === other).to.equal(true);
   });
 });
 

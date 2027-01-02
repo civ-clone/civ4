@@ -1,4 +1,11 @@
-import { Attack, CaptureCity, GoTo, Move, NoOrders } from '../../unit/Actions';
+import {
+  Attack,
+  CaptureCity,
+  GoTo,
+  Move,
+  NoOrders,
+  SneakAttack,
+} from '../../unit/Actions';
 import {
   BATTERING,
   LINGER,
@@ -6,12 +13,16 @@ import {
   areEnough,
   canGo,
   chanceAgainst,
+  foesOn,
   gatheredOn,
+  giveUp,
   holding,
   isOpen,
+  isOverlong,
   isSoldier,
   outsideOf,
   siegeOf,
+  walkableFrom,
 } from '../lib/sieges';
 import { BombardCity } from '../../unit/BombardCity';
 import { Game } from '@civ-clone/core-game';
@@ -37,6 +48,11 @@ export const FAIR_CHANCE = 0.3;
 
 const isSiegeEngine = (unit: Unit): boolean =>
   unitEntry(unit.constructor as typeof Unit)?.combatType === 'Siege';
+
+/** Attacks whoever's on `tile`, unless that would break a peace: a sneak attack is an attack too. */
+const attack = (unit: Unit, tile: Tile): boolean =>
+  !unit.actions(tile).some((action) => action instanceof SneakAttack) &&
+  giveOrder(unit, tile, Attack);
 
 /** Goes on to `tile`, and waits there or wherever it gets to. */
 const march = (unit: Unit, tile: Tile): boolean =>
@@ -76,7 +92,11 @@ export class Sieges extends Strategy {
 
     const siege = siegeOf(player, game);
 
-    if (siege === null) {
+    // Nor is it for those on other land.
+    if (
+      siege === null ||
+      !walkableFrom(siege.camp.tile(), game).has(unit.tile())
+    ) {
       return false;
     }
 
@@ -95,7 +115,7 @@ export class Sieges extends Strategy {
         .tile()
         .getNeighbours()
         .filter((tile) => game.cities.getByTile(tile) === null)
-        .map((tile) => ({ tile, others: holding(tile, player, game) }))
+        .map((tile) => ({ tile, others: foesOn(tile, player, game) }))
         .filter(({ others }) => others.length > 0)
         .map(({ others, tile }) => ({
           tile,
@@ -104,7 +124,7 @@ export class Sieges extends Strategy {
         .filter(({ chance }) => chance >= GOOD_CHANCE)
         .sort((a, b) => b.chance - a.chance);
 
-    return best !== undefined && giveOrder(unit, best.tile, Attack);
+    return best !== undefined && attack(unit, best.tile);
   }
 
   #gathers(unit: Unit, siege: Siege, player: Player): boolean {
@@ -130,11 +150,25 @@ export class Sieges extends Strategy {
 
   #storms(unit: Unit, siege: Siege, player: Player): boolean {
     const game = this.#game,
-      { outside, target } = siege,
+      { target } = siege,
       turn = game.turn.value(),
       others = holding(target.tile(), player, game);
 
-    if (!isOpen(siege, player, game)) {
+    if (
+      !isOpen(siege, player, game) ||
+      (siege.stormed !== turn && isOverlong(siege, game))
+    ) {
+      return this.#givesUp(unit, siege, player);
+    }
+
+    // Somebody has got there first.
+    if (holding(siege.outside!, player, game).length > 0) {
+      siege.outside = outsideOf(target, siege.camp.tile(), player, game);
+    }
+
+    const { outside } = siege;
+
+    if (outside === null) {
       return this.#givesUp(unit, siege, player);
     }
 
@@ -148,7 +182,7 @@ export class Sieges extends Strategy {
 
     if (unit.tile() !== outside) {
       // Those in camp who weren't there as the rest left go after them only if they're still at it.
-      return march(unit, outside!);
+      return march(unit, outside);
     }
 
     // The walls come down first, while there's anybody behind them, and the wait for that doesn't count.
@@ -218,14 +252,17 @@ export class Sieges extends Strategy {
       }
 
       spent.add(next.unit);
-      giveOrder(next.unit, tile, others.length > 0 ? Attack : CaptureCity);
+
+      if (others.length > 0) {
+        attack(next.unit, tile);
+      } else {
+        giveOrder(next.unit, tile, CaptureCity);
+      }
     }
   }
 
   #givesUp(unit: Unit, siege: Siege, player: Player): boolean {
-    siege.outside = null;
-    siege.stormed = null;
-    siege.since = this.#game.turn.value();
+    giveUp(siege, player, this.#game);
 
     return march(unit, siege.camp.tile());
   }

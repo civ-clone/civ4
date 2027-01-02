@@ -11,6 +11,8 @@ export declare const PATIENCE = 12;
 export declare const LINGER = 5;
 /** And how many turns after they set out they no longer wait for the walls to come down. */
 export declare const BATTERING = 15;
+/** How long they look elsewhere first, once they've given a city up. */
+export declare const REST = 20;
 /** How much of itself a soldier has left, or it rests first. */
 export declare const FIT = 0.6;
 /**
@@ -25,10 +27,11 @@ export type Siege = {
   /** The turn they began to gather in the one or the other. */
   since: number;
   target: City;
-  turn: number;
   /** The turn they last fell on the city. */
   stormed: number | null;
 };
+/** Everywhere that can be walked to from `start`, whoever is in the way. */
+export declare const walkableFrom: (start: Tile, game: Game) => Set<Tile>;
 /** Whether `unit` is one of those who take cities. */
 export declare const isSoldier: (
   unit: Unit,
@@ -42,6 +45,8 @@ export declare const holding: (
   player: Player,
   game: Game
 ) => Unit[];
+/** Whoever `player` can see on `tile` and is free to attack: nobody, if anybody there is at peace with them. */
+export declare const foesOn: (tile: Tile, player: Player, game: Game) => Unit[];
 /** How likely `unit` is to beat whoever of `others` is hardest for it to. */
 export declare const chanceAgainst: (
   unit: Unit,
@@ -71,6 +76,13 @@ export declare const outsideOf: (
 ) => Tile | null;
 /** The siege `player` is about, or null: looked at again each turn, and kept to while it can be. */
 export declare const siegeOf: (player: Player, game: Game) => Siege | null;
+/** They go back for more, or for another city if there's one they haven't lately given up. */
+export declare const giveUp: (siege: Siege, player: Player, game: Game) => void;
+/** Whether it's longer since they set out than any siege should take, getting there and all. */
+export declare const isOverlong: (
+  { camp, left, outside }: Siege,
+  game: Game
+) => boolean;
 /** Whether `player` is already at war with who holds `siege`'s city, rather than only getting ready to be. */
 export declare const isOpen: (
   { target }: Siege,
@@ -84,5 +96,5 @@ export declare const isSoldierType: (
 ) => boolean;
 /** How many soldiers `player` wants for the siege it's about: as many again as hold the city, and some over. */
 export declare const soldiersWanted: (player: Player, game: Game) => number;
-/** And how many it has that could go, hurt or not, or is training. */
+/** And how many it has that could walk there, hurt or not, or is training. */
 export declare const soldiersOf: (player: Player, game: Game) => number;
