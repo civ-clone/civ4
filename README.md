@@ -22,7 +22,8 @@ first, then Warlords', then the original game's, as the game does.
 ## Not yet
 
 - Air battles are to come: until then, aircraft go no further than a city, Fort or ship beside them. Executives and
-  spies' missions, a Great Spy's too, wait for their own rules, and nuclear weapons for the Manhattan Project.
+  spies' missions, a Great Spy's too, wait for their own rules. A nuclear weapon that isn't going off goes no further
+  than other aircraft.
 - A unit upgrades on its player's own land but not aboard a ship, where in the original it can there too.
 - A submarine or stealth ship in a city that's taken is lost, where in the original one that nobody saw stays there.
 - Ships at sea can't stop somebody pillaging there.
@@ -67,8 +68,9 @@ first, then Warlords', then the original game's, as the game does.
 - Units aboard a ship that sails don't heal, and Gunships can't get at the Workers in an enemy's city.
 - What's been done of a job is its workers', and goes with the last of them, where in the original it's the tile's. An
   order to go somewhere by rail stops a little short of a whole turn's moves.
-- The Manhattan Project, SDI and Bomb Shelters wait for nuclear weapons, and the Apostolic Palace has nothing yet to put
-  to anybody.
+- What nuclear weapons do, to whom and who minds follows how the original goes about it, and so, roughly, does when a
+  computer player makes one and where it's sent. They don't warm the world yet, nor can they be forbidden by a vote, and
+  one can't be wasted where there's nobody. The Apostolic Palace has nothing yet to put to anybody.
 - When a computer player's spaceship leaves follows how the original goes about it: once it's sure to arrive, or while
   it might beat one that's on its way. Which of its parts they build first, and how much they want the Internet, is
   ours. Of two ships due at once the one whose player comes first arrives, where in the original it's either.

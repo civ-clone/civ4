@@ -14,6 +14,7 @@ const Priorities_1 = require("@civ-clone/core-rule/Priorities");
 const Declarations_1 = require("@civ-clone/library-diplomacy/Declarations");
 const Priority_1 = require("@civ-clone/core-rule/Priority");
 const TurnStart_1 = require("@civ-clone/core-player/Rules/TurnStart");
+const Struck_1 = require("../../nuclear/Rules/Struck");
 const enemies_1 = require("../lib/enemies");
 const civilizations_1 = require("@civ-clone/base-game-end/lib/civilizations");
 const defines_1 = require("../../tables/defines");
@@ -27,7 +28,7 @@ const Revolt_1 = require("@civ-clone/base-territory/Revolt");
 const religions_1 = require("../../religion/lib/religions");
 const leaders_1 = require("../lib/leaders");
 /** What a battle won counts for in a war, and a city taken. */
-const WON_ATTACKING = defines_1.defines.WAR_SUCCESS_ATTACKING, WON_DEFENDING = defines_1.defines.WAR_SUCCESS_DEFENDING, CITY_TAKEN = defines_1.defines.WAR_SUCCESS_CITY_CAPTURING;
+const WON_ATTACKING = defines_1.defines.WAR_SUCCESS_ATTACKING, WON_DEFENDING = defines_1.defines.WAR_SUCCESS_DEFENDING, CITY_TAKEN = defines_1.defines.WAR_SUCCESS_CITY_CAPTURING, STRUCK = defines_1.defines.WAR_SUCCESS_NUKE;
 // What leaders come to hold for and against each other (`lib/attitude`): by the turn, and as things are done.
 const getRules = (game) => {
     const others = (...except) => (0, civilizations_1.civilizations)(game.players.entries(), game.rules).filter((player) => !except.includes(player)), 
@@ -94,6 +95,21 @@ const getRules = (game) => {
             // War's declared by the first blow, whoever it goes well for, and that counts in it.
             (0, wars_1.breakPeace)((attacked ? winner : loser).player(), (attacked ? loser : winner).player(), game);
             gain(winner.player(), loser.player(), attacked ? WON_ATTACKING : WON_DEFENDING);
+        })),
+        // Nobody it was used on forgets a nuclear weapon, nor does anybody who wished any of them no ill.
+        new Struck_1.default('civ4-diplomacy:unit/struck/remembered', new Effect_1.default((unit, tile, struck) => {
+            const by = unit.player(), victims = struck.filter((victim) => !(0, isBarbarian_1.default)(victim));
+            if ((0, isBarbarian_1.default)(by)) {
+                return;
+            }
+            victims.forEach((victim) => {
+                gain(by, victim, STRUCK);
+                (0, base_attitude_1.remember)(game, victim, by, 'NukedUs', 1);
+            });
+            others(by, ...victims)
+                .filter((friend) => victims.some((victim) => (0, hasMet_1.hasMet)(friend, victim, game) &&
+                (0, attitude_1.feelsAtLeast)(friend, victim, 'Cautious', game)))
+                .forEach((friend) => (0, base_attitude_1.remember)(game, friend, by, 'NukedFriend', 1));
         })),
         new Captured_1.default('civ4-diplomacy:city/captured/war-success', new Criterion_1.default((city, captor, loser, cause) => !(0, Revolt_1.isRevolt)(cause)), new Effect_1.default((city, captor, loser) => {
             (0, wars_1.breakPeace)(captor, loser, game);

@@ -552,10 +552,11 @@ describe('attacks', (): void => {
     // It never takes one.
     expect(gunship.tile() === at(2, 2)).to.equal(true);
     expect(city.player() === rival).to.equal(true);
-    expect(orders(gunship, 3, 2)).to.not.include.any.members([
-      'Attack',
-      'CaptureCity',
-    ]);
+    expect(
+      orders(gunship, 3, 2).filter((name) =>
+        ['Attack', 'CaptureCity'].includes(name)
+      )
+    ).to.eql([]);
 
     order(tank, 'CaptureCity', 3, 2);
     expect(city.player() === player).to.equal(true);
@@ -705,10 +706,11 @@ describe('attacks', (): void => {
     place(Warrior, barbarians, 3, 2);
     expect(orders(tank, 3, 2)).to.include('Attack');
     game.interactions.register(new Peace(player, rival));
-    expect(orders(tank, 3, 2)).not.to.include.any.members([
-      'Attack',
-      'SneakAttack',
-    ]);
+    expect(
+      orders(tank, 3, 2).filter((name) =>
+        ['Attack', 'SneakAttack'].includes(name)
+      )
+    ).to.eql([]);
     place(Warrior, rival, 2, 3);
     expect(orders(tank, 2, 3)).to.include('SneakAttack');
   });

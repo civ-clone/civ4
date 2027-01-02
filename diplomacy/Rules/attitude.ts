@@ -29,6 +29,8 @@ import Priority from '@civ-clone/core-rule/Priority';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
 import Unit from '@civ-clone/core-unit/Unit';
 import UnitAction from '@civ-clone/core-unit/Action';
+import Struck from '../../nuclear/Rules/Struck';
+import Tile from '@civ-clone/core-world/Tile';
 import { areEnemies } from '../lib/enemies';
 import { civilizations } from '@civ-clone/base-game-end/lib/civilizations';
 import { defines } from '../../tables/defines';
@@ -45,7 +47,8 @@ import { temperOf } from '../lib/leaders';
 /** What a battle won counts for in a war, and a city taken. */
 const WON_ATTACKING = defines.WAR_SUCCESS_ATTACKING,
   WON_DEFENDING = defines.WAR_SUCCESS_DEFENDING,
-  CITY_TAKEN = defines.WAR_SUCCESS_CITY_CAPTURING;
+  CITY_TAKEN = defines.WAR_SUCCESS_CITY_CAPTURING,
+  STRUCK = defines.WAR_SUCCESS_NUKE;
 
 // What leaders come to hold for and against each other (`lib/attitude`): by the turn, and as things are done.
 export const getRules = (
@@ -55,6 +58,7 @@ export const getRules = (
   | Captured
   | Created
   | DeclaredWar
+  | Struck
   | Defeated
   | TurnStart
 )[] => {
@@ -213,6 +217,32 @@ export const getRules = (
           loser.player(),
           attacked ? WON_ATTACKING : WON_DEFENDING
         );
+      })
+    ),
+    // Nobody it was used on forgets a nuclear weapon, nor does anybody who wished any of them no ill.
+    new Struck(
+      'civ4-diplomacy:unit/struck/remembered',
+      new Effect((unit: Unit, tile: Tile, struck: Player[]): void => {
+        const by = unit.player(),
+          victims = struck.filter((victim) => !isBarbarian(victim));
+
+        if (isBarbarian(by)) {
+          return;
+        }
+
+        victims.forEach((victim) => {
+          gain(by, victim, STRUCK);
+          remember(game, victim, by, 'NukedUs', 1);
+        });
+        others(by, ...victims)
+          .filter((friend) =>
+            victims.some(
+              (victim) =>
+                hasMet(friend, victim, game) &&
+                feelsAtLeast(friend, victim, 'Cautious', game)
+            )
+          )
+          .forEach((friend) => remember(game, friend, by, 'NukedFriend', 1));
       })
     ),
     new Captured(
