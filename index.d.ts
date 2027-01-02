@@ -1,3 +1,4 @@
+import './approaches';
 import './barbarians';
 import './buildings';
 import './city';

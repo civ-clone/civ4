@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.willTalk = exports.peacePrice = exports.peaceWorth = exports.warWorth = exports.oddsAgainst = exports.plan = exports.endWar = exports.breakPeace = exports.goToWar = exports.mayDeclareWar = exports.isPeaceSworn = exports.planFor = exports.plansOf = exports.enemiesOf = exports.atWarWith = void 0;
+exports.willTalk = exports.peacePrice = exports.peaceWorth = exports.warWorth = exports.oddsAgainst = exports.plan = exports.endWar = exports.breakPeace = exports.goToWar = exports.mayDeclareWar = exports.promisePeace = exports.isPeaceSworn = exports.planFor = exports.plansOf = exports.enemiesOf = exports.atWarWith = void 0;
 const Declarations_1 = require("@civ-clone/library-diplomacy/Declarations");
 const attitude_1 = require("./attitude");
 const WarPlan_1 = require("../WarPlan");
@@ -32,12 +32,20 @@ exports.plansOf = plansOf;
 /** What `player` has in mind for `other`, if it chose to fight them. */
 const planFor = (player, other, game) => { var _a; return (_a = (0, exports.plansOf)(player, game).find((plan) => plan.against() === other)) !== null && _a !== void 0 ? _a : null; };
 exports.planFor = planFor;
-/** Whether the two ended a war so lately that neither may go back on it. */
-const isPeaceSworn = (player, other, game) => game.interactions
+/** Whether the two ended a war so lately that neither may go back on it, or one gave the other what it asked for. */
+const isPeaceSworn = (player, other, game) => (game.interactions
     .getByPlayers(player, other)
     .some((interaction) => interaction instanceof Declarations_1.War) &&
-    (0, base_attitude_1.remembered)(game, player, other, attitude_1.TURNS.peace) < defines_1.defines.PEACE_TREATY_LENGTH;
+    (0, base_attitude_1.remembered)(game, player, other, attitude_1.TURNS.peace) <
+        defines_1.defines.PEACE_TREATY_LENGTH) ||
+    [
+        [player, other],
+        [other, player],
+    ].some(([holder, toward]) => (0, base_attitude_1.remembered)(game, holder, toward, attitude_1.PEACE_PROMISED) > game.turn.value());
 exports.isPeaceSworn = isPeaceSworn;
+/** Neither of the two goes to war with the other for as long as a peace is kept. */
+const promisePeace = (player, other, game) => (0, base_attitude_1.setRemembered)(game, player, other, attitude_1.PEACE_PROMISED, game.turn.value() + defines_1.defines.PEACE_TREATY_LENGTH);
+exports.promisePeace = promisePeace;
 /** Whether `player` may declare war on `other`. */
 const mayDeclareWar = (player, other, game) => player !== other &&
     (0, hasMet_1.hasMet)(player, other, game) &&

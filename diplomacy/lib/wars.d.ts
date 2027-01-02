@@ -16,17 +16,23 @@ export declare const planFor: (
   other: Player,
   game: Pick<Game, 'interactions'>
 ) => WarPlan | null;
-/** Whether the two ended a war so lately that neither may go back on it. */
+/** Whether the two ended a war so lately that neither may go back on it, or one gave the other what it asked for. */
 export declare const isPeaceSworn: (
   player: Player,
   other: Player,
-  game: Pick<Game, 'extension' | 'interactions'>
+  game: Pick<Game, 'extension' | 'interactions' | 'turn'>
 ) => boolean;
+/** Neither of the two goes to war with the other for as long as a peace is kept. */
+export declare const promisePeace: (
+  player: Player,
+  other: Player,
+  game: Pick<Game, 'interactions' | 'rules' | 'turn'>
+) => void;
 /** Whether `player` may declare war on `other`. */
 export declare const mayDeclareWar: (
   player: Player,
   other: Player,
-  game: Pick<Game, 'extension' | 'interactions'>
+  game: Pick<Game, 'extension' | 'interactions' | 'turn'>
 ) => boolean;
 /** `player` declares war on `other`, if it may. */
 export declare const goToWar: (

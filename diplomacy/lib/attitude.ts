@@ -319,6 +319,9 @@ export const attitudeReasons = (
   ].filter(({ value }) => value !== 0);
 };
 
+/** What somebody promised `holder`'s peace by giving it what it asked for is remembered by: the turn it's until. */
+export const PEACE_PROMISED = 'peace-promised-until';
+
 /** How `holder` feels about `toward`, all told. */
 export const attitudeOf = (
   holder: Player,
@@ -354,6 +357,16 @@ export const attitudeLevel = (
   toward: Player,
   game: Game
 ): AttitudeLevel => levelFor(attitudeOf(holder, toward, game));
+
+/** Whoever `holder`'s leader likes least of all it has met, if it has anything against any of them. */
+export const worstEnemyOf = (holder: Player, game: Game): Player | null =>
+  civilizations(game.players.entries(), game.rules)
+    .filter((other) => other !== holder && hasMet(holder, other, game))
+    .map((other): [Player, number] => [other, attitudeOf(holder, other, game)])
+    .filter(([, attitude]) =>
+      ['Annoyed', 'Furious'].includes(levelFor(attitude))
+    )
+    .sort(([, one], [, other]) => one - other)[0]?.[0] ?? null;
 
 /** Whether `holder` feels at least `level` about `toward`. */
 export const feelsAtLeast = (

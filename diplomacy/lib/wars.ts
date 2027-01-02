@@ -1,11 +1,17 @@
 import { War } from '@civ-clone/library-diplomacy/Declarations';
-import { TURNS, WAR_SUCCESS, attitudeLevel, attitudeLevels } from './attitude';
+import {
+  PEACE_PROMISED,
+  TURNS,
+  WAR_SUCCESS,
+  attitudeLevel,
+  attitudeLevels,
+} from './attitude';
 import WarPlan, { WarAim } from '../WarPlan';
 import {
   declareWar,
   makePeace,
 } from '@civ-clone/base-diplomacy/lib/declareWar';
-import { remembered } from '@civ-clone/base-attitude';
+import { remembered, setRemembered } from '@civ-clone/base-attitude';
 import { Game } from '@civ-clone/core-game';
 import Player from '@civ-clone/core-player/Player';
 import { apart } from '../../world/lib/apart';
@@ -55,22 +61,44 @@ export const planFor = (
 ): WarPlan | null =>
   plansOf(player, game).find((plan) => plan.against() === other) ?? null;
 
-/** Whether the two ended a war so lately that neither may go back on it. */
+/** Whether the two ended a war so lately that neither may go back on it, or one gave the other what it asked for. */
 export const isPeaceSworn = (
   player: Player,
   other: Player,
-  game: Pick<Game, 'extension' | 'interactions'>
+  game: Pick<Game, 'extension' | 'interactions' | 'turn'>
 ): boolean =>
-  game.interactions
+  (game.interactions
     .getByPlayers(player, other)
     .some((interaction) => interaction instanceof War) &&
-  remembered(game, player, other, TURNS.peace) < defines.PEACE_TREATY_LENGTH;
+    remembered(game, player, other, TURNS.peace) <
+      defines.PEACE_TREATY_LENGTH) ||
+  [
+    [player, other],
+    [other, player],
+  ].some(
+    ([holder, toward]) =>
+      remembered(game, holder, toward, PEACE_PROMISED) > game.turn.value()
+  );
+
+/** Neither of the two goes to war with the other for as long as a peace is kept. */
+export const promisePeace = (
+  player: Player,
+  other: Player,
+  game: Pick<Game, 'interactions' | 'rules' | 'turn'>
+): void =>
+  setRemembered(
+    game,
+    player,
+    other,
+    PEACE_PROMISED,
+    game.turn.value() + defines.PEACE_TREATY_LENGTH
+  );
 
 /** Whether `player` may declare war on `other`. */
 export const mayDeclareWar = (
   player: Player,
   other: Player,
-  game: Pick<Game, 'extension' | 'interactions'>
+  game: Pick<Game, 'extension' | 'interactions' | 'turn'>
 ): boolean =>
   player !== other &&
   hasMet(player, other, game) &&
