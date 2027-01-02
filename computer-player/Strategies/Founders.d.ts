@@ -12,9 +12,12 @@ export declare const WORTH_ONE = 5;
 export declare class Founders extends Strategy {
   #private;
   constructor(game: Game);
-  /** What `building` would bring `player` in a turn, or nothing for what this has no say in. */
+  /**
+   * What `building` would bring in `player` a turn, by the city it'd stand in, or nothing for what this has no say in: a
+   *  corporation opens where it's founded, whether or not it does well there.
+   */
   private worthOf;
-  /** The best of them all for `unit` to see to, and where it's as good in several places, the nearest. */
+  /** The best of them all for `unit` to see to, and where it's as good in several places, the one they were on their way to, or else the nearest. */
   private bestFor;
   /** The same, worked out once a turn, and again once it can't be done any more. */
   private targetFor;

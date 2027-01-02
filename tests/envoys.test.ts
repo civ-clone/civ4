@@ -1,6 +1,7 @@
 import '../index';
 import BeforeTurn from '@civ-clone/core-strategy-ai-client/PlayerActions/BeforeTurn';
 import Founders from '../computer-player/Strategies/Founders';
+import { costsOf } from '../treasury/lib/costs';
 import CityBuild from '@civ-clone/core-city-build/CityBuild';
 import { Courthouse } from '../buildings/Buildings';
 import PlayerResearch from '@civ-clone/core-science/PlayerResearch';
@@ -13,6 +14,7 @@ import { register as registerDiplomacy } from '../diplomacy/registerRules';
 import { Peace } from '@civ-clone/library-diplomacy/Declarations';
 import { Iron } from '../resources/Resources';
 import {
+  GreatArtist,
   GreatEngineer,
   GreatMerchant,
   GreatProphet,
@@ -36,7 +38,12 @@ import {
   branchesToCome,
   paidFromAbroad,
 } from '../computer-player/lib/branches';
-import { corporationsIn, openIn } from '../corporations/lib/corporations';
+import {
+  corporationsIn,
+  madeIn,
+  openIn,
+  suppliesIn,
+} from '../corporations/lib/corporations';
 import { foundedCorporations } from '../corporations/FoundedCorporation';
 import { foundReligion } from '../religion/lib/found';
 import { religionsIn } from '../religion/lib/religions';
@@ -228,6 +235,100 @@ describe('computer players with something to spread', (): void => {
 
     // And a city to trade with, once there's nothing to found.
     expect(merchant.destroyed()).to.equal(true);
+  });
+
+  it('should have only one of two found it, and go on with the turn', async (): Promise<void> => {
+    const played = await play(),
+      { cities, found, game, lay, place, player } = played,
+      engineers = [0, 1].map(() => place(GreatEngineer, player, 1, 1));
+
+    lay(cities[0], cities[1], found(player, 1, 4));
+    await turns(played, 1);
+    expect(
+      game.extension(foundedCorporations).called('MiningInc') === null
+    ).to.equal(false);
+    expect(engineers[0].destroyed()).to.equal(true);
+  });
+
+  it('should have nobody’s golden age take who’s on their way to found one', async (): Promise<void> => {
+    const played = await play(),
+      { cities, found, game, lay, place, player } = played;
+
+    lay(cities[0], cities[1], found(player, 1, 4));
+
+    // A second one takes two.
+    place(GreatArtist, player, 1, 1);
+    await turns(played, 1);
+
+    const engineer = place(GreatEngineer, player, 6, 1),
+      artist = place(GreatArtist, player, 1, 1);
+
+    await turns(played, 1);
+    expect(engineer.destroyed()).to.equal(false);
+    expect(engineer.tile().x()).to.be.lessThan(6);
+    await turns(played, 3);
+    expect(
+      game.extension(foundedCorporations).called('MiningInc') === null
+    ).to.equal(false);
+    expect(artist.player() === player).to.equal(true);
+  });
+
+  it('should reckon a branch as what it really costs, and leave alone one that loses', async (): Promise<void> => {
+    const { cities, game, headquarters, lay, player } = await play(),
+      [home, other] = cities,
+      paid = (): number =>
+        costsOf(player, game).reduce((total, { value }) => total - value, 0),
+      gains = branchWorth;
+
+    lay(home, other);
+    headquarters(home);
+    game.turn.set(400);
+
+    for (let size = 1; size < 20; size++) {
+      game.cityGrowth.getByCity(other).grow();
+    }
+
+    const before = paid(),
+      made = suppliesIn(other, mining, game),
+      worth = gains(other, mining, game);
+
+    openIn(other, mining, game);
+
+    const cost = paid() - before;
+
+    expect(made).to.be.greaterThan(0);
+    expect(
+      madeIn(other, mining, game).production * 1.5 +
+        mining.headquarterCommerces.gold -
+        worth
+    ).to.be.closeTo(cost, 1.5);
+  });
+
+  it('should found one where it does well, and not where they happen to be', async (): Promise<void> => {
+    const played = await play(),
+      { at, cities, found, game, lay, place, player } = played,
+      big = found(player, 1, 4),
+      more = [found(player, 3, 3), found(player, 5, 2)];
+
+    lay(...cities.slice(0, 2), big, ...more);
+
+    for (let size = 1; size < 20; size++) {
+      game.cityGrowth.getByCity(big).grow();
+    }
+
+    expect(branchGain(player, big, mining, game, true)).to.be.lessThan(0);
+    place(GreatEngineer, player, 1, 4);
+    await turns(played, 6);
+
+    const seat = game
+      .extension(foundedCorporations)
+      .called('MiningInc')
+      ?.headquarters();
+
+    expect(seat === null || seat === undefined).to.equal(false);
+    expect(seat === big).to.equal(false);
+    expect(corporationsIn(big, game)).to.eql([]);
+    expect(at(1, 4) === big.tile()).to.equal(true);
   });
 
   it('should have a Great Prophet put up a shrine where its religion began', async (): Promise<void> => {

@@ -6,6 +6,9 @@ exports.register = exports.PATIENCE = void 0;
 //  found, several start a golden age, and whoever's left with nothing to do joins the city that makes most of them.
 const Units_1 = require("../unit/Units");
 const Founders_1 = require("./Strategies/Founders");
+const SpokenFor_1 = require("../great-people/Rules/SpokenFor");
+const Effect_1 = require("@civ-clone/core-rule/Effect");
+const isHuman_1 = require("@civ-clone/base-difficulty/lib/isHuman");
 const HurryWithGreatEngineers_1 = require("@civ-clone/base-strategy-great-person/Strategies/HurryWithGreatEngineers");
 const SettleGreatPeople_1 = require("@civ-clone/base-strategy-great-person/Strategies/SettleGreatPeople");
 const StartGoldenAgesWithGreatPeople_1 = require("@civ-clone/base-strategy-great-person/Strategies/StartGoldenAgesWithGreatPeople");
@@ -27,6 +30,8 @@ const register = (game) => {
         patience: exports.PATIENCE,
         use: 'join',
     });
+    // Nor does anybody else's golden age take them.
+    game.rules.register(new SpokenFor_1.default('civ4-computer-player:unit/spoken-for', new Effect_1.default((unit) => !(0, isHuman_1.default)(unit.player(), game.clients) && isNeeded(unit))));
     game.strategies.register(founding, hurrying, trading, settling, new StartGoldenAgesWithGreatPeople_1.default(game, {
         leave: (unit) => isNeeded(unit) || settling.wants(unit),
     }));

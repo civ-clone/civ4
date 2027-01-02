@@ -1,9 +1,10 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.branchesToCome = exports.paidFromAbroad = exports.branchesWorth = exports.branchGain = exports.branchWorth = void 0;
+exports.branchesToCome = exports.paidFromAbroad = exports.branchesWorth = exports.branchGain = exports.branchWorth = exports.paidForBranches = void 0;
 const corporations_1 = require("../../corporations/lib/corporations");
 const corporationTable_1 = require("../../corporations/corporationTable");
 const FoundedCorporation_1 = require("../../corporations/FoundedCorporation");
+const costs_1 = require("../../treasury/lib/costs");
 const upkeep_1 = require("../../corporations/lib/upkeep");
 const maintenance_1 = require("../../treasury/lib/maintenance");
 /** What each thing a branch makes is worth beside a gold, where it isn't as much. */
@@ -12,6 +13,16 @@ const WORTH = {
     food: 1.5,
     production: 1.5,
 };
+/** What of `amount`, in hundredths of a gold, `city` really costs its player: less what's been built there saves, and more as everything gets dearer. */
+const paidFor = (city, amount, game) => (amount *
+    (0, maintenance_1.maintenancePercent)(city, game) *
+    (100 + (0, costs_1.inflationFor)(city.player(), game))) /
+    1000000;
+/** What all the branches in `player`'s cities cost them a turn. */
+const paidForBranches = (player, game) => game.cities
+    .getByPlayer(player)
+    .reduce((total, city) => total + paidFor(city, (0, upkeep_1.branchesCost)(city, game), game), 0);
+exports.paidForBranches = paidForBranches;
 /**
  * What a branch of `corporation` in `city` would be worth to its player a turn, in about as much as a gold is, less what it costs: more for
  *  whoever `runs` it. Ours.
@@ -20,8 +31,7 @@ const branchWorth = (city, corporation, game, runs = (0, corporations_1.isRunBy)
     ? 0
     : Object.entries((0, corporations_1.madeIn)(city, corporation, game)).reduce((total, [kind, amount]) => { var _a; return total + amount * ((_a = WORTH[kind]) !== null && _a !== void 0 ? _a : 1); }, 0) +
         (runs ? corporation.headquarterCommerces.gold : 0) -
-        ((0, upkeep_1.branchCost)(city, corporation, game) * (0, maintenance_1.maintenancePercent)(city, game)) /
-            10000;
+        paidFor(city, (0, upkeep_1.branchCost)(city, corporation, game), game);
 exports.branchWorth = branchWorth;
 /**
  * What `player` would be the better for a turn with a branch of `corporation` in `city`, theirs or another's: less what
@@ -38,7 +48,7 @@ const branchGain = (player, city, corporation, game, runs = (0, corporations_1.i
             ? each.headquarterCommerces.gold
             : 0;
     return (0, corporations_1.corporationsIn)(city, game)
-        .filter((other) => (0, corporationTable_1.isRival)(corporation, other))
+        .filter((other) => (0, corporationTable_1.isRival)(corporation, other) && (0, corporations_1.isLetIn)(city.player(), other, game))
         .reduce((gain, other) => gain - worth(other, (0, corporations_1.isRunBy)(player, other, game)), worth(corporation, runs));
 };
 exports.branchGain = branchGain;

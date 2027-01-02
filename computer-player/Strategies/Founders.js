@@ -40,34 +40,44 @@ class Founders extends Strategy_1.default {
         _Founders_game.set(this, void 0);
         __classPrivateFieldSet(this, _Founders_game, game, "f");
     }
-    /** What `building` would bring `player` in a turn, or nothing for what this has no say in. */
+    /**
+     * What `building` would bring in `player` a turn, by the city it'd stand in, or nothing for what this has no say in: a
+     *  corporation opens where it's founded, whether or not it does well there.
+     */
     worthOf(building, player) {
         const { foundsCorporation, globalReligionCommerce } = (0, buildingTable_1.knownBuilding)(building).entry;
-        return globalReligionCommerce !== undefined
-            ? (0, religions_1.citiesWith)((0, religionTable_1.religionCalled)(globalReligionCommerce), __classPrivateFieldGet(this, _Founders_game, "f"))
-            : foundsCorporation !== undefined
-                ? __classPrivateFieldGet(this, _Founders_game, "f").cities
-                    .getByPlayer(player)
-                    .reduce((total, other) => total +
-                    Math.max(0, (0, branches_1.branchGain)(player, other, (0, corporationTable_1.corporationCalled)(foundsCorporation), __classPrivateFieldGet(this, _Founders_game, "f"), true)), 0)
-                : 0;
+        if (globalReligionCommerce !== undefined) {
+            const worth = (0, religions_1.citiesWith)((0, religionTable_1.religionCalled)(globalReligionCommerce), __classPrivateFieldGet(this, _Founders_game, "f"));
+            return () => worth;
+        }
+        if (foundsCorporation === undefined) {
+            return () => 0;
+        }
+        const corporation = (0, corporationTable_1.corporationCalled)(foundsCorporation), gains = new Map(__classPrivateFieldGet(this, _Founders_game, "f").cities
+            .getByPlayer(player)
+            .map((city) => [
+            city,
+            (0, branches_1.branchGain)(player, city, corporation, __classPrivateFieldGet(this, _Founders_game, "f"), true),
+        ])), total = [...gains.values()].reduce((sum, gain) => sum + Math.max(0, gain), 0);
+        return (city) => total + Math.min(0, gains.get(city));
     }
-    /** The best of them all for `unit` to see to, and where it's as good in several places, the nearest. */
+    /** The best of them all for `unit` to see to, and where it's as good in several places, the one they were on their way to, or else the nearest. */
     bestFor(unit) {
-        var _a;
-        const player = unit.player(), worths = new Map(), distanceTo = ({ city }) => city.tile().distanceFrom(unit.tile());
-        return ((_a = __classPrivateFieldGet(this, _Founders_game, "f").cities
+        var _a, _b, _c;
+        const player = unit.player(), worths = new Map(), last = (_b = (_a = __classPrivateFieldGet(this, _Founders_found, "f").get(unit)) === null || _a === void 0 ? void 0 : _a[1]) === null || _b === void 0 ? void 0 : _b.city, distanceTo = ({ city }) => city.tile().distanceFrom(unit.tile());
+        return ((_c = __classPrivateFieldGet(this, _Founders_game, "f").cities
             .getByPlayer(player)
             .filter((city) => (0, walking_1.canReach)(unit, city.tile(), __classPrivateFieldGet(this, _Founders_game, "f")))
             .flatMap((city) => (0, construct_1.buildable)(unit, city, __classPrivateFieldGet(this, _Founders_game, "f")).map((building) => {
             var _a;
-            // Wherever it stands, it does as well.
             const worth = (_a = worths.get(building)) !== null && _a !== void 0 ? _a : this.worthOf(building, player);
             worths.set(building, worth);
-            return { building, city, worth };
+            return { building, city, worth: worth(city) };
         }))
             .filter(({ building, worth }) => worth >= exports.WORTH_ONE && !__classPrivateFieldGet(this, _Founders_blocked, "f").dropped(unit, building))
-            .sort((one, other) => other.worth - one.worth || distanceTo(one) - distanceTo(other))[0]) !== null && _a !== void 0 ? _a : null);
+            .sort((one, other) => other.worth - one.worth ||
+            Number(other.city === last) - Number(one.city === last) ||
+            distanceTo(one) - distanceTo(other))[0]) !== null && _c !== void 0 ? _c : null);
     }
     /** The same, worked out once a turn, and again once it can't be done any more. */
     targetFor(unit) {
@@ -99,7 +109,12 @@ class Founders extends Strategy_1.default {
     /** Has `unit` see to what's best, or go there, and wait there for the rest of the turn. Says whether anything came of it. */
     send(unit) {
         var _a;
-        const { building, city } = this.targetFor(unit), hasMoved = (0, walking_1.walkTowards)(unit, city.tile(), __classPrivateFieldGet(this, _Founders_game, "f")), isThere = unit.tile() === city.tile();
+        // Somebody else may just have seen to it.
+        const target = this.targetFor(unit);
+        if (target === null) {
+            return false;
+        }
+        const { building, city } = target, hasMoved = (0, walking_1.walkTowards)(unit, city.tile(), __classPrivateFieldGet(this, _Founders_game, "f")), isThere = unit.tile() === city.tile();
         if (__classPrivateFieldGet(this, _Founders_blocked, "f").note(unit, building, !hasMoved && !isThere)) {
             return hasMoved;
         }

@@ -1,5 +1,9 @@
-import { branchesToCome, branchesWorth, paidFromAbroad } from './branches';
-import { branchesCost } from '../../corporations/lib/upkeep';
+import {
+  branchesToCome,
+  branchesWorth,
+  paidForBranches,
+  paidFromAbroad,
+} from './branches';
 import { Production, Trade } from '../../world/Yields';
 import { CivicEntry } from '../../tables/civics';
 import { Game } from '@civ-clone/core-game';
@@ -107,8 +111,8 @@ export const civicWorth = (
       ? branchesWorth(player, game, true)
       : 0) -
     ((civic.corporationMaintenanceModifier ?? 0) *
-      cities.reduce((sum, city) => sum + branchesCost(city, game), 0)) /
-      10000 -
+      paidForBranches(player, game)) /
+      100 -
     upkeepOf(player, civic, game)
   );
 };

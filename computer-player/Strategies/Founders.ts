@@ -48,38 +48,52 @@ export class Founders extends Strategy {
     this.#game = game;
   }
 
-  /** What `building` would bring `player` in a turn, or nothing for what this has no say in. */
-  private worthOf(building: typeof CityImprovement, player: Player): number {
+  /**
+   * What `building` would bring in `player` a turn, by the city it'd stand in, or nothing for what this has no say in: a
+   *  corporation opens where it's founded, whether or not it does well there.
+   */
+  private worthOf(
+    building: typeof CityImprovement,
+    player: Player
+  ): (city: City) => number {
     const { foundsCorporation, globalReligionCommerce } =
       knownBuilding(building)!.entry;
 
-    return globalReligionCommerce !== undefined
-      ? citiesWith(religionCalled(globalReligionCommerce), this.#game)
-      : foundsCorporation !== undefined
-      ? this.#game.cities
+    if (globalReligionCommerce !== undefined) {
+      const worth = citiesWith(
+        religionCalled(globalReligionCommerce),
+        this.#game
+      );
+
+      return () => worth;
+    }
+
+    if (foundsCorporation === undefined) {
+      return () => 0;
+    }
+
+    const corporation = corporationCalled(foundsCorporation),
+      gains = new Map(
+        this.#game.cities
           .getByPlayer(player)
-          .reduce(
-            (total, other) =>
-              total +
-              Math.max(
-                0,
-                branchGain(
-                  player,
-                  other,
-                  corporationCalled(foundsCorporation),
-                  this.#game,
-                  true
-                )
-              ),
-            0
-          )
-      : 0;
+          .map((city) => [
+            city,
+            branchGain(player, city, corporation, this.#game, true),
+          ])
+      ),
+      total = [...gains.values()].reduce(
+        (sum, gain) => sum + Math.max(0, gain),
+        0
+      );
+
+    return (city) => total + Math.min(0, gains.get(city)!);
   }
 
-  /** The best of them all for `unit` to see to, and where it's as good in several places, the nearest. */
+  /** The best of them all for `unit` to see to, and where it's as good in several places, the one they were on their way to, or else the nearest. */
   private bestFor(unit: Unit): Foundation | null {
     const player = unit.player(),
-      worths = new Map<typeof CityImprovement, number>(),
+      worths = new Map<typeof CityImprovement, (city: City) => number>(),
+      last = this.#found.get(unit)?.[1]?.city,
       distanceTo = ({ city }: Foundation): number =>
         city.tile().distanceFrom(unit.tile());
 
@@ -89,13 +103,12 @@ export class Founders extends Strategy {
         .filter((city) => canReach(unit, city.tile(), this.#game))
         .flatMap((city) =>
           buildable(unit, city, this.#game).map((building): Foundation => {
-            // Wherever it stands, it does as well.
             const worth =
               worths.get(building) ?? this.worthOf(building, player);
 
             worths.set(building, worth);
 
-            return { building, city, worth };
+            return { building, city, worth: worth(city) };
           })
         )
         .filter(
@@ -104,7 +117,9 @@ export class Founders extends Strategy {
         )
         .sort(
           (one, other) =>
-            other.worth - one.worth || distanceTo(one) - distanceTo(other)
+            other.worth - one.worth ||
+            Number(other.city === last) - Number(one.city === last) ||
+            distanceTo(one) - distanceTo(other)
         )[0] ?? null
     );
   }
@@ -148,7 +163,14 @@ export class Founders extends Strategy {
 
   /** Has `unit` see to what's best, or go there, and wait there for the rest of the turn. Says whether anything came of it. */
   private send(unit: Unit): boolean {
-    const { building, city } = this.targetFor(unit)!,
+    // Somebody else may just have seen to it.
+    const target = this.targetFor(unit);
+
+    if (target === null) {
+      return false;
+    }
+
+    const { building, city } = target,
       hasMoved = walkTowards(unit, city.tile(), this.#game),
       isThere = unit.tile() === city.tile();
 

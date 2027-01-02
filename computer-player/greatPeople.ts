@@ -11,6 +11,9 @@ import {
   GreatSpy,
 } from '../unit/Units';
 import Founders from './Strategies/Founders';
+import SpokenFor from '../great-people/Rules/SpokenFor';
+import Effect from '@civ-clone/core-rule/Effect';
+import isHuman from '@civ-clone/base-difficulty/lib/isHuman';
 import { Game } from '@civ-clone/core-game';
 import HurryWithGreatEngineers from '@civ-clone/base-strategy-great-person/Strategies/HurryWithGreatEngineers';
 import SettleGreatPeople from '@civ-clone/base-strategy-great-person/Strategies/SettleGreatPeople';
@@ -42,6 +45,16 @@ export const register = (game: Game): void => {
       use: 'join',
     });
 
+  // Nor does anybody else's golden age take them.
+  game.rules.register(
+    new SpokenFor(
+      'civ4-computer-player:unit/spoken-for',
+      new Effect(
+        (unit: Unit): boolean =>
+          !isHuman(unit.player(), game.clients) && isNeeded(unit)
+      )
+    )
+  );
   game.strategies.register(
     founding,
     hurrying,

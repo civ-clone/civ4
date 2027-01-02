@@ -15,7 +15,8 @@ import {
   isRival,
 } from '../../corporations/corporationTable';
 import { foundedCorporations } from '../../corporations/FoundedCorporation';
-import { branchCost } from '../../corporations/lib/upkeep';
+import { inflationFor } from '../../treasury/lib/costs';
+import { branchCost, branchesCost } from '../../corporations/lib/upkeep';
 import { maintenancePercent } from '../../treasury/lib/maintenance';
 
 /** What each thing a branch makes is worth beside a gold, where it isn't as much. */
@@ -24,6 +25,22 @@ const WORTH: { [kind: string]: number } = {
   food: 1.5,
   production: 1.5,
 };
+
+/** What of `amount`, in hundredths of a gold, `city` really costs its player: less what's been built there saves, and more as everything gets dearer. */
+const paidFor = (city: City, amount: number, game: Game): number =>
+  (amount *
+    maintenancePercent(city, game) *
+    (100 + inflationFor(city.player(), game))) /
+  1000000;
+
+/** What all the branches in `player`'s cities cost them a turn. */
+export const paidForBranches = (player: Player, game: Game): number =>
+  game.cities
+    .getByPlayer(player)
+    .reduce(
+      (total, city) => total + paidFor(city, branchesCost(city, game), game),
+      0
+    );
 
 /**
  * What a branch of `corporation` in `city` would be worth to its player a turn, in about as much as a gold is, less what it costs: more for
@@ -42,8 +59,7 @@ export const branchWorth = (
         0
       ) +
       (runs ? corporation.headquarterCommerces.gold : 0) -
-      (branchCost(city, corporation, game) * maintenancePercent(city, game)) /
-        10000;
+      paidFor(city, branchCost(city, corporation, game), game);
 
 /**
  * What `player` would be the better for a turn with a branch of `corporation` in `city`, theirs or another's: less what
@@ -71,7 +87,10 @@ export const branchGain = (
       : 0;
 
   return corporationsIn(city, game)
-    .filter((other) => isRival(corporation, other))
+    .filter(
+      (other) =>
+        isRival(corporation, other) && isLetIn(city.player(), other, game)
+    )
     .reduce(
       (gain, other) => gain - worth(other, isRunBy(player, other, game)),
       worth(corporation, runs)

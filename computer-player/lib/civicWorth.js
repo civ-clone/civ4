@@ -2,7 +2,6 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.civicWorth = void 0;
 const branches_1 = require("./branches");
-const upkeep_1 = require("../../corporations/lib/upkeep");
 const Yields_1 = require("../../world/Yields");
 const Yields_2 = require("../../city/Yields");
 const civilizations_1 = require("@civ-clone/base-game-end/lib/civilizations");
@@ -13,7 +12,7 @@ const reduceYields_1 = require("@civ-clone/core-yield/lib/reduceYields");
 const room_1 = require("./room");
 const religions_1 = require("../../religion/lib/religions");
 const unitTable_1 = require("../../unit/unitTable");
-const upkeep_2 = require("../../civics/lib/upkeep");
+const upkeep_1 = require("../../civics/lib/upkeep");
 /** What a leader's favourite is worth over what it does for them. */
 const FAVOURITE = 4;
 /**
@@ -80,9 +79,9 @@ const civicWorth = (player, civic, game) => {
                 ? (0, branches_1.branchesWorth)(player, game, true)
                 : 0) -
         (((_3 = civic.corporationMaintenanceModifier) !== null && _3 !== void 0 ? _3 : 0) *
-            cities.reduce((sum, city) => sum + (0, upkeep_1.branchesCost)(city, game), 0)) /
-            10000 -
-        (0, upkeep_2.upkeepOf)(player, civic, game));
+            (0, branches_1.paidForBranches)(player, game)) /
+            100 -
+        (0, upkeep_1.upkeepOf)(player, civic, game));
 };
 exports.civicWorth = civicWorth;
 exports.default = exports.civicWorth;
