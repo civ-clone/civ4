@@ -31,6 +31,8 @@ import Unit from '@civ-clone/core-unit/Unit';
 import UnitAction from '@civ-clone/core-unit/Action';
 import { areEnemies } from '../lib/enemies';
 import { civilizations } from '@civ-clone/base-game-end/lib/civilizations';
+import { defines } from '../../tables/defines';
+import { breakPeace } from '../lib/wars';
 import { foundedReligions } from '@civ-clone/core-religion/FoundedReligion';
 import { hasMet } from '../lib/hasMet';
 import { haveOpenBorders } from '../lib/borders';
@@ -41,9 +43,9 @@ import { stateReligionOf } from '../../religion/lib/religions';
 import { temperOf } from '../lib/leaders';
 
 /** What a battle won counts for in a war, and a city taken. */
-const WON_ATTACKING = 4,
-  WON_DEFENDING = 3,
-  CITY_TAKEN = 10;
+const WON_ATTACKING = defines.WAR_SUCCESS_ATTACKING,
+  WON_DEFENDING = defines.WAR_SUCCESS_DEFENDING,
+  CITY_TAKEN = defines.WAR_SUCCESS_CITY_CAPTURING;
 
 // What leaders come to hold for and against each other (`lib/attitude`): by the turn, and as things are done.
 export const getRules = (
@@ -197,13 +199,21 @@ export const getRules = (
         (winner: Unit, loser: Unit): boolean =>
           !hidesNationality(winner) && !hidesNationality(loser)
       ),
-      new Effect((winner: Unit, loser: Unit, action: UnitAction): void =>
+      new Effect((winner: Unit, loser: Unit, action: UnitAction): void => {
+        const attacked = action.unit() === winner;
+
+        // War's declared by the first blow, whoever it goes well for, and that counts in it.
+        breakPeace(
+          (attacked ? winner : loser).player(),
+          (attacked ? loser : winner).player(),
+          game
+        );
         gain(
           winner.player(),
           loser.player(),
-          action.unit() === winner ? WON_ATTACKING : WON_DEFENDING
-        )
-      )
+          attacked ? WON_ATTACKING : WON_DEFENDING
+        );
+      })
     ),
     new Captured(
       'civ4-diplomacy:city/captured/war-success',
@@ -211,9 +221,10 @@ export const getRules = (
         (city: City, captor: Player, loser: Player, cause: unknown): boolean =>
           !isRevolt(cause)
       ),
-      new Effect((city: City, captor: Player, loser: Player): void =>
-        gain(captor, loser, CITY_TAKEN)
-      )
+      new Effect((city: City, captor: Player, loser: Player): void => {
+        breakPeace(captor, loser, game);
+        gain(captor, loser, CITY_TAKEN);
+      })
     ),
     // Whether anything is left of it isn't known until it's been taken, so that's asked last and not as the rule is chosen.
     new Captured(

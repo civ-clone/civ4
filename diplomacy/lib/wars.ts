@@ -27,14 +27,19 @@ const dependenciesOf = ({ interactions, rules, turn }: Game): Dependencies =>
     turn,
   } as Dependencies);
 
-/** Everybody else still in the game `player` is at war with. */
-export const enemiesOf = (player: Player, game: Game): Player[] =>
+/** Everybody else still in the game `player` is at war with, whether or not they've a city left. */
+export const atWarWith = (player: Player, game: Game): Player[] =>
   civilizations(game.players.entries(), game.rules).filter(
     (other) =>
       other !== player &&
       hasMet(player, other, game) &&
-      game.cities.getByPlayer(other).length > 0 &&
       areEnemies(player, other, game)
+  );
+
+/** And those of them with a city to fight for. */
+export const enemiesOf = (player: Player, game: Game): Player[] =>
+  atWarWith(player, game).filter(
+    (other) => game.cities.getByPlayer(other).length > 0
   );
 
 /** The wars `player` means to have, and those it's having of its own choice. */
@@ -88,6 +93,16 @@ export const goToWar = (player: Player, other: Player, game: Game): boolean => {
   declareWar(dependenciesOf(game), player, other);
 
   return true;
+};
+
+/**
+ * `player` has done to `other` what only an enemy would: where the two were at peace, that's as good as declaring war, and
+ *  everybody takes it so.
+ */
+export const breakPeace = (player: Player, other: Player, game: Game): void => {
+  if (!areEnemies(player, other, game)) {
+    declareWar(dependenciesOf(game), player, other);
+  }
 };
 
 /** `player` and `other` stop fighting. */

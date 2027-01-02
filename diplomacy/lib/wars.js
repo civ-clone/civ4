@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.willTalk = exports.peaceWorth = exports.warWorth = exports.oddsAgainst = exports.plan = exports.endWar = exports.goToWar = exports.mayDeclareWar = exports.isPeaceSworn = exports.planFor = exports.plansOf = exports.enemiesOf = void 0;
+exports.willTalk = exports.peaceWorth = exports.warWorth = exports.oddsAgainst = exports.plan = exports.endWar = exports.breakPeace = exports.goToWar = exports.mayDeclareWar = exports.isPeaceSworn = exports.planFor = exports.plansOf = exports.enemiesOf = exports.atWarWith = void 0;
 const Declarations_1 = require("@civ-clone/library-diplomacy/Declarations");
 const attitude_1 = require("./attitude");
 const WarPlan_1 = require("../WarPlan");
@@ -20,11 +20,13 @@ const dependenciesOf = ({ interactions, rules, turn }) => ({
     ruleRegistry: rules,
     turn,
 });
-/** Everybody else still in the game `player` is at war with. */
-const enemiesOf = (player, game) => (0, civilizations_1.civilizations)(game.players.entries(), game.rules).filter((other) => other !== player &&
+/** Everybody else still in the game `player` is at war with, whether or not they've a city left. */
+const atWarWith = (player, game) => (0, civilizations_1.civilizations)(game.players.entries(), game.rules).filter((other) => other !== player &&
     (0, hasMet_1.hasMet)(player, other, game) &&
-    game.cities.getByPlayer(other).length > 0 &&
     (0, enemies_1.areEnemies)(player, other, game));
+exports.atWarWith = atWarWith;
+/** And those of them with a city to fight for. */
+const enemiesOf = (player, game) => (0, exports.atWarWith)(player, game).filter((other) => game.cities.getByPlayer(other).length > 0);
 exports.enemiesOf = enemiesOf;
 /** The wars `player` means to have, and those it's having of its own choice. */
 const plansOf = (player, { interactions }) => interactions
@@ -55,6 +57,16 @@ const goToWar = (player, other, game) => {
     return true;
 };
 exports.goToWar = goToWar;
+/**
+ * `player` has done to `other` what only an enemy would: where the two were at peace, that's as good as declaring war, and
+ *  everybody takes it so.
+ */
+const breakPeace = (player, other, game) => {
+    if (!(0, enemies_1.areEnemies)(player, other, game)) {
+        (0, declareWar_1.declareWar)(dependenciesOf(game), player, other);
+    }
+};
+exports.breakPeace = breakPeace;
 /** `player` and `other` stop fighting. */
 const endWar = (player, other, game) => (0, declareWar_1.makePeace)(dependenciesOf(game), player, other);
 exports.endWar = endWar;

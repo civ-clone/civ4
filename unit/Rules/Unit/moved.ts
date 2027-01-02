@@ -1,11 +1,4 @@
-import {
-  Attack,
-  Disembark,
-  Move,
-  SneakAttack,
-  SneakCaptureCity,
-  SneakMove,
-} from '../../Actions';
+import { Attack, Disembark, Move, SneakAttack } from '../../Actions';
 import {
   isLandUnitAtSea,
   restow,
@@ -17,7 +10,10 @@ import High from '@civ-clone/core-rule/Priorities/High';
 import { LEAST, SPENT } from '../../lib/moves';
 import Moved from '@civ-clone/core-unit/Rules/Moved';
 import Stowed from '@civ-clone/base-unit-action-embark/Busy/Stowed';
+import Player from '@civ-clone/core-player/Player';
 import Unit from '@civ-clone/core-unit/Unit';
+import UnitAction from '@civ-clone/core-unit/Action';
+import { breakPeace } from '../../../diplomacy/lib/wars';
 import movedRules from '@civ-clone/base-unit-lifecycle/lib/movedRules';
 
 /** What follows from a move, as in any of the games. */
@@ -47,8 +43,12 @@ export const getRules = (game: Game): Moved[] => [
       Move,
       Disembark,
       attacks: [Attack, SneakAttack],
-      // What others think of whoever breaks a peace is for diplomacy's own rules.
-      noVendetta: [SneakAttack, SneakCaptureCity, SneakMove],
+      breakPeace: (unit: Unit, action: UnitAction): void =>
+        breakPeace(
+          unit.player(),
+          (action as unknown as { enemy(): Player }).enemy(),
+          game
+        ),
       spent: SPENT,
       // Nobody boards but by order: whoever is aboard isn't there to guard the city.
       collectsSleeping: false,

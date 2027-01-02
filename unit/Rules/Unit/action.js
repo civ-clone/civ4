@@ -7,6 +7,7 @@ const Actions_1 = require("../../Actions");
 const actionRules_1 = require("@civ-clone/base-unit-action-rules/lib/actionRules");
 const base_unit_orders_1 = require("@civ-clone/base-unit-orders");
 const battle_1 = require("../../lib/battle");
+const wars_1 = require("../../../diplomacy/lib/wars");
 const fort_1 = require("../../../improvements/lib/fort");
 const barbarians_1 = require("../../lib/barbarians");
 const animals_1 = require("../../lib/animals");
@@ -100,6 +101,17 @@ const getRules = (game) => {
     ], captureCriteria = [
         new Criterion_1.default((unit) => (0, capture_1.takesCities)(unit) && !(0, barbarians_1.isAnimal)(unit)),
     ];
+    // Nobody breaks a peace they've only just made, with anybody who's there or whose land it is.
+    const peaceMayEnd = new Criterion_1.default((unit, to) => {
+        var _a, _b;
+        return [
+            (0, TileOwner_1.holderOf)(to),
+            (_b = (_a = game.cities.getByTile(to)) === null || _a === void 0 ? void 0 : _a.player()) !== null && _b !== void 0 ? _b : null,
+            ...units.getByTile(to).map((other) => other.player()),
+        ].every((other) => other === null ||
+            other === unit.player() ||
+            !(0, wars_1.isPeaceSworn)(unit.player(), other, game));
+    });
     const visitCriteria = [
         Action_1.isNeighbouringTile,
         Action_1.hasMovesLeft,
@@ -157,12 +169,12 @@ const getRules = (game) => {
             ],
         },
         // Onto the land of somebody we're at peace with: war, or turn back.
-        rows.sneakMove,
+        (0, base_unit_orders_1.alsoIf)(rows.sneakMove, peaceMayEnd),
         rows.abortMove,
         (0, base_unit_orders_1.alsoIf)(rows.attack, ...attackCriteria),
-        (0, base_unit_orders_1.alsoIf)(rows.sneakAttack, ...attackCriteria),
+        (0, base_unit_orders_1.alsoIf)(rows.sneakAttack, peaceMayEnd, ...attackCriteria),
         (0, base_unit_orders_1.alsoIf)(rows.captureCity, ...captureCriteria),
-        (0, base_unit_orders_1.alsoIf)(rows.sneakCaptureCity, ...captureCriteria),
+        (0, base_unit_orders_1.alsoIf)(rows.sneakCaptureCity, peaceMayEnd, ...captureCriteria),
         {
             ...rows.pillage,
             effect: (unit, to, from = unit.tile()) => new Actions_1.Pillage(from, to, unit, game.rules, game.tileImprovements, game.turn, game.pendingEffects),
@@ -177,7 +189,7 @@ const getRules = (game) => {
         ...jobRows,
         rows.embark,
         (0, base_unit_orders_1.alsoIf)(rows.disembark, Action_1.hasMovesLeft),
-        (0, base_unit_orders_1.alsoIf)(rows.sneakDisembark, Action_1.hasMovesLeft),
+        (0, base_unit_orders_1.alsoIf)(rows.sneakDisembark, peaceMayEnd, Action_1.hasMovesLeft),
         (0, base_unit_orders_1.alsoIf)(rows.abortDisembark, Action_1.hasMovesLeft),
         // In port, where it's already beside them.
         {

@@ -1,5 +1,6 @@
 import { attitudeLevel, feelsAtLeast } from '../../lib/attitude';
 import {
+  atWarWith,
   endWar,
   enemiesOf,
   goToWar,
@@ -159,7 +160,7 @@ export const getRules = (
         const other = each.against();
 
         if (
-          enemiesOf(player, game).includes(other) ||
+          atWarWith(player, game).includes(other) ||
           game.turn.value() - each.value() < READY_AFTER[each.aim()]
         ) {
           return;
@@ -179,7 +180,7 @@ export const getRules = (
     callOff = (player: Player): void => {
       const temper = temperOf(player);
 
-      enemiesOf(player, game)
+      atWarWith(player, game)
         .filter(isOurs)
         .forEach((other): void => {
           const ours = planFor(player, other, game),
@@ -237,7 +238,8 @@ export const getRules = (
 
         if (
           plansOf(player, game).length === 0 &&
-          enemiesOf(player, game).length === 0
+          // One with a person can't be ended until the two can meet, so it doesn't keep them from any other.
+          enemiesOf(player, game).filter(isOurs).length === 0
         ) {
           choose(player);
         }

@@ -91,7 +91,7 @@ const getRules = (game) => {
         }
     }, carryOut = (player) => (0, wars_1.plansOf)(player, game).forEach((each) => {
         const other = each.against();
-        if ((0, wars_1.enemiesOf)(player, game).includes(other) ||
+        if ((0, wars_1.atWarWith)(player, game).includes(other) ||
             game.turn.value() - each.value() < READY_AFTER[each.aim()]) {
             return;
         }
@@ -106,7 +106,7 @@ const getRules = (game) => {
     //  as far as they can.
     callOff = (player) => {
         const temper = (0, leaders_1.temperOf)(player);
-        (0, wars_1.enemiesOf)(player, game)
+        (0, wars_1.atWarWith)(player, game)
             .filter(isOurs)
             .forEach((other) => {
             var _a;
@@ -137,7 +137,8 @@ const getRules = (game) => {
             carryOut(player);
             callOff(player);
             if ((0, wars_1.plansOf)(player, game).length === 0 &&
-                (0, wars_1.enemiesOf)(player, game).length === 0) {
+                // One with a person can't be ended until the two can meet, so it doesn't keep them from any other.
+                (0, wars_1.enemiesOf)(player, game).filter(isOurs).length === 0) {
                 choose(player);
             }
         })),

@@ -1,5 +1,5 @@
 import Contact from '@civ-clone/base-diplomacy-interaction-contact/Contact';
-import { Peace } from '@civ-clone/library-diplomacy/Declarations';
+import { Peace, War } from '@civ-clone/library-diplomacy/Declarations';
 import { Game, defaultGame } from '@civ-clone/core-game';
 import { Gold } from '../../city/Yields';
 import { Grassland } from '../../world/Terrains';
@@ -24,7 +24,7 @@ const known = (each: Game): Game => {
         ...all.filter((entry: unknown) => !registry.includes(entry))
       );
     });
-  each.classes.register(Contact, Gold, Grassland, Peace, Road, TileOwner);
+  each.classes.register(Contact, Gold, Grassland, Peace, Road, TileOwner, War);
   registerClasses(each);
 
   return each;

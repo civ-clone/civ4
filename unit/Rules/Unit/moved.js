@@ -9,6 +9,7 @@ const High_1 = require("@civ-clone/core-rule/Priorities/High");
 const moves_1 = require("../../lib/moves");
 const Moved_1 = require("@civ-clone/core-unit/Rules/Moved");
 const Stowed_1 = require("@civ-clone/base-unit-action-embark/Busy/Stowed");
+const wars_1 = require("../../../diplomacy/lib/wars");
 const movedRules_1 = require("@civ-clone/base-unit-lifecycle/lib/movedRules");
 /** What follows from a move, as in any of the games. */
 const getRules = (game) => [
@@ -28,8 +29,7 @@ const getRules = (game) => [
         Move: Actions_1.Move,
         Disembark: Actions_1.Disembark,
         attacks: [Actions_1.Attack, Actions_1.SneakAttack],
-        // What others think of whoever breaks a peace is for diplomacy's own rules.
-        noVendetta: [Actions_1.SneakAttack, Actions_1.SneakCaptureCity, Actions_1.SneakMove],
+        breakPeace: (unit, action) => (0, wars_1.breakPeace)(unit.player(), action.enemy(), game),
         spent: moves_1.SPENT,
         // Nobody boards but by order: whoever is aboard isn't there to guard the city.
         collectsSleeping: false,

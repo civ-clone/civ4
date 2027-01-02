@@ -16,6 +16,8 @@ const Priority_1 = require("@civ-clone/core-rule/Priority");
 const TurnStart_1 = require("@civ-clone/core-player/Rules/TurnStart");
 const enemies_1 = require("../lib/enemies");
 const civilizations_1 = require("@civ-clone/base-game-end/lib/civilizations");
+const defines_1 = require("../../tables/defines");
+const wars_1 = require("../lib/wars");
 const FoundedReligion_1 = require("@civ-clone/core-religion/FoundedReligion");
 const hasMet_1 = require("../lib/hasMet");
 const borders_1 = require("../lib/borders");
@@ -25,7 +27,7 @@ const Revolt_1 = require("@civ-clone/base-territory/Revolt");
 const religions_1 = require("../../religion/lib/religions");
 const leaders_1 = require("../lib/leaders");
 /** What a battle won counts for in a war, and a city taken. */
-const WON_ATTACKING = 4, WON_DEFENDING = 3, CITY_TAKEN = 10;
+const WON_ATTACKING = defines_1.defines.WAR_SUCCESS_ATTACKING, WON_DEFENDING = defines_1.defines.WAR_SUCCESS_DEFENDING, CITY_TAKEN = defines_1.defines.WAR_SUCCESS_CITY_CAPTURING;
 // What leaders come to hold for and against each other (`lib/attitude`): by the turn, and as things are done.
 const getRules = (game) => {
     const others = (...except) => (0, civilizations_1.civilizations)(game.players.entries(), game.rules).filter((player) => !except.includes(player)), 
@@ -87,8 +89,16 @@ const getRules = (game) => {
                 (0, attitude_1.feelsAtLeast)(friend, against, 'Pleased', game))
                 .forEach((friend) => (0, base_attitude_1.remember)(game, friend, by, 'DeclaredWarOnFriend', 1));
         })),
-        new BattleFought_1.default('civ4-diplomacy:unit/battle-fought/war-success', new Criterion_1.default((winner, loser) => !(0, territory_1.hidesNationality)(winner) && !(0, territory_1.hidesNationality)(loser)), new Effect_1.default((winner, loser, action) => gain(winner.player(), loser.player(), action.unit() === winner ? WON_ATTACKING : WON_DEFENDING))),
-        new Captured_1.default('civ4-diplomacy:city/captured/war-success', new Criterion_1.default((city, captor, loser, cause) => !(0, Revolt_1.isRevolt)(cause)), new Effect_1.default((city, captor, loser) => gain(captor, loser, CITY_TAKEN))),
+        new BattleFought_1.default('civ4-diplomacy:unit/battle-fought/war-success', new Criterion_1.default((winner, loser) => !(0, territory_1.hidesNationality)(winner) && !(0, territory_1.hidesNationality)(loser)), new Effect_1.default((winner, loser, action) => {
+            const attacked = action.unit() === winner;
+            // War's declared by the first blow, whoever it goes well for, and that counts in it.
+            (0, wars_1.breakPeace)((attacked ? winner : loser).player(), (attacked ? loser : winner).player(), game);
+            gain(winner.player(), loser.player(), attacked ? WON_ATTACKING : WON_DEFENDING);
+        })),
+        new Captured_1.default('civ4-diplomacy:city/captured/war-success', new Criterion_1.default((city, captor, loser, cause) => !(0, Revolt_1.isRevolt)(cause)), new Effect_1.default((city, captor, loser) => {
+            (0, wars_1.breakPeace)(captor, loser, game);
+            gain(captor, loser, CITY_TAKEN);
+        })),
         // Whether anything is left of it isn't known until it's been taken, so that's asked last and not as the rule is chosen.
         new Captured_1.default('civ4-diplomacy:city/captured/razed', new Priority_1.default(new Priorities_1.Low().value() + 1), new Criterion_1.default((city, captor, loser) => !(0, isBarbarian_1.default)(captor) && !(0, isBarbarian_1.default)(loser)), new Effect_1.default((city, captor, loser) => {
             if (!city.destroyed()) {

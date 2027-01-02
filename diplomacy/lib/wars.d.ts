@@ -1,7 +1,9 @@
 import WarPlan, { WarAim } from '../WarPlan';
 import { Game } from '@civ-clone/core-game';
 import Player from '@civ-clone/core-player/Player';
-/** Everybody else still in the game `player` is at war with. */
+/** Everybody else still in the game `player` is at war with, whether or not they've a city left. */
+export declare const atWarWith: (player: Player, game: Game) => Player[];
+/** And those of them with a city to fight for. */
 export declare const enemiesOf: (player: Player, game: Game) => Player[];
 /** The wars `player` means to have, and those it's having of its own choice. */
 export declare const plansOf: (
@@ -32,6 +34,15 @@ export declare const goToWar: (
   other: Player,
   game: Game
 ) => boolean;
+/**
+ * `player` has done to `other` what only an enemy would: where the two were at peace, that's as good as declaring war, and
+ *  everybody takes it so.
+ */
+export declare const breakPeace: (
+  player: Player,
+  other: Player,
+  game: Game
+) => void;
 /** `player` and `other` stop fighting. */
 export declare const endWar: (
   player: Player,
