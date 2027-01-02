@@ -153,11 +153,14 @@ class LandWork {
         return jobs;
     }
     /**
-     * Whether a worker may do `job` on `tile` of its own accord: not what the shared computer players know of Civ1's land,
-     *  nor a route before the land in use is seen to. A person's Workers on Automate may, as one with nothing it may do is
+     * Whether a worker may do `job` on `tile` of its own accord: nothing where an enemy is near, nor what the shared
+     *  computer players know of Civ1's land, nor a route before the land in use is seen to. A person's Workers on Automate may, as one with nothing it may do is
      *  handed back.
      */
     allows(tile, player, job) {
+        if ((0, guards_1.isDangerous)(tile, player, __classPrivateFieldGet(this, _LandWork_game, "f"))) {
+            return false;
+        }
         if (!(0, TerrainWorkSite_1.isRouteJob)(job)) {
             return job !== 'irrigation' && job !== 'mine';
         }

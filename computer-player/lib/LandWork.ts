@@ -236,11 +236,15 @@ export class LandWork {
   }
 
   /**
-   * Whether a worker may do `job` on `tile` of its own accord: not what the shared computer players know of Civ1's land,
-   *  nor a route before the land in use is seen to. A person's Workers on Automate may, as one with nothing it may do is
+   * Whether a worker may do `job` on `tile` of its own accord: nothing where an enemy is near, nor what the shared
+   *  computer players know of Civ1's land, nor a route before the land in use is seen to. A person's Workers on Automate may, as one with nothing it may do is
    *  handed back.
    */
   allows(tile: Tile, player: Player, job: string): boolean {
+    if (isDangerous(tile, player, this.#game)) {
+      return false;
+    }
+
     if (!isRouteJob(job)) {
       return job !== 'irrigation' && job !== 'mine';
     }

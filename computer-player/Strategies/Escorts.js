@@ -15,6 +15,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.follow = exports.Escorts = void 0;
 const Actions_1 = require("../../unit/Actions");
 const guards_1 = require("../lib/guards");
+const CitySite_1 = require("@civ-clone/base-strategy-ai/Rules/CitySite");
 const FoundsCities_1 = require("@civ-clone/base-unit-trait-founds-cities/FoundsCities");
 const Settling_1 = require("../lib/Settling");
 const Strategy_1 = require("@civ-clone/core-strategy/Strategy");
@@ -57,6 +58,15 @@ class Escorts extends Strategy_1.default {
 }
 exports.Escorts = Escorts;
 _Escorts_game = new WeakMap(), _Escorts_settling = new WeakMap();
+/** Whether `tile` is as good a site for `player`'s next city as any within two of it. */
+const isBestNear = (tile, player, game) => {
+    const worth = (site) => { var _a, _b; return (_b = (_a = (0, CitySite_1.citySiteWorth)(game.rules, player, site)) === null || _a === void 0 ? void 0 : _a.worth) !== null && _b !== void 0 ? _b : 0; }, here = worth(tile);
+    return (here > 0 &&
+        tile
+            .getSurroundingArea(2)
+            .entries()
+            .every((near) => worth(near) <= here));
+};
 /** Sends one of the guards left where `founders` came from after them, unless they have one or that leaves a city with none. */
 const follow = (founders, from, game) => {
     const player = founders.player(), to = founders.tile();
@@ -74,8 +84,11 @@ const follow = (founders, from, game) => {
         return;
     }
     guard.activate();
-    // Settlers go further in a turn than most who'd go with them, and would otherwise be alone at the end of each.
-    if ((0, giveOrder_1.default)(guard, to, Actions_1.Move) && guard.moves().value() <= 0) {
+    // Settlers go further in a turn than most who'd go with them, and would otherwise be alone at the end of each. But not
+    //  where they look to have been going, as with no moves left they'd not found a city until the next.
+    if ((0, giveOrder_1.default)(guard, to, Actions_1.Move) &&
+        guard.moves().value() <= 0 &&
+        !isBestNear(to, player, game)) {
         (0, giveOrder_1.default)(founders, to, Actions_1.NoOrders);
     }
 };

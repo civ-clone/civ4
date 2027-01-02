@@ -32,7 +32,7 @@ first, then Warlords', then the original game's, as the game does.
   them.
 - How computer players settle, work their land, build, learn, and weigh a battle, a civic or a religion is ours, not
   the original's. They don't yet think anything of each other, draft or hurry anything, or send anybody on a religion's
-  or a great person's missions but a Merchant's.
+  missions. Nor do they weigh their odds by how far a unit can wear another down without beating it.
 - What civics do for corporations is to come. Nobody's asked to take up a civic or a religion by somebody else, and
   what a computer player takes up is by what it does for them. Everything's prices are those of a game at Normal speed.
   Who goes first when a player can't pay their units is our own guess at what each is for, as the original's table of

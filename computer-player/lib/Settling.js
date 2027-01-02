@@ -69,10 +69,10 @@ class Settling {
         if (land < exports.ENOUGH) {
             return null;
         }
-        const [reach, near] = this.areaOf(tile), cities = near.filter((other) => __classPrivateFieldGet(this, _Settling_game, "f").cities.getByTile(other)), free = reach.filter((other) => !cities.some((city) => city.distanceFrom(other) <= 2) &&
+        const [reach, near] = this.areaOf(tile), cities = near.filter((other) => __classPrivateFieldGet(this, _Settling_game, "f").cities.getByTile(other) && (0, guards_1.knows)(player, other, __classPrivateFieldGet(this, _Settling_game, "f"))), free = reach.filter((other) => !cities.some((city) => city.distanceFrom(other) <= 2) &&
             [null, player].includes((0, TileOwner_1.holderOf)(other))), share = free.length / reach.length, worth = land * (share + (1 - share) * exports.SHARED) +
-            free.filter((other) => (0, resourceOn_1.resourceKnownTo)(other, player, __classPrivateFieldGet(this, _Settling_game, "f")))
-                .length *
+            free.filter((other) => (0, resourceOn_1.resourceKnownTo)(other, player, __classPrivateFieldGet(this, _Settling_game, "f")) &&
+                (0, guards_1.knows)(player, other, __classPrivateFieldGet(this, _Settling_game, "f"))).length *
                 exports.RESOURCE;
         return worth < exports.ENOUGH ? null : { worth, crowded: false };
     }

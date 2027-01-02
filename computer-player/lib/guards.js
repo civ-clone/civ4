@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.isDangerous = exports.DANGER_WITHIN = exports.sendsFounders = exports.hasFounders = exports.guardsOn = exports.isGuard = exports.GUARDS_TO_SETTLE = void 0;
+exports.isDangerous = exports.DANGER_WITHIN = exports.knows = exports.sendsFounders = exports.hasFounders = exports.guardsOn = exports.isGuard = exports.GUARDS_TO_SETTLE = void 0;
 const Fortifies_1 = require("@civ-clone/base-unit-trait-fortifies/Fortifies");
 const FoundsCities_1 = require("@civ-clone/base-unit-trait-founds-cities/FoundsCities");
 const Types_1 = require("../../unit/Types");
@@ -33,6 +33,9 @@ const sendsFounders = (city, game) => {
         ((_a = game.cityBuilds.getByCity(city).building()) === null || _a === void 0 ? void 0 : _a.item()) === Units_1.Settlers;
 };
 exports.sendsFounders = sendsFounders;
+/** Whether `player` has ever seen `tile`. */
+const knows = (player, tile, { playerWorlds }) => playerWorlds.getByPlayer(player).getByTile(tile) !== null;
+exports.knows = knows;
 /** How near an enemy is, in tiles, to be on somebody before they can get away. */
 exports.DANGER_WITHIN = 2;
 /** Whether an enemy `player` knows of is near `tile`, with nobody there to hold it: no place to send anybody to work. */
@@ -47,6 +50,7 @@ const isDangerous = (tile, player, game) => (0, exports.guardsOn)(tile, player, 
         unit instanceof Types_1.Land &&
         unit.attack().value() > 0 &&
         (0, enemies_1.areEnemies)(unit.player(), player, game) &&
-        (0, seen_1.isSeenBy)(unit, player, game.rules)));
+        (0, seen_1.isSeenBy)(unit, player, game.rules) &&
+        (0, exports.knows)(player, near, game)));
 exports.isDangerous = isDangerous;
 //# sourceMappingURL=guards.js.map

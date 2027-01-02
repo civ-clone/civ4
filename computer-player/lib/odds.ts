@@ -30,6 +30,23 @@ export const winning = (
   return odds;
 };
 
+/** `winning`, where one that strikes first takes part of a round fewer: part of the way from the one to the other. */
+const winningAbout = (
+  chance: number,
+  hitsToWin: number,
+  hitsToLose: number
+): number => {
+  const [win, lose] = [Math.floor(hitsToWin), Math.floor(hitsToLose)],
+    at = winning(chance, win, lose),
+    part = hitsToWin - win + (hitsToLose - lose);
+
+  return part === 0
+    ? at
+    : at +
+        (winning(chance, Math.ceil(hitsToWin), Math.ceil(hitsToLose)) - at) *
+          part;
+};
+
 /** How likely `attacker` is to beat `defender`, at `attack` against `defence`, or to get away from it. */
 export const oddsOf = (
   attacker: Unit,
@@ -57,8 +74,8 @@ export const oddsOf = (
     // A round struck first in is one that can be won and not lost, which comes to so many hits fewer for the other side.
     free = attackerSide.firstStrikes - defenderSide.firstStrikes,
     hits = (hitPoints: number, damage: number, struck: number): number =>
-      Math.max(1, Math.round(Math.ceil(hitPoints / damage) - struck)),
-    odds = winning(
+      Math.max(1, Math.ceil(hitPoints / damage) - struck),
+    odds = winningAbout(
       chance,
       hits(defenderSide.hitPoints, defenderDamage, Math.max(0, free) * chance),
       hits(

@@ -1,6 +1,9 @@
 import {
   Archer,
   Axeman,
+  Chariot,
+  GreatEngineer,
+  Privateer,
   Galley,
   Settlers,
   Swordman,
@@ -18,10 +21,29 @@ import City from '@civ-clone/core-city/City';
 import Client from '@civ-clone/core-client/Client';
 import Expansion from '@civ-clone/base-leader-personality/Rules/Player/Expansion';
 import { FishingBoats } from '../improvements/TileImprovements';
-import { Gold } from '../city/Yields';
+import { Gold, Research as Bulbs } from '../city/Yields';
 import { Library } from '../buildings/Buildings';
 import Player from '@civ-clone/core-player/Player';
 import PlayerAction from '@civ-clone/core-player/PlayerAction';
+import BuildPriority from '@civ-clone/core-city-build/Rules/BuildPriority';
+import Criterion from '@civ-clone/core-rule/Criterion';
+import Effect from '@civ-clone/core-rule/Effect';
+import { Farm } from '../improvements/TileImprovements';
+import { Peace } from '@civ-clone/library-diplomacy/Declarations';
+import Seen from '@civ-clone/base-unit-seen/Rules/Seen';
+import Priority from '@civ-clone/core-rule/Priority';
+import Strategy from '@civ-clone/core-strategy/Strategy';
+import UpgradeUnits from '@civ-clone/base-unit-action-upgrade/Strategies/UpgradeUnits';
+import { anarchyFor } from '../civics/lib/civics';
+import { battleOdds } from '@civ-clone/base-strategy-ai/Rules/BattleOdds';
+import { foundReligion } from '../religion/lib/found';
+import { isDangerous } from '../computer-player/lib/guards';
+import { religionsIn, stateReligionOf } from '../religion/lib/religions';
+import { religionCalled } from '../religion/religionTable';
+import { withdrawal } from '../unit/lib/battle';
+import BeforeTurn from '@civ-clone/core-strategy-ai-client/PlayerActions/BeforeTurn';
+import Normal from '@civ-clone/core-rule/Priorities/Normal';
+import PlayerWorld from '@civ-clone/core-player-world/PlayerWorld';
 import { Pyramids } from '../buildings/Wonders';
 import Resource from '@civ-clone/core-terrain-feature/TerrainFeature';
 import TerrainJobs from '@civ-clone/base-strategy-terrain-work/Rules/TerrainJobs';
@@ -199,6 +221,23 @@ describe('who goes with a computer player’s Settlers', (): void => {
     expect(settlers.moves().value()).to.equal(0);
   });
 
+  it('should leave them to found a city where they were going', async (): Promise<void> => {
+    const { at, game, move, place, player, put, world } = await play(),
+      worth = (tile: Tile): number =>
+        citySiteWorth(game.rules, player, tile)?.worth ?? 0;
+
+    put(Corn, 5, 3);
+
+    const [best] = world.entries().sort((a, b) => worth(b) - worth(a)),
+      from = best.getNeighbours().find((tile) => tile.isLand())!,
+      settlers = place(Settlers, player, from.x(), from.y()),
+      guard = place(Warrior, player, from.x(), from.y());
+
+    move(settlers, best);
+    expect(where(guard)).to.equal(where(settlers));
+    expect(settlers.moves().value()).to.equal(1);
+  });
+
   it('should be nobody where that leaves the city to itself', async (): Promise<void> => {
     const { at, guards, move, settlers } = await setUp();
 
@@ -264,6 +303,85 @@ describe('a computer player’s Workers', (): void => {
 
     expect(await order(workers)).to.equal(true);
     expect(Number(where(workers).split(',')[0])).to.be.lessThan(4);
+
+    // And in a city nobody holds, with one near that too.
+    const there = place(Workers, player, 2, 3);
+
+    place(Warrior, rival, 2, 5);
+    expect(await order(there)).to.equal(true);
+    expect(where(there)).to.equal('2,3');
+    expect(there.moves().value()).to.equal(0);
+  });
+
+  it('should do so before anything else they’d be told to', async (): Promise<void> => {
+    class Idle extends Strategy {
+      attempt(): boolean {
+        return true;
+      }
+
+      priority(): Priority {
+        return new Normal();
+      }
+    }
+
+    const { found, game, order, place, player, rival } = await play(),
+      workers = place(Workers, player, 4, 3);
+
+    found(player, 2, 3);
+    place(Warrior, rival, 6, 3);
+    game.strategies.register(new Idle(game.rules));
+    await order(workers);
+    expect(where(workers)).not.to.equal('4,3');
+  });
+
+  it('should see to no enemy nobody has seen, nor be a person’s', async (): Promise<void> => {
+    const { at, found, game, order, place, player, rival, world } =
+        await play(),
+      workers = place(Workers, player, 4, 3);
+
+    found(player, 2, 3);
+    place(Warrior, rival, 6, 3);
+    expect(isDangerous(at(4, 3), player, game)).to.equal(true);
+
+    const all = game.playerWorlds.getByPlayer(player),
+      most = new PlayerWorld(player, world, game.rules);
+
+    most.register(
+      ...[1, 2, 3, 4, 5].flatMap((x) => [1, 2, 3, 4, 5].map((y) => at(x, y)))
+    );
+    game.playerWorlds.unregister(all);
+    game.playerWorlds.register(most);
+    expect(isDangerous(at(4, 3), player, game)).to.equal(false);
+    most.register(at(6, 3));
+    expect(isDangerous(at(4, 3), player, game)).to.equal(true);
+
+    const unseen = new Seen(
+      new Criterion((unit: Unit, by: Player) => by === player),
+      new Effect(() => false)
+    );
+
+    game.rules.register(unseen);
+    expect(isDangerous(at(4, 3), player, game)).to.equal(false);
+    game.rules.unregister(unseen);
+
+    game.clients.register(new Client(player));
+    expect(await order(workers)).to.equal(false);
+  });
+
+  it('should lay no road beside an enemy', async (): Promise<void> => {
+    const { at, found, game, learn, place, player, put, rival } = await play(),
+      allowed = () =>
+        game.rules
+          .process(TerrainWorkSite, at(3, 4), player, 'road', null as any)
+          .every(Boolean);
+
+    learn(player, 'Agriculture', 'TheWheel');
+    found(player, 2, 3);
+    put(Corn, 3, 4);
+    game.tileImprovements.register(new Farm(at(3, 4)));
+    expect(allowed()).to.equal(true);
+    place(Warrior, rival, 5, 4);
+    expect(allowed()).to.equal(false);
   });
 
   it('should be called from a job that’s become dangerous', async (): Promise<void> => {
@@ -306,7 +424,7 @@ describe('a computer player’s Work Boats', (): void => {
   });
 
   it('should stay where they are with nothing to work', async (): Promise<void> => {
-    const { found, learn, order, place, player } = await play();
+    const { found, game, learn, order, place, player } = await play();
 
     learn(player, 'Fishing');
     found(player, 7, 3);
@@ -316,6 +434,12 @@ describe('a computer player’s Work Boats', (): void => {
     expect(await order(boat)).to.equal(true);
     expect(where(boat)).to.equal('7,3');
     expect(boat.moves().value()).to.equal(0);
+
+    // A person's waits to be told.
+    const theirs = place(WorkBoat, player, 7, 3);
+
+    game.clients.register(new Client(player));
+    expect(await order(theirs)).to.equal(false);
   });
 });
 
@@ -344,16 +468,64 @@ describe('a computer player’s turn', (): void => {
   it('should take up a civic that does more for it', async (): Promise<void> => {
     const { found, game, learn, player } = await play();
 
-    // Whatever the whip gets out of four cities is worth a turn's Anarchy.
     [1, 5].forEach((x) => [1, 5].forEach((y) => found(player, x, y)));
-    learn(player, 'BronzeWorking');
+    learn(player, 'BronzeWorking', 'Mysticism', 'Monarchy');
+    // Most of it in people with no room for more, which their guards make.
+    game.cities.entries().forEach((city) => {
+      const growth = game.cityGrowth.getByCity(city);
 
-    for (let turn = 0; turn < 6; turn++) {
-      game.rules.process(TurnStart, player);
-      game.turn.increment();
-    }
+      while (growth.size() < 6) {
+        growth.grow();
+      }
 
-    expect(civicsOf(player, game).map(({ key }) => key)).to.include('Slavery');
+      new (Warrior as any)(null, player, city.tile(), game.rules);
+    });
+
+    const keys = () => civicsOf(player, game).map(({ key }) => key);
+
+    game.rules.process(TurnStart, player);
+    expect(keys()).to.include('HereditaryRule');
+    // They don't hurry anything, which is all the other's for.
+    expect(keys()).not.to.include('Slavery');
+    // It costs them the turn, as it does a person.
+    expect(anarchyFor(player, game)).to.equal(1);
+    game.turn.increment();
+
+    const rates = game.playerTradeRates.getByPlayer(player);
+
+    rates.setAll([
+      [Research, 50],
+      [Tax, 50],
+    ] as any);
+    game.playerTreasuries.getByPlayerAndType(player, Gold).set(500);
+    game.rules.process(TurnStart, player);
+    expect(anarchyFor(player, game)).to.equal(0);
+    // And they go by what's made once it's over.
+    expect(rates.get(Research).value()).to.equal(100);
+  });
+
+  it('should take up the religion most of its cities have', async (): Promise<void> => {
+    const { found, game, player } = await play(),
+      city = found(player, 3, 3),
+      buddhism = religionCalled('Buddhism');
+
+    foundReligion(player, buddhism, game);
+    expect(religionsIn(city, game)).lengthOf(1);
+    expect(stateReligionOf(player, game)).to.equal(null);
+    game.rules.process(TurnStart, player);
+    expect(stateReligionOf(player, game)?.entry.key).to.equal('Buddhism');
+  });
+
+  it('should put its citizens where there’s most to be had', async (): Promise<void> => {
+    const { at, found, game, player, put } = await play(),
+      city = found(player, 3, 3),
+      best = at(3, 4);
+
+    city.tilesWorked().unregister(...city.tilesWorked().entries());
+    city.tilesWorked().register(city.tile(), at(4, 4));
+    put(Corn, 3, 4);
+    game.rules.process(TurnStart, player);
+    expect(city.tilesWorked().includes(best)).to.equal(true);
   });
 
   it('should leave a person’s civics and rates to them', async (): Promise<void> => {
@@ -389,6 +561,41 @@ describe('what computer players build and learn', (): void => {
     found(player, 5, 1);
     found(player, 1, 5);
     expect(weight(Pyramids)).to.be.greaterThan(0);
+  });
+
+  it('should be buildings by what the city has for them to work on', async (): Promise<void> => {
+    const { game, player, town } = await play(),
+      city = town(player, 3, 3, 4),
+      score = (Item: unknown, yields = city.yields()): number =>
+        game.rules
+          .process(
+            BuildPriority,
+            game.cityBuilds.getByCity(city),
+            Item as any,
+            yields
+          )
+          .reduce((total, by) => total + by, 0),
+      more = [...city.yields(), new Bulbs(20 as any)] as any;
+
+    expect(score(Library)).to.be.greaterThan(0);
+    expect(score(Library, more)).to.be.greaterThan(score(Library) + 2);
+  });
+
+  it('should have a use for great people, and upgrades', async (): Promise<void> => {
+    const { found, game, learn, place, player } = await play(),
+      build = game.cityBuilds.getByCity(found(player, 3, 3)),
+      engineer = place(GreatEngineer, player, 3, 3);
+
+    learn(player, 'Masonry', 'Mysticism');
+    build.build(Pyramids as any);
+    await game.strategies.attempt(new BeforeTurn(player, player));
+    expect(engineer.destroyed()).to.equal(true);
+    expect(build.progress().value()).to.be.greaterThan(100);
+    expect(
+      game.strategies
+        .entries()
+        .some((strategy) => strategy instanceof UpgradeUnits)
+    ).to.equal(true);
   });
 
   it('should be few strong units, each for what it’s for', async (): Promise<void> => {
@@ -446,6 +653,45 @@ describe('what computer players make of a battle', (): void => {
     expect(winning(0.6, 2, 2)).to.be.closeTo(0.36 + 2 * 0.36 * 0.4, 1e-9);
   });
 
+  it('should count striking first, and getting away', async (): Promise<void> => {
+    const { game, place, player, promote, rival } = await play(),
+      odds = (attacker: Unit, attack: number): number =>
+        oddsOf(attacker, archer, attack, 4.5, game),
+      archer = place(Archer, rival, 4, 3),
+      axeman = place(Axeman, player, 3, 3),
+      plain = odds(axeman, 5);
+
+    // An Archer strikes first, so against one that doesn't the same strengths are worth more.
+    expect(
+      oddsOf(axeman, place(Warrior, rival, 4, 3), 5, 4.5, game)
+    ).to.be.greaterThan(plain + 0.03);
+
+    // One who may get away loses less often: by as much of what would be lost as the table says.
+    const chariot = place(Chariot, player, 3, 3),
+      away = withdrawal(chariot, game) / 100;
+
+    expect(away).to.be.greaterThan(0);
+    expect(odds(chariot, 5)).to.be.closeTo(plain + (1 - plain) * away, 1e-9);
+  });
+
+  it('should be none for a Privateer with no war to fight in', async (): Promise<void> => {
+    const { game, place, player, rival } = await play(),
+      privateer = place(Privateer, player, 8, 3),
+      galley = place(Galley, rival, 8, 4),
+      odds = () =>
+        battleOdds(
+          game.rules,
+          privateer,
+          galley,
+          privateer.attack(),
+          galley.defence()
+        );
+
+    expect(odds()).to.be.greaterThan(0.5);
+    game.interactions.register(new Peace(player, rival, game.rules));
+    expect(odds()).to.equal(0);
+  });
+
   it('should be about how often they are won', async (): Promise<void> => {
     const fought = async (seed: number): Promise<[boolean, number]> => {
         const { at, attack, game, place, player, rival } = await play(seed),
@@ -475,10 +721,24 @@ describe('what computer players make of a battle', (): void => {
 describe('beasts and barbarians', (): void => {
   it('should be run by none of this', async (): Promise<void> => {
     const { barbarians, found, game, order, place } = await play(),
-      wolf = place(Wolf, barbarians, 3, 3);
+      city = found(barbarians, 5, 3),
+      guards = [0, 1].map(() => place(Warrior, barbarians, 5, 3)),
+      worked = city.tilesWorked().entries().slice();
 
-    found(barbarians, 5, 3);
-    expect(await order(wolf)).to.equal(false);
-    expect(() => game.rules.process(TurnStart, barbarians)).not.to.throw();
+    expect(await order(place(Wolf, barbarians, 3, 3))).to.equal(false);
+    // One of these would wait for Settlers.
+    place(Settlers, barbarians, 5, 3);
+    expect(await order(guards[0])).to.equal(false);
+
+    const rates = game.playerTradeRates.getByPlayer(barbarians);
+
+    rates.setAll([
+      [Research, 50],
+      [Tax, 50],
+    ] as any);
+    game.playerTreasuries.getByPlayerAndType(barbarians, Gold).set(500);
+    game.rules.process(TurnStart, barbarians);
+    expect(rates.get(Research).value()).to.equal(50);
+    expect(city.tilesWorked().length).to.equal(worked.length);
   });
 });

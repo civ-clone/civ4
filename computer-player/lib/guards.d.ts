@@ -24,6 +24,12 @@ export declare const sendsFounders: (
   city: City,
   game: Pick<Game, 'cityBuilds' | 'units'>
 ) => boolean;
+/** Whether `player` has ever seen `tile`. */
+export declare const knows: (
+  player: Player,
+  tile: Tile,
+  { playerWorlds }: Pick<Game, 'playerWorlds'>
+) => boolean;
 /** How near an enemy is, in tiles, to be on somebody before they can get away. */
 export declare const DANGER_WITHIN = 2;
 /** Whether an enemy `player` knows of is near `tile`, with nobody there to hold it: no place to send anybody to work. */

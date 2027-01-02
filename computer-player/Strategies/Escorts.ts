@@ -6,6 +6,7 @@ import {
   isGuard,
   sendsFounders,
 } from '../lib/guards';
+import { citySiteWorth } from '@civ-clone/base-strategy-ai/Rules/CitySite';
 import FoundsCities from '@civ-clone/base-unit-trait-founds-cities/FoundsCities';
 import { Game } from '@civ-clone/core-game';
 import Player from '@civ-clone/core-player/Player';
@@ -74,6 +75,21 @@ export class Escorts extends Strategy {
   }
 }
 
+/** Whether `tile` is as good a site for `player`'s next city as any within two of it. */
+const isBestNear = (tile: Tile, player: Player, game: Game): boolean => {
+  const worth = (site: Tile): number =>
+      citySiteWorth(game.rules, player, site)?.worth ?? 0,
+    here = worth(tile);
+
+  return (
+    here > 0 &&
+    tile
+      .getSurroundingArea(2)
+      .entries()
+      .every((near) => worth(near) <= here)
+  );
+};
+
 /** Sends one of the guards left where `founders` came from after them, unless they have one or that leaves a city with none. */
 export const follow = (founders: Unit, from: Tile, game: Game): void => {
   const player = founders.player(),
@@ -102,8 +118,13 @@ export const follow = (founders: Unit, from: Tile, game: Game): void => {
 
   guard.activate();
 
-  // Settlers go further in a turn than most who'd go with them, and would otherwise be alone at the end of each.
-  if (giveOrder(guard, to, Move) && guard.moves().value() <= 0) {
+  // Settlers go further in a turn than most who'd go with them, and would otherwise be alone at the end of each. But not
+  //  where they look to have been going, as with no moves left they'd not found a city until the next.
+  if (
+    giveOrder(guard, to, Move) &&
+    guard.moves().value() <= 0 &&
+    !isBestNear(to, player, game)
+  ) {
     giveOrder(founders, to, NoOrders);
   }
 };

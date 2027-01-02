@@ -17,6 +17,15 @@ const winning = (chance, hitsToWin, hitsToLose) => {
     return odds;
 };
 exports.winning = winning;
+/** `winning`, where one that strikes first takes part of a round fewer: part of the way from the one to the other. */
+const winningAbout = (chance, hitsToWin, hitsToLose) => {
+    const [win, lose] = [Math.floor(hitsToWin), Math.floor(hitsToLose)], at = (0, exports.winning)(chance, win, lose), part = hitsToWin - win + (hitsToLose - lose);
+    return part === 0
+        ? at
+        : at +
+            ((0, exports.winning)(chance, Math.ceil(hitsToWin), Math.ceil(hitsToLose)) - at) *
+                part;
+};
 /** How likely `attacker` is to beat `defender`, at `attack` against `defence`, or to get away from it. */
 const oddsOf = (attacker, defender, attack, defence, game) => {
     if (attack <= 0) {
@@ -27,7 +36,7 @@ const oddsOf = (attacker, defender, attack, defence, game) => {
         return sure + chance / 2;
     }, attackerSide = (0, battle_1.sideOf)(attacker, attack, strikes(attacker, defender)), defenderSide = (0, battle_1.sideOf)(defender, defence, strikes(defender, attacker)), { attackerDamage, defenderDamage, defenderOdds } = (0, battle_1.termsOf)(attackerSide, defenderSide), chance = 1 - defenderOdds / defines_1.defines.COMBAT_DIE_SIDES, 
     // A round struck first in is one that can be won and not lost, which comes to so many hits fewer for the other side.
-    free = attackerSide.firstStrikes - defenderSide.firstStrikes, hits = (hitPoints, damage, struck) => Math.max(1, Math.round(Math.ceil(hitPoints / damage) - struck)), odds = (0, exports.winning)(chance, hits(defenderSide.hitPoints, defenderDamage, Math.max(0, free) * chance), hits(attackerSide.hitPoints, attackerDamage, Math.max(0, -free) * (1 - chance)));
+    free = attackerSide.firstStrikes - defenderSide.firstStrikes, hits = (hitPoints, damage, struck) => Math.max(1, Math.ceil(hitPoints / damage) - struck), odds = winningAbout(chance, hits(defenderSide.hitPoints, defenderDamage, Math.max(0, free) * chance), hits(attackerSide.hitPoints, attackerDamage, Math.max(0, -free) * (1 - chance)));
     return odds + (1 - odds) * ((0, battle_1.withdrawal)(attacker, game) / 100);
 };
 exports.oddsOf = oddsOf;

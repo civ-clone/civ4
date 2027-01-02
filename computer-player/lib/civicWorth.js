@@ -16,10 +16,10 @@ const upkeep_1 = require("../../civics/lib/upkeep");
 const FAVOURITE = 4;
 /**
  * What `civic` would do for `player` a turn, in about as much as a point of commerce is worth: what the table says it
- *  gives, by what they have for it to work on, less what it costs. Ours, not how the original's decide.
+ *  gives, by what they have for it to work on, less what it costs. Hurrying is worth nothing, as they don't. Ours, not how the original's decide.
  */
 const civicWorth = (player, civic, game) => {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1, _2, _3, _4, _5, _6;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1, _2;
     const cities = game.cities.getByPlayer(player), made = cities.map((city) => city.yields()), amounts = (Type) => made.map((yields) => (0, reduceYields_1.reduceYield)(yields, Type)), total = (values) => values.reduce((sum, value) => sum + value, 0), production = amounts(Yields_1.Production), commerce = amounts(Yields_1.Trade), full = made.filter((yields) => (0, room_1.roomFor)(yields) <= 1).length, warring = (0, civilizations_1.civilizations)(game.players.entries(), game.rules).some((other) => other !== player && (0, enemies_1.areEnemies)(player, other, game)), soldiers = game.units
         .getByPlayer(player)
         .filter((unit) => { var _a; return (_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.militarySupport; }).length, worked = cities
@@ -57,20 +57,18 @@ const civicWorth = (player, civic, game) => {
         (((_u = civic.freeExperience) !== null && _u !== void 0 ? _u : 0) + onState(civic.stateReligionFreeExperience)) *
             (warring ? 2 : 1) +
         (((_v = civic.baseFreeUnits) !== null && _v !== void 0 ? _v : 0) > 0 ? Math.min(soldiers, 5) * 0.5 : 0) +
-        ((_x = (_w = civic.hurrys) === null || _w === void 0 ? void 0 : _w.Population) !== null && _x !== void 0 ? _x : 0) * Math.min(cities.length, 4) +
-        ((_z = (_y = civic.hurrys) === null || _y === void 0 ? void 0 : _y.Gold) !== null && _z !== void 0 ? _z : 0) * 2 +
-        (((_0 = civic.workerSpeedModifier) !== null && _0 !== void 0 ? _0 : 0) * cities.length) / 100 +
-        (((_1 = civic.improvementUpgradeRateModifier) !== null && _1 !== void 0 ? _1 : 0) *
+        (((_w = civic.workerSpeedModifier) !== null && _w !== void 0 ? _w : 0) * cities.length) / 100 +
+        (((_x = civic.improvementUpgradeRateModifier) !== null && _x !== void 0 ? _x : 0) *
             worked.filter((key) => key === 'Cottage' || key === 'Hamlet').length) /
             200 +
-        ((_2 = civic.freeSpecialist) !== null && _2 !== void 0 ? _2 : 0) * cities.length * 3 +
-        ((_3 = civic.tradeRoutes) !== null && _3 !== void 0 ? _3 : 0) * cities.length * 2 +
+        ((_y = civic.freeSpecialist) !== null && _y !== void 0 ? _y : 0) * cities.length * 3 +
+        ((_z = civic.tradeRoutes) !== null && _z !== void 0 ? _z : 0) * cities.length * 2 +
         (civic.noForeignTrade ? -cities.length : 0) +
-        (((_4 = civic.distanceMaintenanceModifier) !== null && _4 !== void 0 ? _4 : 0) * -cities.length) / 100 +
+        (((_0 = civic.distanceMaintenanceModifier) !== null && _0 !== void 0 ? _0 : 0) * -cities.length) / 100 +
         (onState(civic.stateReligionGreatPeopleRateModifier) * cities.length) /
             100 +
-        ((_5 = civic.nonStateReligionHappiness) !== null && _5 !== void 0 ? _5 : 0) * full -
-        ((_6 = civic.goldPerMilitaryUnit) !== null && _6 !== void 0 ? _6 : 0) * soldiers -
+        ((_1 = civic.nonStateReligionHappiness) !== null && _1 !== void 0 ? _1 : 0) * full -
+        ((_2 = civic.goldPerMilitaryUnit) !== null && _2 !== void 0 ? _2 : 0) * soldiers -
         (0, upkeep_1.upkeepOf)(player, civic, game));
 };
 exports.civicWorth = civicWorth;

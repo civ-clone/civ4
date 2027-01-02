@@ -1,8 +1,8 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getRules = exports.placeCitizens = exports.civicsWanted = exports.WONDERS_ANYWAY = exports.CITIES_FOR_WONDERS = exports.GROWS_WITH = exports.RESERVE_PER_CITY = exports.RESERVE = void 0;
-// What a computer player sees to for itself each turn: its civics, its state's religion, who works where and what units
-//  it can't keep. This is ours, not how the original's decide.
+// What a computer player sees to for itself each turn: its civics, its state's religion, its rates, who works
+//  where, and calling its Workers in from danger. This is ours, not how the original's decide.
 const revolution_1 = require("../../../civics/lib/revolution");
 const convert_1 = require("../../../religion/lib/convert");
 const means_1 = require("../../lib/means");
@@ -13,7 +13,6 @@ const Effect_1 = require("@civ-clone/core-rule/Effect");
 const Yields_1 = require("../../../world/Yields");
 const Refuge_1 = require("../../Strategies/Refuge");
 const Yields_2 = require("../../../city/Yields");
-const Low_1 = require("@civ-clone/core-rule/Priorities/Low");
 const Priority_1 = require("@civ-clone/core-rule/Priority");
 const Units_1 = require("../../../unit/Units");
 const Settling_1 = require("../../lib/Settling");
@@ -33,6 +32,8 @@ const TradeRates_1 = require("../../../trade-rate/TradeRates");
 const room_1 = require("../../lib/room");
 /** How much better a civic has to be for each turn of Anarchy it takes, and a religion in cities more. */
 const FOR_ANARCHY = 3;
+/** And how much better with none at all, so that nobody goes to and fro between two as good as each other. */
+const FOR_TROUBLE = 2;
 /** What a player keeps back, and so much more for each city. */
 exports.RESERVE = 20;
 exports.RESERVE_PER_CITY = 5;
@@ -61,7 +62,7 @@ const civicsWanted = (player, game) => {
         [civicOptionType]: { key, gain },
     }), {})), keys = better.map(({ key }) => key), gain = better.reduce((total, each) => total + each.gain, 0);
     return keys.length > 0 &&
-        gain > (0, revolution_1.anarchyToAdopt)(player, keys, game) * FOR_ANARCHY
+        gain > FOR_TROUBLE + (0, revolution_1.anarchyToAdopt)(player, keys, game) * FOR_ANARCHY
         ? keys
         : [];
 };
@@ -118,15 +119,20 @@ const getRules = (game) => {
     const computers = new Criterion_1.default((player) => !(0, isBarbarian_1.default)(player) && !(0, isHuman_1.default)(player, game.clients));
     return [
         new TurnStart_1.default('civ4-computer-player:player/turn-start/rule', 
-        // After every city's state is settled for the turn, which is `Low`.
-        new Priority_1.default(new Low_1.default().value() + 1), computers, new Effect_1.default((player) => {
+        // Once every city's state is settled for the turn, and a turn of any Anarchy is over (4000): one begun before that
+        //  would be over as it began.
+        new Priority_1.default(4001), computers, new Effect_1.default((player) => {
             const wanted = (0, exports.civicsWanted)(player, game);
             if (wanted.length > 0) {
                 (0, revolution_1.adoptCivics)(player, wanted, game);
             }
             chooseReligion(player, game);
-            setRates(player, game);
             (0, Refuge_1.callIn)(player, game);
+            // Nothing's made in Anarchy to go by, nor to spend.
+            if ((0, civics_1.anarchyFor)(player, game) > 0) {
+                return;
+            }
+            setRates(player, game);
             game.cities
                 .getByPlayer(player)
                 .forEach((city) => (0, exports.placeCitizens)(city, game));

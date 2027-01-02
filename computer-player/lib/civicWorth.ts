@@ -18,7 +18,7 @@ const FAVOURITE = 4;
 
 /**
  * What `civic` would do for `player` a turn, in about as much as a point of commerce is worth: what the table says it
- *  gives, by what they have for it to work on, less what it costs. Ours, not how the original's decide.
+ *  gives, by what they have for it to work on, less what it costs. Hurrying is worth nothing, as they don't. Ours, not how the original's decide.
  */
 export const civicWorth = (
   player: Player,
@@ -84,8 +84,6 @@ export const civicWorth = (
     ((civic.freeExperience ?? 0) + onState(civic.stateReligionFreeExperience)) *
       (warring ? 2 : 1) +
     ((civic.baseFreeUnits ?? 0) > 0 ? Math.min(soldiers, 5) * 0.5 : 0) +
-    (civic.hurrys?.Population ?? 0) * Math.min(cities.length, 4) +
-    (civic.hurrys?.Gold ?? 0) * 2 +
     ((civic.workerSpeedModifier ?? 0) * cities.length) / 100 +
     ((civic.improvementUpgradeRateModifier ?? 0) *
       worked.filter((key) => key === 'Cottage' || key === 'Hamlet').length) /

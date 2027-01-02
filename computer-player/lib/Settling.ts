@@ -1,7 +1,7 @@
 import City from '@civ-clone/core-city/City';
 import { CitySiteWorth } from '@civ-clone/base-strategy-ai/Rules/CitySite';
 import { Food } from '../../world/Yields';
-import { GUARDS_TO_SETTLE, guardsOn } from './guards';
+import { GUARDS_TO_SETTLE, guardsOn, knows } from './guards';
 import FoundsCities from '@civ-clone/base-unit-trait-founds-cities/FoundsCities';
 import { Game } from '@civ-clone/core-game';
 import Player from '@civ-clone/core-player/Player';
@@ -80,7 +80,10 @@ export class Settling {
     }
 
     const [reach, near] = this.areaOf(tile),
-      cities = near.filter((other) => this.#game.cities.getByTile(other)),
+      cities = near.filter(
+        (other) =>
+          this.#game.cities.getByTile(other) && knows(player, other, this.#game)
+      ),
       free = reach.filter(
         (other) =>
           !cities.some((city) => city.distanceFrom(other) <= 2) &&
@@ -89,8 +92,11 @@ export class Settling {
       share = free.length / reach.length,
       worth =
         land * (share + (1 - share) * SHARED) +
-        free.filter((other) => resourceKnownTo(other, player, this.#game))
-          .length *
+        free.filter(
+          (other) =>
+            resourceKnownTo(other, player, this.#game) &&
+            knows(player, other, this.#game)
+        ).length *
           RESOURCE;
 
     return worth < ENOUGH ? null : { worth, crowded: false };

@@ -54,6 +54,13 @@ export const sendsFounders = (
   hasFounders(city.tile(), city.player(), game) ||
   (game.cityBuilds.getByCity(city).building()?.item() as unknown) === Settlers;
 
+/** Whether `player` has ever seen `tile`. */
+export const knows = (
+  player: Player,
+  tile: Tile,
+  { playerWorlds }: Pick<Game, 'playerWorlds'>
+): boolean => playerWorlds.getByPlayer(player).getByTile(tile) !== null;
+
 /** How near an enemy is, in tiles, to be on somebody before they can get away. */
 export const DANGER_WITHIN = 2;
 
@@ -73,6 +80,7 @@ export const isDangerous = (tile: Tile, player: Player, game: Game): boolean =>
             unit instanceof Land &&
             unit.attack().value() > 0 &&
             areEnemies(unit.player(), player, game) &&
-            isSeenBy(unit, player, game.rules)
+            isSeenBy(unit, player, game.rules) &&
+            knows(player, near, game)
         )
     );
