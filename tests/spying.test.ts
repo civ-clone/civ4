@@ -1,5 +1,5 @@
 import '../index';
-import { Gold } from '../city/Yields';
+import { Gold, Production } from '../city/Yields';
 import { Spy, Warrior, Workers } from '../unit/Units';
 import { isSeenBy } from '@civ-clone/base-unit-seen/lib/seen';
 import { takeAll } from '../unit/lib/capture';
@@ -86,7 +86,7 @@ describe('computer players’ spies', (): void => {
   });
 
   it('should leave those they like alone, and do no harm to those they’re at peace with', async (): Promise<void> => {
-    const { game, learn, player, rival, spy, theirs } = await play();
+    const { game, gold, learn, player, rival, spy, theirs } = await play();
 
     gather(player, rival, 10000, game);
     spy.setTile(theirs.tile());
@@ -94,6 +94,12 @@ describe('computer players’ spies', (): void => {
     expect(offersFor(spy, game).map(({ mission }) => mission)).to.include(
       'CityPoisonWater'
     );
+    // Nor is the last of their gold worth a spy, or what they're making theirs to spoil.
+    gold.set(1);
+    game.cityBuilds.getByCity(theirs).add(new Production(50));
+    expect(
+      offersFor(spy, game).map(({ mission }) => mission)
+    ).to.include.members(['DestroyProduction', 'StealTreasury']);
     expect(bestMission(spy, rival, game)).to.equal(null);
     learn(rival, 'Mysticism');
     expect(bestMission(spy, rival, game)?.target).to.equal('Mysticism');

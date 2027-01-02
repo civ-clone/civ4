@@ -16,13 +16,13 @@ export declare const roomFor: (
   }: KnownSpecialist,
   game: Pick<Game, 'cityImprovements' | 'extension' | 'playerResearch'>
 ) => number;
-/** How many its buildings give it, who are nobody of its own. */
+/** How many its buildings give it, or something that befell it, who are nobody of its own. */
 export declare const freeIn: (
   city: City,
   {
     entry: { key },
   }: KnownSpecialist,
-  game: Pick<Game, 'cityImprovements' | 'playerResearch'>
+  game: Pick<Game, 'cityImprovements' | 'extension' | 'playerResearch'>
 ) => number;
 /**
  * How many specialists of whichever kinds its player likes `city` has besides its own people: by civics, by a wonder

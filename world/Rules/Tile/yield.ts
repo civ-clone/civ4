@@ -69,7 +69,7 @@ export const natureOf = (
 };
 
 export const getRules = (
-  game: Pick<Game, 'playerResearch' | 'terrainFeatures'>
+  game: Pick<Game, 'extension' | 'playerResearch' | 'terrainFeatures'>
 ): TileYield[] => [
   new TileYield(
     'civ4-world:tile/yield/nature',

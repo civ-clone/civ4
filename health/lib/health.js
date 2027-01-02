@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.healthOf = void 0;
+const Fortune_1 = require("../../events/Fortune");
 const causes_1 = require("../../city/lib/causes");
 const power_1 = require("../../city/lib/power");
 const civics_1 = require("../../civics/lib/civics");
@@ -24,6 +25,10 @@ const healthOf = (city, game) => {
         .map((feature) => { var _a, _b; return (_b = (_a = (0, terrainTable_1.featureEntry)(feature)) === null || _a === void 0 ? void 0 : _a.healthPercent) !== null && _b !== void 0 ? _b : 0; }), grown = (isGood) => Math.trunc(growing
         .filter((percent) => percent > 0 === isGood)
         .reduce((total, percent) => total + percent, 0) / 100), isPowered = (0, power_1.hasPower)(city, game), onlyGood = working.some(({ entry }) => entry.buildingOnlyHealthy), buildings = [
+        ...working.flatMap(({ building, kind }) => [city, player]
+            .flatMap((of) => (0, Fortune_1.buildingFortunes)(of, kind.key, game))
+            .filter(([name]) => name === Fortune_1.HEALTH)
+            .map(([, amount]) => [amount, building.name])),
         ...working.map(({ building, entry }) => { var _a; return [(_a = entry.health) !== null && _a !== void 0 ? _a : 0, building.name]; }),
         ...(0, buildings_1.workingFor)(player, game).map(({ building, entry }) => { var _a; return [(_a = entry.globalHealth) !== null && _a !== void 0 ? _a : 0, building.name]; }),
     ], causes = [
@@ -40,6 +45,10 @@ const healthOf = (city, game) => {
             'fresh-water',
         ],
         [-(0, CitySabotage_1.sufferedBy)(city, game).ill, 'poisoned-water'],
+        [
+            (0, Fortune_1.fortuneOf)(city, Fortune_1.HEALTH, game) + (0, Fortune_1.fortuneOf)(player, Fortune_1.HEALTH, game),
+            'event',
+        ],
         [grown(true), 'land'],
         [grown(false), 'land'],
         [isPowered ? defines_1.defines.POWER_HEALTH_CHANGE : 0, 'power'],

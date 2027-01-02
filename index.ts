@@ -12,6 +12,7 @@ import './culture';
 import './difficulty';
 import './diplomacy';
 import './espionage';
+import './events';
 import './game-end';
 import './game-year';
 import './great-people';

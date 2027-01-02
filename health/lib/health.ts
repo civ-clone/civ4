@@ -1,3 +1,4 @@
+import { HEALTH, buildingFortunes, fortuneOf } from '../../events/Fortune';
 import { Cause, learnt } from '../../city/lib/causes';
 import { hasCleanPower, hasPower } from '../../city/lib/power';
 import { fromCivics } from '../../civics/lib/civics';
@@ -33,6 +34,12 @@ export const healthOf = (city: City, game: Game): Cause[] => {
     isPowered = hasPower(city, game),
     onlyGood = working.some(({ entry }) => entry.buildingOnlyHealthy),
     buildings: Cause[] = [
+      ...working.flatMap(({ building, kind }) =>
+        [city, player]
+          .flatMap((of) => buildingFortunes(of, kind.key, game))
+          .filter(([name]) => name === HEALTH)
+          .map(([, amount]): Cause => [amount, building.name])
+      ),
       ...working.map(
         ({ building, entry }): Cause => [entry.health ?? 0, building.name]
       ),
@@ -54,6 +61,10 @@ export const healthOf = (city: City, game: Game): Cause[] => {
         'fresh-water',
       ],
       [-sufferedBy(city, game).ill, 'poisoned-water'],
+      [
+        fortuneOf(city, HEALTH, game) + fortuneOf(player, HEALTH, game),
+        'event',
+      ],
       [grown(true), 'land'],
       [grown(false), 'land'],
       [isPowered ? defines.POWER_HEALTH_CHANGE : 0, 'power'],

@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.makes = exports.makesBesides = exports.freeSpecialistsOf = exports.freeIn = exports.roomFor = exports.citizensAs = void 0;
+const Fortune_1 = require("../../events/Fortune");
 const buildings_1 = require("../../buildings/lib/buildings");
 const TileOwner_1 = require("@civ-clone/core-territory/TileOwner");
 const improvementTable_1 = require("../../improvements/improvementTable");
@@ -15,8 +16,8 @@ const roomFor = (city, { entry: { key } }, game) => key === 'Citizen' ||
     ? Infinity
     : (0, buildings_1.workingIn)(city, game).reduce((total, { entry }) => { var _a, _b; return total + ((_b = (_a = entry.specialistCounts) === null || _a === void 0 ? void 0 : _a[key]) !== null && _b !== void 0 ? _b : 0); }, 0);
 exports.roomFor = roomFor;
-/** How many its buildings give it, who are nobody of its own. */
-const freeIn = (city, { entry: { key } }, game) => (0, buildings_1.workingIn)(city, game).reduce((total, { entry }) => { var _a, _b; return total + ((_b = (_a = entry.freeSpecialistCounts) === null || _a === void 0 ? void 0 : _a[key]) !== null && _b !== void 0 ? _b : 0); }, 0);
+/** How many its buildings give it, or something that befell it, who are nobody of its own. */
+const freeIn = (city, { entry: { key } }, game) => (0, buildings_1.workingIn)(city, game).reduce((total, { entry }) => { var _a, _b; return total + ((_b = (_a = entry.freeSpecialistCounts) === null || _a === void 0 ? void 0 : _a[key]) !== null && _b !== void 0 ? _b : 0); }, (0, Fortune_1.fortuneOf)(city, `${Fortune_1.SPECIALIST}${key}`, game));
 exports.freeIn = freeIn;
 /**
  * How many specialists of whichever kinds its player likes `city` has besides its own people: by civics, by a wonder

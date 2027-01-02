@@ -1,3 +1,4 @@
+import { buildingFortunes } from '../../../events/Fortune';
 import { citizensAs, freeIn, makes, makesBesides } from '../../lib/specialists';
 import City from '@civ-clone/core-city/City';
 import Effect from '@civ-clone/core-rule/Effect';
@@ -9,7 +10,7 @@ import YieldRule from '@civ-clone/core-city/Rules/Yield';
 import { cityWorks } from '../../CityWorks';
 import { specialistTable } from '../../specialistTable';
 import { workingIn } from '../../../buildings/lib/buildings';
-import { yieldsOf } from '../../lib/yieldTypes';
+import { yieldTypes, yieldsOf } from '../../lib/yieldTypes';
 
 /** What the yield of production in hand is called among a city's. */
 export const SPARE = 'spare';
@@ -80,12 +81,18 @@ export const getRules = (
   new YieldRule(
     'civ4-city:city/yield/buildings',
     new Effect((city: City): Yield[] =>
-      workingIn(city, game).flatMap(({ building, entry }) =>
-        yieldsOf(
+      workingIn(city, game).flatMap(({ building, entry, kind }) => [
+        ...yieldsOf(
           { ...entry.yieldChanges, ...entry.commerceChanges },
           building.name
-        )
-      )
+        ),
+        // And what has come of one since, which is its city's for good.
+        ...buildingFortunes(city, kind.key, game)
+          .filter(([name]) => name in yieldTypes)
+          .flatMap(([name, amount]) =>
+            yieldsOf({ [name]: amount }, building.name)
+          ),
+      ])
     )
   ),
 

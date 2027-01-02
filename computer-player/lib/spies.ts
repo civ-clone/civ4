@@ -17,6 +17,9 @@ const WORTH_A_SPY = 200;
 
 const MOST_SPIES = 2;
 
+/** What it's worth giving a spy away for: what costs less than this does too little, as taking the last of somebody's gold. */
+const LEAST_TO_SPEND = 20;
+
 /** What each mission is worth for each point it costs: against an enemy, and against anybody else who isn't a friend. */
 const WORTH: { [mission: string]: [atWar: number, atPeace: number] } = {
   BuyTech: [3, 3],
@@ -27,7 +30,7 @@ const WORTH: { [mission: string]: [atWar: number, atPeace: number] } = {
   Counterespionage: [0, 0],
   DestroyBuilding: [0.5, 0],
   DestroyImprovement: [1, 0],
-  DestroyProduction: [1.5, 0.5],
+  DestroyProduction: [1.5, 0],
   StealTreasury: [1, 1],
 };
 
@@ -57,7 +60,7 @@ export const bestMission = (
 
   return (
     missionsFor(spy, on, game)
-      .filter((offer) => worthOf(offer) > 0)
+      .filter((offer) => worthOf(offer) > 0 && offer.cost >= LEAST_TO_SPEND)
       .sort(
         (one, other) => worthOf(other) - worthOf(one) || other.cost - one.cost
       )[0] ?? null

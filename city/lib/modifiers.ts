@@ -1,3 +1,4 @@
+import { SPACE, fortuneOf } from '../../events/Fortune';
 import { byTrait, fromTraits } from '../../civilizations/lib/traits';
 import { hasPower } from './power';
 import { resourcesOf } from '../../network/lib/resources';
@@ -77,6 +78,12 @@ export const productionModifiers = (
       (building ?? project)?.entry.bonusProductionModifiers ?? {}
     ).filter(([key]) => resources.has(key)),
     // What's for space wherever it's made.
+    [
+      'event',
+      isForSpace
+        ? fortuneOf(city, SPACE, game) + fortuneOf(city.player(), SPACE, game)
+        : 0,
+    ] as Modifier,
     ...(isForSpace
       ? workingFor(city.player(), game).map(
           ({ building, entry }): Modifier => [

@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.moodOf = exports.angerOf = void 0;
+const Fortune_1 = require("../../events/Fortune");
 const vassals_1 = require("../../vassals/lib/vassals");
 const anger_1 = require("../../civics/lib/anger");
 const anger_2 = require("../../religion/lib/anger");
@@ -56,6 +57,12 @@ const moodOf = (city, game) => {
             source,
         ]),
         [-(0, CitySabotage_1.sufferedBy)(city, game).unhappy, 'stirred-up'],
+        // What has befallen them, for good or for a while.
+        [(0, Fortune_1.fortuneOf)(city, Fortune_1.HAPPY, game) + (0, Fortune_1.fortuneOf)(player, Fortune_1.HAPPY, game), 'event'],
+        [
+            (0, Fortune_1.fortuneOf)(city, Fortune_1.HAPPY_TURNS, game) > 0 ? defines_1.defines.TEMP_HAPPY : 0,
+            'good-times',
+        ],
         [(0, vassals_1.vassalsOf)(player, game).length * defines_1.defines.VASSAL_HAPPINESS, 'vassals'],
         [(0, vassals_1.isVassal)(player, game) ? -defines_1.defines.VASSAL_HAPPINESS : 0, 'master'],
         [(0, level_1.levelOf)(player, game.difficulty, game.clients).happyBonus, 'difficulty'],
@@ -76,6 +83,10 @@ const moodOf = (city, game) => {
         ...bonuses_1.bonuses
             .filter(({ key }) => resources.has(key))
             .map(({ happiness, key }) => [happiness !== null && happiness !== void 0 ? happiness : 0, key]),
+        ...working.flatMap(({ building, kind }) => [city, player]
+            .flatMap((of) => (0, Fortune_1.buildingFortunes)(of, kind.key, game))
+            .filter(([name]) => name === Fortune_1.HAPPY)
+            .map(([, amount]) => [amount, building.name])),
         ...working.flatMap(({ building, entry }) => {
             var _a, _b, _c, _d, _e;
             return [

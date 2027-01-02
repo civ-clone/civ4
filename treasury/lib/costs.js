@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.costsOf = exports.inflationFor = exports.UNIT_UPKEEP = exports.SUPPLY = exports.INFLATION = exports.CITY_UPKEEP = exports.CIVICS = void 0;
+const Fortune_1 = require("../../events/Fortune");
 const civics_1 = require("../../civics/lib/civics");
 const upkeep_1 = require("../../civics/lib/upkeep");
 const unitTable_1 = require("../../unit/unitTable");
@@ -32,6 +33,7 @@ const unitCost = (player, units, game) => {
             (defines_1.defines.INITIAL_FREE_UNITS_POPULATION_PERCENT +
                 (0, civics_1.civicTotal)(player, ({ freeUnitsPopulationPercent }) => freeUnitsPopulationPercent, game))) /
             100) +
+        (0, Fortune_1.fortuneOf)(player, Fortune_1.FREE_UNITS, game) +
         given;
     const soldiers = units.filter((unit) => { var _a; return (_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.militarySupport; });
     return Math.floor(((Math.max(0, units.length - free) * defines_1.defines.INITIAL_GOLD_PER_UNIT +
@@ -51,9 +53,12 @@ const inflationFor = (player, game) => {
     if (turns <= 0) {
         return 0;
     }
-    const level = (0, level_1.levelOf)(player, game.difficulty, game.clients), each = Math.floor((Math.floor((speed.inflationPercent * level.inflationPercent) / 100) *
-        (0, computersPay_1.computersPay)(player, 100, ({ aiInflationPercent }) => aiInflationPercent, game, 0)) /
-        100);
+    const level = (0, level_1.levelOf)(player, game.difficulty, game.clients), each = [
+        level.inflationPercent,
+        (0, computersPay_1.computersPay)(player, 100, ({ aiInflationPercent }) => aiInflationPercent, game, 0),
+        // And what has befallen them.
+        Math.max(0, 100 + (0, Fortune_1.fortuneOf)(player, Fortune_1.INFLATION, game)),
+    ].reduce((rate, percent) => Math.floor((rate * percent) / 100), speed.inflationPercent);
     return (Math.floor((turns * each) / 100) +
         Math.floor((turns * (turns - 1) * each * each) / 2000000));
 };
