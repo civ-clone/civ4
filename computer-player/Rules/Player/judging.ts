@@ -63,7 +63,7 @@ import {
 } from '../../../projects/Projects';
 import { blastOf } from '../../../nuclear/lib/weapons';
 import { enemiesOf } from '../../../diplomacy/lib/wars';
-import { isOfUseIn } from '../../lib/nuclear';
+import { isNuclear, isOfUseIn } from '../../lib/nuclear';
 import { internetScore } from '../../lib/internetWorth';
 import { knownBuilding } from '../../../buildings/buildingTable';
 import { oddsOf } from '../../lib/odds';
@@ -299,7 +299,7 @@ export const getRules = (
     new UnitsWanted(
       'civ4-computer-player:city/units-wanted/nuclear-weapons',
       new Criterion((city: City, offers: readonly UnitOffer[]): boolean =>
-        offers.some(({ unit }) => unitEntry(unit)?.nukeRange !== undefined)
+        offers.some(({ unit }) => isNuclear(unit))
       ),
       new Criterion(
         (city: City): boolean =>
@@ -312,16 +312,20 @@ export const getRules = (
           const player = city.player(),
             [best] = offers
               .filter(
-                ({ unit }) =>
-                  unitEntry(unit)?.nukeRange !== undefined &&
-                  isOfUseIn(city, unit, game)
+                ({ unit }) => isNuclear(unit) && isOfUseIn(city, unit, game)
               )
               .sort((a, b) => a.cost - b.cost),
             ours = game.cities.getByPlayer(player).length,
             wanted = 1 + 2 * Math.min(ours, game.cities.length - ours),
-            have = game.units
-              .getByPlayer(player)
-              .filter((unit) => blastOf(unit) !== null).length;
+            have =
+              game.units
+                .getByPlayer(player)
+                .filter((unit) => blastOf(unit) !== null).length +
+              game.cities
+                .getByPlayer(player)
+                .filter((other) =>
+                  isNuclear(game.cityBuilds.getByCity(other).building()?.item())
+                ).length;
 
           return best === undefined ||
             game.rng() * 100 >= 90 - (80 * have) / wanted

@@ -21,6 +21,7 @@ export const getRules = (game: Game): Detonated[] => [
         return;
       }
 
+      game.engine.emit('unit:nuclear-detonation', unit, tile);
       // Who had what there is asked before there's less of it.
       game.rules.process(Struck, unit, tile, victims);
       explode(tile, blastOf(unit) ?? 0, unit.player(), game);

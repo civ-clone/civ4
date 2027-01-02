@@ -11,6 +11,7 @@ const forgetYields_1 = require("../../world/lib/forgetYields");
 const onTile_1 = require("../../world/lib/onTile");
 const buildingTable_1 = require("../../buildings/buildingTable");
 const improvementTable_1 = require("../../improvements/improvementTable");
+const putToWork_1 = require("../../culture/lib/putToWork");
 const settle_1 = require("../../happiness/lib/settle");
 const unitTable_1 = require("../../unit/unitTable");
 const { MAX_HIT_POINTS, NUKE_BUILDING_DESTRUCTION_PROB, NUKE_FALLOUT_PROB, NUKE_NON_COMBAT_DEATH_THRESHOLD, NUKE_POPULATION_DEATH_BASE, NUKE_POPULATION_DEATH_RAND_1, NUKE_POPULATION_DEATH_RAND_2, NUKE_UNIT_DAMAGE_BASE, NUKE_UNIT_DAMAGE_RAND_1, NUKE_UNIT_DAMAGE_RAND_2, } = defines_1.defines;
@@ -51,12 +52,19 @@ const explode = (tile, range, by, game) => {
             unit.setDamage(unit.damage() + damage);
         }
     };
+    // Whoever works land that's spoilt does better elsewhere.
+    const upset = new Set();
     (0, weapons_1.blastTiles)(tile, range).forEach((each) => {
+        var _a;
         const city = game.cities.getByTile(each), exposed = exposure(city, game);
         if (city === null &&
             each.isLand() &&
             !(0, onTile_1.isPeak)(each) &&
             upTo(100) < NUKE_FALLOUT_PROB) {
+            const farmers = (_a = game.workedTiles.getByTile(each)) === null || _a === void 0 ? void 0 : _a.city();
+            if (farmers !== undefined) {
+                upset.add(farmers);
+            }
             poison(each, game);
         }
         [...game.units.getByTile(each)]
@@ -90,6 +98,7 @@ const explode = (tile, range, by, game) => {
         }
         (0, settle_1.settle)(city, game);
     });
+    upset.forEach((city) => (0, putToWork_1.putToWork)(city, game));
 };
 exports.explode = explode;
 exports.default = exports.explode;

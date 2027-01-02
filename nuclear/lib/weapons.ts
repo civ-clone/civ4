@@ -5,8 +5,9 @@ import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
 import { apart } from '../../world/lib/apart';
 import { areEnemies } from '../../diplomacy/lib/enemies';
-import { canDefend } from '../../unit/lib/battle';
-import { holderOf } from '@civ-clone/core-territory/TileOwner';
+import { hasMet } from '../../diplomacy/lib/hasMet';
+import { heldBy, holderOf } from '@civ-clone/core-territory/TileOwner';
+import isBarbarian from '@civ-clone/base-civilization-barbarian/isBarbarian';
 import { isSeenBy } from '@civ-clone/base-unit-seen/lib/seen';
 import { projectTable } from '../../projects/projectTable';
 import { projectsDone } from '../../projects/ProjectRegistry';
@@ -33,28 +34,28 @@ export const blastTiles = (tile: Tile, range: number): Tile[] => {
   return [...tiles];
 };
 
-/** Everybody but `unit`'s player who has land, or soldiers that player knows of, where `unit` would lay waste over `tile`. */
-export const victimsAt = (
+type WarGame = Pick<Game, 'interactions' | 'playerWorlds' | 'rules' | 'units'>;
+
+/** Everybody but `unit`'s player who has land, or anybody that player can see, on `tiles`. */
+const victimsOn = (
   unit: Unit,
-  tile: Tile,
+  tiles: Tile[],
   game: Pick<Game, 'rules' | 'units'>
 ): Player[] => {
   const victims = new Set<Player>();
 
-  blastTiles(tile, blastOf(unit) ?? 0).forEach((each) => {
-    const holder = holderOf(each);
+  tiles.forEach((tile) => {
+    const holder = holderOf(tile);
 
     if (holder !== null) {
       victims.add(holder);
     }
 
     game.units
-      .getByTile(each)
+      .getByTile(tile)
       .filter(
         (other) =>
-          !other.destroyed() &&
-          canDefend(other) &&
-          isSeenBy(other, unit.player(), game.rules)
+          !other.destroyed() && isSeenBy(other, unit.player(), game.rules)
       )
       .forEach((other) => victims.add(other.player()));
   });
@@ -64,37 +65,92 @@ export const victimsAt = (
   return [...victims];
 };
 
+/** Everybody else who has land or units where `unit` lays waste over `tile`. */
+export const victimsAt = (
+  unit: Unit,
+  tile: Tile,
+  game: Pick<Game, 'rules' | 'units'>
+): Player[] => victimsOn(unit, blastTiles(tile, blastOf(unit) ?? 0), game);
+
+/** Whether `player` is at war with `other`: not only with no peace between them, as there is with somebody unmet. */
+export const isAtWarWith = (
+  player: Player,
+  other: Player,
+  game: Pick<Game, 'interactions'>
+): boolean =>
+  isBarbarian(other) ||
+  isBarbarian(player) ||
+  (hasMet(player, other, game) && areEnemies(player, other, game));
+
 /** Whether `unit` can be sent at `tile` from where it is: not so near that it's caught in it, nor further than it goes. */
-const isInReach = (unit: Unit, tile: Tile): boolean => {
-  const blast = blastOf(unit),
-    { distance } = apart(unit.tile(), tile),
+const isInReach = (unit: Unit, blast: number, tile: Tile): boolean => {
+  const { distance } = apart(unit.tile(), tile),
     reach = unitEntry(unit)?.airRange ?? Infinity;
 
-  return blast !== null && distance > blast && distance <= reach;
+  return distance > blast && distance <= reach;
 };
 
 /**
  * Whether `unit` may be sent at `tile`, somewhere its player knows of: there's somebody there to be hit, and its player is
- *  at war with all of them. The original lets one be wasted on nobody, too.
+ *  at war with all of them. It goes by what they know of: who's on a tile nearby they've never seen isn't given away. The
+ *  original lets one be wasted on nobody, too.
  */
-export const mayStrike = (
-  unit: Unit,
-  tile: Tile,
-  game: Pick<Game, 'interactions' | 'playerWorlds' | 'rules' | 'units'>
-): boolean => {
-  if (
-    !isInReach(unit, tile) ||
-    !game.playerWorlds.getByPlayer(unit.player()).includes(tile)
-  ) {
+export const mayStrike = (unit: Unit, tile: Tile, game: WarGame): boolean => {
+  const blast = blastOf(unit);
+
+  if (blast === null || !isInReach(unit, blast, tile)) {
     return false;
   }
 
-  const victims = victimsAt(unit, tile, game);
+  const player = unit.player(),
+    known = game.playerWorlds.getByPlayer(player);
+
+  if (!known.includes(tile)) {
+    return false;
+  }
+
+  const victims = victimsOn(
+    unit,
+    blastTiles(tile, blast).filter((each) => known.includes(each)),
+    game
+  );
 
   return (
     victims.length > 0 &&
-    victims.every((victim) => areEnemies(unit.player(), victim, game))
+    victims.every((victim) => isAtWarWith(player, victim, game))
   );
+};
+
+/** Everywhere `unit` may be sent now. */
+export const strikeTargets = (
+  unit: Unit,
+  game: WarGame & Pick<Game, 'cities' | 'players'>
+): Tile[] => {
+  const blast = blastOf(unit),
+    player = unit.player();
+
+  if (blast === null) {
+    return [];
+  }
+
+  // Only about what somebody they're at war with has: there's nothing to be had of asking about the rest of the world.
+  const about = new Set<Tile>();
+
+  game.players
+    .entries()
+    .filter((other) => other !== player && isAtWarWith(player, other, game))
+    .forEach((other) =>
+      [
+        ...game.cities
+          .getByPlayer(other)
+          .flatMap((city) => heldBy(city) ?? [city.tile()]),
+        ...game.units.getByPlayer(other).map((each) => each.tile()),
+      ].forEach((tile) =>
+        blastTiles(tile, blast).forEach((each) => about.add(each))
+      )
+    );
+
+  return [...about].filter((tile) => mayStrike(unit, tile, game));
 };
 
 const defences = projectTable.filter(

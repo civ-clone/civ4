@@ -1,11 +1,12 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.chanceOfStopping = exports.mayStrike = exports.victimsAt = exports.blastTiles = exports.blastOf = exports.areAllowed = void 0;
+exports.chanceOfStopping = exports.strikeTargets = exports.mayStrike = exports.isAtWarWith = exports.victimsAt = exports.blastTiles = exports.blastOf = exports.areAllowed = void 0;
 const Projects_1 = require("../../projects/Projects");
 const apart_1 = require("../../world/lib/apart");
 const enemies_1 = require("../../diplomacy/lib/enemies");
-const battle_1 = require("../../unit/lib/battle");
+const hasMet_1 = require("../../diplomacy/lib/hasMet");
 const TileOwner_1 = require("@civ-clone/core-territory/TileOwner");
+const isBarbarian_1 = require("@civ-clone/base-civilization-barbarian/isBarbarian");
 const seen_1 = require("@civ-clone/base-unit-seen/lib/seen");
 const projectTable_1 = require("../../projects/projectTable");
 const ProjectRegistry_1 = require("../../projects/ProjectRegistry");
@@ -25,46 +26,75 @@ const blastTiles = (tile, range) => {
     return [...tiles];
 };
 exports.blastTiles = blastTiles;
-/** Everybody but `unit`'s player who has land, or soldiers that player knows of, where `unit` would lay waste over `tile`. */
-const victimsAt = (unit, tile, game) => {
-    var _a;
+/** Everybody but `unit`'s player who has land, or anybody that player can see, on `tiles`. */
+const victimsOn = (unit, tiles, game) => {
     const victims = new Set();
-    (0, exports.blastTiles)(tile, (_a = (0, exports.blastOf)(unit)) !== null && _a !== void 0 ? _a : 0).forEach((each) => {
-        const holder = (0, TileOwner_1.holderOf)(each);
+    tiles.forEach((tile) => {
+        const holder = (0, TileOwner_1.holderOf)(tile);
         if (holder !== null) {
             victims.add(holder);
         }
         game.units
-            .getByTile(each)
-            .filter((other) => !other.destroyed() &&
-            (0, battle_1.canDefend)(other) &&
-            (0, seen_1.isSeenBy)(other, unit.player(), game.rules))
+            .getByTile(tile)
+            .filter((other) => !other.destroyed() && (0, seen_1.isSeenBy)(other, unit.player(), game.rules))
             .forEach((other) => victims.add(other.player()));
     });
     victims.delete(unit.player());
     return [...victims];
 };
+/** Everybody else who has land or units where `unit` lays waste over `tile`. */
+const victimsAt = (unit, tile, game) => { var _a; return victimsOn(unit, (0, exports.blastTiles)(tile, (_a = (0, exports.blastOf)(unit)) !== null && _a !== void 0 ? _a : 0), game); };
 exports.victimsAt = victimsAt;
+/** Whether `player` is at war with `other`: not only with no peace between them, as there is with somebody unmet. */
+const isAtWarWith = (player, other, game) => (0, isBarbarian_1.default)(other) ||
+    (0, isBarbarian_1.default)(player) ||
+    ((0, hasMet_1.hasMet)(player, other, game) && (0, enemies_1.areEnemies)(player, other, game));
+exports.isAtWarWith = isAtWarWith;
 /** Whether `unit` can be sent at `tile` from where it is: not so near that it's caught in it, nor further than it goes. */
-const isInReach = (unit, tile) => {
+const isInReach = (unit, blast, tile) => {
     var _a, _b;
-    const blast = (0, exports.blastOf)(unit), { distance } = (0, apart_1.apart)(unit.tile(), tile), reach = (_b = (_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.airRange) !== null && _b !== void 0 ? _b : Infinity;
-    return blast !== null && distance > blast && distance <= reach;
+    const { distance } = (0, apart_1.apart)(unit.tile(), tile), reach = (_b = (_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.airRange) !== null && _b !== void 0 ? _b : Infinity;
+    return distance > blast && distance <= reach;
 };
 /**
  * Whether `unit` may be sent at `tile`, somewhere its player knows of: there's somebody there to be hit, and its player is
- *  at war with all of them. The original lets one be wasted on nobody, too.
+ *  at war with all of them. It goes by what they know of: who's on a tile nearby they've never seen isn't given away. The
+ *  original lets one be wasted on nobody, too.
  */
 const mayStrike = (unit, tile, game) => {
-    if (!isInReach(unit, tile) ||
-        !game.playerWorlds.getByPlayer(unit.player()).includes(tile)) {
+    const blast = (0, exports.blastOf)(unit);
+    if (blast === null || !isInReach(unit, blast, tile)) {
         return false;
     }
-    const victims = (0, exports.victimsAt)(unit, tile, game);
+    const player = unit.player(), known = game.playerWorlds.getByPlayer(player);
+    if (!known.includes(tile)) {
+        return false;
+    }
+    const victims = victimsOn(unit, (0, exports.blastTiles)(tile, blast).filter((each) => known.includes(each)), game);
     return (victims.length > 0 &&
-        victims.every((victim) => (0, enemies_1.areEnemies)(unit.player(), victim, game)));
+        victims.every((victim) => (0, exports.isAtWarWith)(player, victim, game)));
 };
 exports.mayStrike = mayStrike;
+/** Everywhere `unit` may be sent now. */
+const strikeTargets = (unit, game) => {
+    const blast = (0, exports.blastOf)(unit), player = unit.player();
+    if (blast === null) {
+        return [];
+    }
+    // Only about what somebody they're at war with has: there's nothing to be had of asking about the rest of the world.
+    const about = new Set();
+    game.players
+        .entries()
+        .filter((other) => other !== player && (0, exports.isAtWarWith)(player, other, game))
+        .forEach((other) => [
+        ...game.cities
+            .getByPlayer(other)
+            .flatMap((city) => { var _a; return (_a = (0, TileOwner_1.heldBy)(city)) !== null && _a !== void 0 ? _a : [city.tile()]; }),
+        ...game.units.getByPlayer(other).map((each) => each.tile()),
+    ].forEach((tile) => (0, exports.blastTiles)(tile, blast).forEach((each) => about.add(each))));
+    return [...about].filter((tile) => (0, exports.mayStrike)(unit, tile, game));
+};
+exports.strikeTargets = strikeTargets;
 const defences = projectTable_1.projectTable.filter(({ entry }) => entry.nukeInterception !== undefined);
 /** How likely one of `unit`'s is to be stopped by the best defence any of `victims` has, in percent. */
 const chanceOfStopping = (unit, victims, game) => {

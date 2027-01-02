@@ -1,9 +1,8 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.isOfUseIn = exports.targetFor = exports.harmAt = exports.WORTH_SENDING = void 0;
+exports.isOfUseIn = exports.isNuclear = exports.targetFor = exports.harmAt = exports.WORTH_SENDING = void 0;
 const weapons_1 = require("../../nuclear/lib/weapons");
 const apart_1 = require("../../world/lib/apart");
-const enemies_1 = require("../../diplomacy/lib/enemies");
 const attitude_1 = require("../../diplomacy/lib/attitude");
 const civilizations_1 = require("@civ-clone/base-game-end/lib/civilizations");
 const defines_1 = require("../../tables/defines");
@@ -25,7 +24,7 @@ const harmAt = (tile, range, player, game) => (0, weapons_1.blastTiles)(tile, ra
         ? 0
         : holder === player
             ? -2
-            : (0, enemies_1.areEnemies)(player, holder, game)
+            : (0, weapons_1.isAtWarWith)(player, holder, game)
                 ? 1
                 : -10, improved = game.tileImprovements
         .getByTile(each)
@@ -40,7 +39,7 @@ const harmAt = (tile, range, player, game) => (0, weapons_1.blastTiles)(tile, ra
         .reduce((sum, unit) => sum +
         (unit.player() === player
             ? -15
-            : !(0, enemies_1.areEnemies)(player, unit.player(), game)
+            : !(0, weapons_1.isAtWarWith)(player, unit.player(), game)
                 ? -20
                 : (each.isWater() ? 25 : 12) *
                     (unit.damage() * 2 > defines_1.defines.MAX_HIT_POINTS ? 2 : 1)), 0);
@@ -74,7 +73,7 @@ const targetFor = (unit, game) => {
     const player = unit.player(), range = (_a = (0, weapons_1.blastOf)(unit)) !== null && _a !== void 0 ? _a : 0, reach = (_b = (0, unitTable_1.unitEntry)(unit)) === null || _b === void 0 ? void 0 : _b.airRange, worths = reach === undefined
         ? (0, civilizations_1.civilizations)(game.players.entries(), game.rules)
             .filter((other) => other !== player &&
-            (0, enemies_1.areEnemies)(player, other, game) &&
+            (0, weapons_1.isAtWarWith)(player, other, game) &&
             (0, attitude_1.attitudeLevel)(player, other, game) === 'Furious')
             .flatMap((other) => game.cities.getByPlayer(other))
             .filter((city) => (0, weapons_1.mayStrike)(unit, city.tile(), game))
@@ -89,6 +88,13 @@ const targetFor = (unit, game) => {
     return (_d = (_c = worths.sort(([, one], [, other]) => other - one)[0]) === null || _c === void 0 ? void 0 : _c[0]) !== null && _d !== void 0 ? _d : null;
 };
 exports.targetFor = targetFor;
+/** Whether `item`, which a city makes, is a nuclear weapon. */
+const isNuclear = (item) => {
+    var _a;
+    return typeof item === 'function' &&
+        ((_a = (0, unitTable_1.knownUnit)(item)) === null || _a === void 0 ? void 0 : _a.entry.nukeRange) !== undefined;
+};
+exports.isNuclear = isNuclear;
 /** Whether what `UnitType` is would be any use kept in `city`: nobody moves one far yet, so somebody's city has to be in reach. */
 const isOfUseIn = (city, UnitType, game) => {
     var _a;

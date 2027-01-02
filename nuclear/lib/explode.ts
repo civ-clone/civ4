@@ -14,6 +14,7 @@ import { forgetYields } from '../../world/lib/forgetYields';
 import { isPeak } from '../../world/lib/onTile';
 import { knownBuilding } from '../../buildings/buildingTable';
 import { knownImprovement } from '../../improvements/improvementTable';
+import { putToWork } from '../../culture/lib/putToWork';
 import { settle } from '../../happiness/lib/settle';
 import { unitEntry } from '../../unit/unitTable';
 
@@ -90,6 +91,9 @@ export const explode = (
       }
     };
 
+  // Whoever works land that's spoilt does better elsewhere.
+  const upset = new Set<City>();
+
   blastTiles(tile, range).forEach((each) => {
     const city = game.cities.getByTile(each),
       exposed = exposure(city, game);
@@ -100,6 +104,12 @@ export const explode = (
       !isPeak(each) &&
       upTo(100) < NUKE_FALLOUT_PROB
     ) {
+      const farmers = game.workedTiles.getByTile(each)?.city();
+
+      if (farmers !== undefined) {
+        upset.add(farmers);
+      }
+
       poison(each, game);
     }
 
@@ -144,6 +154,8 @@ export const explode = (
 
     settle(city, game);
   });
+
+  upset.forEach((city) => putToWork(city, game));
 };
 
 export default explode;

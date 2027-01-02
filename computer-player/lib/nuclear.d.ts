@@ -20,6 +20,8 @@ export declare const harmAt: (
  *  can't abide. One that doesn't is for whatever it would do enough harm to.
  */
 export declare const targetFor: (unit: Unit, game: Game) => Tile | null;
+/** Whether `item`, which a city makes, is a nuclear weapon. */
+export declare const isNuclear: (item: unknown) => boolean;
 /** Whether what `UnitType` is would be any use kept in `city`: nobody moves one far yet, so somebody's city has to be in reach. */
 export declare const isOfUseIn: (
   city: City,

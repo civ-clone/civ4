@@ -15,6 +15,7 @@ const getRules = (game) => [
             game.engine.emit('unit:nuclear-stopped', unit);
             return;
         }
+        game.engine.emit('unit:nuclear-detonation', unit, tile);
         // Who had what there is asked before there's less of it.
         game.rules.process(Struck_1.default, unit, tile, victims);
         (0, explode_1.explode)(tile, (_a = (0, weapons_1.blastOf)(unit)) !== null && _a !== void 0 ? _a : 0, unit.player(), game);

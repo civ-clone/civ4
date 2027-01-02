@@ -1,3 +1,6 @@
+import WorkedTile from '@civ-clone/core-city/WorkedTile';
+import PlayerWorld from '@civ-clone/core-player-world/PlayerWorld';
+import { Uranium } from '../resources/Resources';
 import { Farm } from '../improvements/TileImprovements';
 import { tileOwners } from '@civ-clone/core-territory/TileOwner';
 import BuildPriority from '@civ-clone/core-city-build/Rules/BuildPriority';
@@ -9,11 +12,12 @@ import {
   ManhattanProject,
   StrategicDefenceInitiative,
 } from '../projects/Projects';
-import { Nuclear, TacticalNuclear, Warrior } from '../unit/Units';
+import { Nuclear, TacticalNuclear, Warrior, Workers } from '../unit/Units';
 import {
   blastTiles,
   chanceOfStopping,
   mayStrike,
+  strikeTargets,
 } from '../nuclear/lib/weapons';
 import { harmAt, targetFor } from '../computer-player/lib/nuclear';
 import { BombShelters, NuclearPlant } from '../buildings/Buildings';
@@ -45,15 +49,31 @@ const play = async () => {
     game.cityGrowth.getByCity(city).grow();
   }
 
-  ['unit:nuclear-stopped', 'city:nuclear-meltdown'].forEach((event) =>
-    game.engine.on(event as any, () => told.push(event))
-  );
+  // They've met, and there's no peace between them.
+  game.interactions.register(new Contact(player, rival, game.rules));
+  [
+    'unit:nuclear-stopped',
+    'unit:nuclear-detonation',
+    'city:nuclear-meltdown',
+  ].forEach((event) => game.engine.on(event as any, () => told.push(event)));
 
   return {
     ...world,
     city,
     home,
     told,
+    learnAll: (by: Player): void =>
+      game.advances
+        .entries()
+        .forEach((advance) =>
+          game.playerResearch.getByPlayer(by).addAdvance(advance as any)
+        ),
+    /** Puts `Feature` under `of`, which holds its tile. */
+    lay: (Feature: any, of: City): void => {
+      game.extension(tileOwners).claim(of.tile(), of);
+      game.terrainFeatures.register(new Feature(of.tile().terrain()));
+      game.turn.increment();
+    },
     size: (of: City): number => game.cityGrowth.getByCity(of).size(),
     done: (by: Player, Type: any): void =>
       game.extension(projectsDone).register(new Type(by)),
@@ -88,15 +108,11 @@ const play = async () => {
 
 describe('nuclear weapons', (): void => {
   it('should wait for the Manhattan Project, and then be for everybody', async (): Promise<void> => {
-    const { builds, city, done, home, player, rival, game } = await play(),
-      waiting = ['Nuclear', 'TacticalNuclear', 'BombShelters'],
-      everything = game.advances.entries().map((advance) => advance as any);
+    const { builds, city, done, game, home, lay, learnAll, player, rival } =
+        await play(),
+      waiting = ['Nuclear', 'TacticalNuclear', 'BombShelters'];
 
-    [player, rival].forEach((by) =>
-      everything.forEach((advance) =>
-        game.playerResearch.getByPlayer(by).addAdvance(advance)
-      )
-    );
+    [player, rival].forEach(learnAll);
 
     expect(builds(home)).to.include('ManhattanProject');
     expect(builds(home)).not.to.include('StrategicDefenceInitiative');
@@ -107,6 +123,11 @@ describe('nuclear weapons', (): void => {
     expect(builds(home)).not.to.include('ManhattanProject');
     expect(builds(city)).to.include('StrategicDefenceInitiative');
     expect(builds(city)).to.include('BombShelters');
+
+    // They take uranium, which only one of them has.
+    lay(Uranium, city);
+    expect(builds(city)).to.include.members(['Nuclear', 'TacticalNuclear']);
+    expect(builds(home)).not.to.include('Nuclear');
   });
 
   it('should go off some way away, as far as they go, and only among enemies', async (): Promise<void> => {
@@ -149,12 +170,10 @@ describe('nuclear weapons', (): void => {
     place(Warrior as any, player, 6, 4);
     expect(may(far, 7, 4)).to.equal(true);
 
-    const friend = place(Warrior as any, rival, 11, 0);
+    // Not those who can't fight, either.
+    const friend = place(Workers as any, rival, 11, 0);
 
-    game.interactions.register(
-      new Contact(player, rival, game.rules),
-      new Peace(player, rival, game.rules)
-    );
+    game.interactions.register(new Peace(player, rival, game.rules));
     place(Warrior as any, barbarians, 11, 1);
     expect(may(far, 11, 0)).to.equal(false);
     friend.destroy();
@@ -162,6 +181,49 @@ describe('nuclear weapons', (): void => {
     game.units.getByTile(at(11, 1)).forEach((unit) => unit.destroy());
     expect(may(far, 11, 0)).to.equal(false);
     expect(world.entries()).to.have.length(117);
+  });
+
+  it('should go by what its player knows', async (): Promise<void> => {
+    const { at, barbarians, game, place, player, rival, rocket, world } =
+        await play(),
+      far = rocket(),
+      known = game.playerWorlds.getByPlayer(player),
+      reached = (): string[] =>
+        strikeTargets(far, game)
+          .map((tile) => `${tile.x()},${tile.y()}`)
+          .sort();
+
+    // All about the city, and everything else of theirs.
+    expect(reached()).to.include.members(['7,4', '6,3', '8,5']);
+    expect(reached()).not.to.include('1,4');
+    expect(reached().every((each) => each !== '11,0')).to.equal(true);
+
+    game.interactions.register(new Peace(player, rival, game.rules));
+    expect(reached()).to.eql([]);
+
+    // Somebody at peace out where it has never been isn't given away.
+    place(Warrior as any, barbarians, 10, 0);
+    place(Workers as any, rival, 11, 1);
+    expect(mayStrike(far, at(10, 0), game)).to.equal(false);
+    game.playerWorlds.unregister(known);
+
+    const less = new PlayerWorld(player, world, game.rules);
+
+    less.register(...world.entries().filter((tile) => tile !== at(11, 1)));
+    game.playerWorlds.register(less);
+    expect(mayStrike(far, at(10, 0), game)).to.equal(true);
+  });
+
+  it('should be for nobody it has never met', async (): Promise<void> => {
+    const { at, game, player, rival, rocket } = await play(),
+      far = rocket();
+
+    expect(mayStrike(far, at(7, 4), game)).to.equal(true);
+    game.interactions.unregister(
+      ...game.interactions.getByPlayers(player, rival)
+    );
+    expect(mayStrike(far, at(7, 4), game)).to.equal(false);
+    expect(strikeTargets(far, game)).to.eql([]);
   });
 
   it('should spoil the land, and wear down whoever is there', async (): Promise<void> => {
@@ -194,6 +256,26 @@ describe('nuclear weapons', (): void => {
     explode(at(7, 4), 1, null, game);
     expect(guard.destroyed()).to.equal(true);
     expect(isPoisoned(at(8, 3))).to.equal(true);
+  });
+
+  it('should have whoever worked the land it spoils look for better', async (): Promise<void> => {
+    const { at, game, home, luck } = await play(),
+      worked = (): boolean => game.workedTiles.tileIsWorked(at(2, 4));
+
+    game.extension(tileOwners).claim(at(2, 4), home);
+    game.extension(tileOwners).claim(at(1, 3), home);
+    game.workedTiles
+      .getByCity(home)
+      .filter((each) => each.tile() !== home.tile())
+      .forEach((each) => game.workedTiles.unregister(each));
+    game.workedTiles.register(new WorkedTile(at(2, 4), home));
+    expect(worked()).to.equal(true);
+
+    luck(0);
+    explode(at(3, 4), 1, null, game);
+    expect(worked()).to.equal(false);
+    // Its one citizen's, and the city's own.
+    expect(game.workedTiles.getByCity(home)).to.have.length(2);
   });
 
   it('should do half as much to a city with Bomb Shelters, and never take its last', async (): Promise<void> => {
@@ -260,7 +342,7 @@ describe('nuclear weapons', (): void => {
     expect(isPoisoned(at(6, 4))).to.equal(false);
 
     send(near, at(7, 4));
-    expect(told).to.have.length(1);
+    expect(told).to.eql(['unit:nuclear-stopped', 'unit:nuclear-detonation']);
   });
 
   it('should tire its own people four times as much as those it hits', async (): Promise<void> => {
@@ -360,7 +442,8 @@ describe('nuclear weapons', (): void => {
   });
 
   it('should be made in peace, up to so many, and what lets everybody have them hardly ever', async (): Promise<void> => {
-    const { game, home, luck, player, rival, rocket } = await play(),
+    const { done, game, home, lay, learnAll, luck, player, rival, rocket } =
+        await play(),
       offers = [{ unit: Nuclear, cost: 500 }],
       wanted = (): any[] =>
         (game.rules.get(UnitsWanted) as any[])
@@ -380,12 +463,18 @@ describe('nuclear weapons', (): void => {
     registerComputerPlayer(game);
     luck(0);
     // They're at war.
-    game.interactions.register(new Contact(player, rival, game.rules));
     expect(wanted()).to.eql([]);
 
     game.interactions.register(new Peace(player, rival, game.rules));
     game.turn.increment();
     expect(wanted().map(({ have, wanted }) => [have, wanted])).to.eql([[0, 3]]);
+    // What's being made counts.
+    learnAll(player);
+    done(rival, ManhattanProject);
+    lay(Uranium, home);
+    game.cityBuilds.getByCity(home).build(Nuclear as any);
+    expect(wanted().map(({ have }) => have)).to.eql([1]);
+    game.cityBuilds.getByCity(home).build(Workers as any);
     rocket();
     expect(wanted().map(({ have, wanted }) => [have, wanted])).to.eql([[1, 3]]);
     expect(worth(ManhattanProject)).to.be.above(0);

@@ -1,11 +1,15 @@
-import { blastOf, blastTiles, mayStrike } from '../../nuclear/lib/weapons';
+import {
+  blastOf,
+  blastTiles,
+  isAtWarWith,
+  mayStrike,
+} from '../../nuclear/lib/weapons';
 import City from '@civ-clone/core-city/City';
 import { Game } from '@civ-clone/core-game';
 import Player from '@civ-clone/core-player/Player';
 import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
 import { apart } from '../../world/lib/apart';
-import { areEnemies } from '../../diplomacy/lib/enemies';
 import { attitudeLevel } from '../../diplomacy/lib/attitude';
 import { civilizations } from '@civ-clone/base-game-end/lib/civilizations';
 import { defines } from '../../tables/defines';
@@ -37,7 +41,7 @@ export const harmAt = (
           ? 0
           : holder === player
           ? -2
-          : areEnemies(player, holder, game)
+          : isAtWarWith(player, holder, game)
           ? 1
           : -10,
       improved = game.tileImprovements
@@ -56,7 +60,7 @@ export const harmAt = (
             sum +
             (unit.player() === player
               ? -15
-              : !areEnemies(player, unit.player(), game)
+              : !isAtWarWith(player, unit.player(), game)
               ? -20
               : (each.isWater() ? 25 : 12) *
                 (unit.damage() * 2 > defines.MAX_HIT_POINTS ? 2 : 1)),
@@ -110,7 +114,7 @@ export const targetFor = (unit: Unit, game: Game): Tile | null => {
             .filter(
               (other) =>
                 other !== player &&
-                areEnemies(player, other, game) &&
+                isAtWarWith(player, other, game) &&
                 attitudeLevel(player, other, game) === 'Furious'
             )
             .flatMap((other) => game.cities.getByPlayer(other))
@@ -126,6 +130,11 @@ export const targetFor = (unit: Unit, game: Game): Tile | null => {
 
   return worths.sort(([, one], [, other]) => other - one)[0]?.[0] ?? null;
 };
+
+/** Whether `item`, which a city makes, is a nuclear weapon. */
+export const isNuclear = (item: unknown): boolean =>
+  typeof item === 'function' &&
+  knownUnit(item as typeof Unit)?.entry.nukeRange !== undefined;
 
 /** Whether what `UnitType` is would be any use kept in `city`: nobody moves one far yet, so somebody's city has to be in reach. */
 export const isOfUseIn = (

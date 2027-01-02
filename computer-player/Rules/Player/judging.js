@@ -160,18 +160,17 @@ const getRules = (game) => {
         })),
         // As many as two for each of its cities, or of everybody else's if they've fewer, and one more: the fewer it has, the
         //  likelier. It's for when there's no war to make other things for.
-        new UnitsWanted_1.default('civ4-computer-player:city/units-wanted/nuclear-weapons', new Criterion_1.default((city, offers) => offers.some(({ unit }) => { var _a; return ((_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.nukeRange) !== undefined; })), new Criterion_1.default((city) => game.rng() * THINKS_OF_THEM < 1 &&
+        new UnitsWanted_1.default('civ4-computer-player:city/units-wanted/nuclear-weapons', new Criterion_1.default((city, offers) => offers.some(({ unit }) => (0, nuclear_1.isNuclear)(unit))), new Criterion_1.default((city) => game.rng() * THINKS_OF_THEM < 1 &&
             (0, sieges_1.siegeOf)(city.player(), game) === null &&
             (0, wars_1.enemiesOf)(city.player(), game).length === 0), new Effect_1.default((city, offers) => {
             const player = city.player(), [best] = offers
-                .filter(({ unit }) => {
-                var _a;
-                return ((_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.nukeRange) !== undefined &&
-                    (0, nuclear_1.isOfUseIn)(city, unit, game);
-            })
+                .filter(({ unit }) => (0, nuclear_1.isNuclear)(unit) && (0, nuclear_1.isOfUseIn)(city, unit, game))
                 .sort((a, b) => a.cost - b.cost), ours = game.cities.getByPlayer(player).length, wanted = 1 + 2 * Math.min(ours, game.cities.length - ours), have = game.units
                 .getByPlayer(player)
-                .filter((unit) => (0, weapons_1.blastOf)(unit) !== null).length;
+                .filter((unit) => (0, weapons_1.blastOf)(unit) !== null).length +
+                game.cities
+                    .getByPlayer(player)
+                    .filter((other) => { var _a; return (0, nuclear_1.isNuclear)((_a = game.cityBuilds.getByCity(other).building()) === null || _a === void 0 ? void 0 : _a.item()); }).length;
             return best === undefined ||
                 game.rng() * 100 >= 90 - (80 * have) / wanted
                 ? null
