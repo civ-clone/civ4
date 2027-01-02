@@ -56,12 +56,15 @@ export const TRADE = {
   traded: 'worth-traded',
   givenToEnemy: 'worth-given-to-our-enemy',
   tradedToEnemy: 'worth-traded-to-our-enemy',
+  /** And the gold `holder` has given them, which there's only so much more of to come. */
+  goldGiven: 'gold-given',
 } as const;
 
-// The most that trade counts for, and how much it has to have been worth for each of it, for each turn they've known each
-//  other: twice that to an enemy, and a third of what the enemy paid for.
+// The most that trade counts for, and how much gold it has to have been worth for each of it, for each turn they've known
+//  each other: twice that to an enemy, and a third of what the enemy paid for. The original asks for twice as much, of
+//  something it reckons at 2 for each piece of gold.
 const MOST_FOR_TRADE = 4,
-  WORTH_EACH = 5;
+  WORTH_EACH = 2.5;
 
 /** One thing that counts towards how a player feels. */
 export interface AttitudeReason {

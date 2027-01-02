@@ -26,6 +26,8 @@ export declare const TRADE: {
   readonly traded: 'worth-traded';
   readonly givenToEnemy: 'worth-given-to-our-enemy';
   readonly tradedToEnemy: 'worth-traded-to-our-enemy';
+  /** And the gold `holder` has given them, which there's only so much more of to come. */
+  readonly goldGiven: 'gold-given';
 };
 /** One thing that counts towards how a player feels. */
 export interface AttitudeReason {
