@@ -11,6 +11,7 @@ import actionRules, {
 } from '@civ-clone/base-unit-action-rules/lib/actionRules';
 import { alsoIf, unitOrders } from '@civ-clone/base-unit-orders';
 import { canDefend, canHurt } from '../../lib/battle';
+import { isPeaceSworn } from '../../../diplomacy/lib/wars';
 import { isCityTo } from '../../../improvements/lib/fort';
 import { isAnimal } from '../../lib/barbarians';
 import { isWild } from '../../lib/animals';
@@ -155,6 +156,20 @@ export const getRules = (game: Game): Action[] => {
       new Criterion((unit: Unit) => takesCities(unit) && !isAnimal(unit)),
     ];
 
+  // Nobody breaks a peace they've only just made, with anybody who's there, or whose land it is if they aren't let in.
+  const peaceMayEnd = new Criterion((unit: Unit, to: Tile): boolean =>
+    [
+      landPartnerOn(unit, to, game),
+      game.cities.getByTile(to)?.player() ?? null,
+      ...units.getByTile(to).map((other) => other.player()),
+    ].every(
+      (other) =>
+        other === null ||
+        other === unit.player() ||
+        !isPeaceSworn(unit.player(), other, game)
+    )
+  );
+
   const visitCriteria = [
     isNeighbouringTile,
     hasMovesLeft,
@@ -248,12 +263,12 @@ export const getRules = (game: Game): Action[] => {
         ],
       },
       // Onto the land of somebody we're at peace with: war, or turn back.
-      rows.sneakMove,
+      alsoIf(rows.sneakMove, peaceMayEnd),
       rows.abortMove,
       alsoIf(rows.attack, ...attackCriteria),
-      alsoIf(rows.sneakAttack, ...attackCriteria),
+      alsoIf(rows.sneakAttack, peaceMayEnd, ...attackCriteria),
       alsoIf(rows.captureCity, ...captureCriteria),
-      alsoIf(rows.sneakCaptureCity, ...captureCriteria),
+      alsoIf(rows.sneakCaptureCity, peaceMayEnd, ...captureCriteria),
       {
         ...rows.pillage,
         effect: (unit: Unit, to: Tile, from: Tile = unit.tile()): UnitAction =>
@@ -280,7 +295,7 @@ export const getRules = (game: Game): Action[] => {
       ...jobRows,
       rows.embark,
       alsoIf(rows.disembark, hasMovesLeft),
-      alsoIf(rows.sneakDisembark, hasMovesLeft),
+      alsoIf(rows.sneakDisembark, peaceMayEnd, hasMovesLeft),
       alsoIf(rows.abortDisembark, hasMovesLeft),
       // In port, where it's already beside them.
       {

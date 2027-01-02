@@ -3,9 +3,9 @@
 Civilization IV's rules for civ-clone: Beyond the Sword, version 3.19. So far it has the tables they are built from,
 the advances, the difficulty levels, the years, the world with its resources and improvements, units and their
 promotions, buildings and cities, their culture and borders, its civilizations and leaders, the civics they govern by,
-their religions, their great people and golden ages, how a game begins and who's met in it, the barbarians, how people
-tire of war, score and the ways a game ends, and how computer players play it with `@civ-clone/simple-ai-client`. No app
-offers it yet.
+their religions, their great people and golden ages, how a game begins and who's met in it, what their leaders think of
+each other, the barbarians, how people tire of war, score and the ways a game ends, and how computer players play it
+with `@civ-clone/simple-ai-client`. No app offers it yet.
 
 `tables` has the numbers of the game's own rules files, made by `tools/make-tables.py` from a player's own copy:
 
@@ -31,8 +31,15 @@ first, then Warlords', then the original game's, as the game does.
   blockade it, and nobody trades a resource away. Coal and Oil no city is joined to don't do for a Railroad beside
   them.
 - How computer players settle, work their land, build, learn, and weigh a battle, a civic or a religion is ours, not
-  the original's. They don't yet think anything of each other, draft or hurry anything, or send anybody on a religion's
+  the original's. They don't draft or hurry anything, or send anybody on a religion's
   missions. Nor do they weigh their odds by how far a unit can wear another down without beating it.
+- What leaders think of each other, and how readily each goes to war, is by the game's own numbers. What counts for or
+  against somebody and how it's reckoned, what it takes to choose each kind of war, and how long they get ready for
+  one, keep at it and refuse to talk follow how the original goes about it. How much there is to gain by a war, and
+  what peace costs, is ours. Computer players don't choose to fight a person until the two can meet, as there would be
+  no way to end it: a war a person declares on one goes on until then, and doesn't keep it from others. They don't yet trade, ask anything of each other or of a person,
+  or have allies or vassals, and what comes of those (a trade's worth, a demand refused, a pact) counts for nothing
+  until they do.
 - What civics do for corporations is to come. Nobody's asked to take up a civic or a religion by somebody else, and
   what a computer player takes up is by what it does for them. Everything's prices are those of a game at Normal speed.
   Who goes first when a player can't pay their units is our own guess at what each is for, as the original's table of

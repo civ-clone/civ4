@@ -44,7 +44,9 @@ const winsOverBarbarians_1 = require("./Rules/Unit/winsOverBarbarians");
 const unitTable_1 = require("./unitTable");
 const register = (game) => {
     // So that a saved game knows those no city trains, as beasts and the great, and the mark of one that's moved.
-    game.classes.register(...unitTable_1.unitTable.map(({ unit }) => unit), MovedThisTurn_1.default);
+    game.classes.register(...unitTable_1.unitTable.map(({ unit }) => unit), 
+    // What a unit may have on it as the game's saved.
+    UnitImprovements_1.Fortified, MovedThisTurn_1.default);
     (0, ownWork_1.knowWork)(game);
     const lifecycle = (0, lifecycleRules_1.default)('civ4-unit', {
         cityRegistry: game.cities,
