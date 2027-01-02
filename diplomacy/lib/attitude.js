@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.feelsAtLeast = exports.worstEnemyOf = exports.attitudeLevel = exports.levelFor = exports.attitudeOf = exports.PEACE_PROMISED = exports.attitudeReasons = exports.shareWar = exports.shareFavouriteCivic = exports.WAR_SUCCESS = exports.TURNS = exports.attitudeLevels = void 0;
+exports.feelsAtLeast = exports.worstEnemyOf = exports.attitudeLevel = exports.levelFor = exports.attitudeOf = exports.PEACE_PROMISED = exports.attitudeReasons = exports.shareWar = exports.shareFavouriteCivic = exports.TRADE = exports.WAR_SUCCESS = exports.TURNS = exports.attitudeLevels = void 0;
 const base_attitude_1 = require("@civ-clone/base-attitude");
 const religions_1 = require("../../religion/lib/religions");
 const land_1 = require("./land");
@@ -32,6 +32,16 @@ exports.TURNS = {
 };
 /** How much the better of it `holder` has had in battles with somebody, in the war they're at or were last. */
 exports.WAR_SUCCESS = 'war-success';
+/** What `holder` has had of somebody, all told, by what it was worth to them, and what somebody gave whoever `holder` liked least. */
+exports.TRADE = {
+    given: 'worth-given',
+    traded: 'worth-traded',
+    givenToEnemy: 'worth-given-to-our-enemy',
+    tradedToEnemy: 'worth-traded-to-our-enemy',
+};
+// The most that trade counts for, and how much it has to have been worth for each of it, for each turn they've known each
+//  other: twice that to an enemy, and a third of what the enemy paid for.
+const MOST_FOR_TRADE = 4, WORTH_EACH = 5;
 // What each turn of something counts for, by the table: `divisor` of them for each point, as far as `limit`.
 const over = (turns, divisor = 0, limit = 0) => divisor === 0
     ? 0
@@ -114,6 +124,25 @@ const shareWar = (player, other, game) => !(0, enemies_1.areEnemies)(player, oth
         // Nobody's at peace with whoever they've yet to meet, but that's no war.
         [player, other].every((each) => (0, hasMet_1.hasMet)(each, third, game) && (0, enemies_1.areEnemies)(each, third, game)));
 exports.shareWar = shareWar;
+// Somebody who gives more than they get is thought well of, and somebody who deals with whoever it likes least is not.
+const tradeReasons = (holder, toward, game) => {
+    const worth = (cause, of = holder, by = toward) => (0, base_attitude_1.remembered)(game, of, by, cause), each = ((0, hasMet_1.turnsSinceMet)(holder, toward, game) + 1) * WORTH_EACH, counted = (value) => Math.max(0, Math.min(MOST_FOR_TRADE, Math.trunc(value)));
+    return [
+        {
+            cause: 'fair-trade',
+            value: counted((worth(exports.TRADE.given) +
+                Math.max(0, worth(exports.TRADE.traded) - worth(exports.TRADE.traded, toward, holder))) /
+                each),
+        },
+        {
+            cause: 'trade-with-our-enemy',
+            value: 0 -
+                counted((worth(exports.TRADE.givenToEnemy) +
+                    Math.trunc(worth(exports.TRADE.tradedToEnemy) / 3)) /
+                    (each * 2)),
+        },
+    ];
+};
 /** Everything `holder`'s leader has for and against `toward`, and what each counts for, but for what counts for nothing. */
 const attitudeReasons = (holder, toward, game) => {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j;
@@ -181,6 +210,7 @@ const attitudeReasons = (holder, toward, game) => {
                     over(turns(exports.TURNS.favouriteCivic), temper.favoriteCivicAttitudeDivisor, temper.favoriteCivicAttitudeChangeLimit)
                 : 0,
         },
+        ...tradeReasons(holder, toward, game),
         ...(0, base_attitude_1.memoriesOf)(game, holder, toward)
             .filter((entry) => percents[entry.cause()] !== undefined)
             .map((entry) => ({

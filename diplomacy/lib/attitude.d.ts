@@ -20,6 +20,13 @@ export declare const TURNS: {
 };
 /** How much the better of it `holder` has had in battles with somebody, in the war they're at or were last. */
 export declare const WAR_SUCCESS = 'war-success';
+/** What `holder` has had of somebody, all told, by what it was worth to them, and what somebody gave whoever `holder` liked least. */
+export declare const TRADE: {
+  readonly given: 'worth-given';
+  readonly traded: 'worth-traded';
+  readonly givenToEnemy: 'worth-given-to-our-enemy';
+  readonly tradedToEnemy: 'worth-traded-to-our-enemy';
+};
 /** One thing that counts towards how a player feels. */
 export interface AttitudeReason {
   cause: string;
