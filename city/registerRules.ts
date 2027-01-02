@@ -9,6 +9,7 @@ import canBeWorked from './Rules/City/can-be-worked';
 import canFoundCity from './Rules/Tile/can-found-city';
 import cityCost from './Rules/City/cost';
 import cityGrowthCost from './Rules/City/growth-cost';
+import buildingHeld from './Rules/City/building-held';
 import { cityRules } from '@civ-clone/base-city-lifecycle/lib/cityRules';
 import cityTileYield from './Rules/Tile/city-tile-yield';
 import cityYield from './Rules/City/yield';
@@ -99,7 +100,7 @@ export const register = (game: Game): void => {
   registerAvailableSpecialists(game.availableSpecialists);
 
   game.rules.register(
-    ...Object.values(shared).flat(),
+    ...Object.values({ ...shared, buildingHeld: buildingHeld(game) }).flat(),
     ...canBeWorked(game),
     ...canFoundCity(game),
     ...cityCost(game),

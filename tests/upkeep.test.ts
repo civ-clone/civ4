@@ -334,11 +334,18 @@ describe('a process', (): void => {
       name = (): string =>
         (cityBuild.building()?.item() as unknown as { name: string }).name;
 
+    const told: unknown[] = [];
+
+    game.engine.on('city:building-held' as any, (held: unknown) =>
+      told.push(held)
+    );
     learn(player, 'Currency');
     begin(city, Wealth);
     turn(city);
     turn(city);
     expect([name(), cityBuild.progress().value()]).to.eql(['Wealth', 0]);
+    // Nor is it told of as something that waits.
+    expect(told.length).to.equal(0);
     cityBuild.enqueue(Barracks as any);
     turn(city);
     expect([name(), cityBuild.progress().value()]).to.eql(['Barracks', 0]);
