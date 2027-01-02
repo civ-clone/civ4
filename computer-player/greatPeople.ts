@@ -28,21 +28,28 @@ export const register = (game: Game): void => {
   const founding = new Founders(game),
     hurrying = new HurryWithGreatEngineers(game),
     trading = new TradeWithGreatMerchants(game),
-    asked = new WeakMap<Unit, [turn: number, isNeeded: boolean]>(),
-    // Worked out once a turn for each of them, as it's asked of everybody by everybody else, and takes looking over every
-    //  city.
-    isNeeded = (unit: Unit): boolean => {
-      const turn = game.turn.value(),
-        [when, last] = asked.get(unit) ?? [null, false];
+    isNeeded = (unit: Unit): boolean =>
+      founding.wants(unit) || hurrying.wants(unit) || trading.wants(unit),
+    asked = new WeakMap<Unit, [when: string, isNeeded: boolean]>(),
+    // Everybody waiting for a golden age asks it of everybody else, and it takes looking over every city: so once a turn for
+    //  each, or as their player learns something. What one of them is to do is always asked afresh, as somebody else may
+    //  have done it meanwhile.
+    isSpokenFor = (unit: Unit): boolean => {
+      const player = unit.player(),
+        when = [
+          game.turn.value(),
+          player.id(),
+          game.playerResearch.getByPlayer(player).complete().length,
+        ].join(),
+        [last, answer] = asked.get(unit) ?? [null, false];
 
-      if (when === turn) {
-        return last;
+      if (last === when) {
+        return answer;
       }
 
-      const now =
-        founding.wants(unit) || hurrying.wants(unit) || trading.wants(unit);
+      const now = isNeeded(unit);
 
-      asked.set(unit, [turn, now]);
+      asked.set(unit, [when, now]);
 
       return now;
     },
@@ -67,7 +74,7 @@ export const register = (game: Game): void => {
       'civ4-computer-player:unit/spoken-for',
       new Effect(
         (unit: Unit): boolean =>
-          !isHuman(unit.player(), game.clients) && isNeeded(unit)
+          !isHuman(unit.player(), game.clients) && isSpokenFor(unit)
       )
     )
   );

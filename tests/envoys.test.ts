@@ -1,4 +1,5 @@
 import '../index';
+import SpokenFor from '../great-people/Rules/SpokenFor';
 import HurryWithGreatEngineers from '@civ-clone/base-strategy-great-person/Strategies/HurryWithGreatEngineers';
 import { choose } from '../great-people/lib/goldenAge';
 import BeforeTurn from '@civ-clone/core-strategy-ai-client/PlayerActions/BeforeTurn';
@@ -275,9 +276,37 @@ describe('computer players with something to spread', (): void => {
     expect(artist.player() === player).to.equal(true);
   });
 
+  it('should stand down who’s no longer needed once somebody else has founded it', async (): Promise<void> => {
+    const played = await play(),
+      { cities, found, game, lay, place, player } = played;
+
+    lay(cities[0], cities[1], found(player, 1, 4));
+    // The first golden age takes only one of them.
+    place(GreatArtist, player, 1, 1);
+    await turns(played, 1);
+
+    const first = place(GreatEngineer, player, 1, 1),
+      second = place(GreatEngineer, player, 1, 1);
+
+    // Asked of both, before either has done anything.
+    [first, second].forEach((engineer) =>
+      expect(game.rules.process(SpokenFor, engineer)).to.include(true)
+    );
+    await turns(played, 1);
+
+    const left = [first, second].filter((engineer) => !engineer.destroyed());
+
+    expect(
+      game.extension(foundedCorporations).called('MiningInc') === null
+    ).to.equal(false);
+    expect(left.length).to.equal(1);
+    // Given something else to do, and not left as they were for the turn to wait on.
+    expect(left[0]!.moves().value()).to.equal(0);
+  });
+
   it('should look over who else is needed once a turn at most, and not at all without enough of them', async (): Promise<void> => {
     const played = await play(),
-      { game, place, player } = played,
+      { game, learn, place, player } = played,
       looked: Unit[] = [],
       original = HurryWithGreatEngineers.prototype.wants;
 
@@ -312,6 +341,9 @@ describe('computer players with something to spread', (): void => {
       game.turn.increment();
       choose(game)(artist, 2, () => true);
       expect(ofEngineer()).to.equal(2);
+      learn(player, 'Banking');
+      choose(game)(artist, 2, () => true);
+      expect(ofEngineer()).to.equal(3);
     } finally {
       HurryWithGreatEngineers.prototype.wants = original;
     }

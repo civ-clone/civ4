@@ -16,17 +16,22 @@ const TradeWithGreatMerchants_1 = require("@civ-clone/base-strategy-great-person
 /** How many turns one waits for something better before settling: every turn in a city counts. */
 exports.PATIENCE = 5;
 const register = (game) => {
-    const founding = new Founders_1.default(game), hurrying = new HurryWithGreatEngineers_1.default(game), trading = new TradeWithGreatMerchants_1.default(game), asked = new WeakMap(), 
-    // Worked out once a turn for each of them, as it's asked of everybody by everybody else, and takes looking over every
-    //  city.
-    isNeeded = (unit) => {
+    const founding = new Founders_1.default(game), hurrying = new HurryWithGreatEngineers_1.default(game), trading = new TradeWithGreatMerchants_1.default(game), isNeeded = (unit) => founding.wants(unit) || hurrying.wants(unit) || trading.wants(unit), asked = new WeakMap(), 
+    // Everybody waiting for a golden age asks it of everybody else, and it takes looking over every city: so once a turn for
+    //  each, or as their player learns something. What one of them is to do is always asked afresh, as somebody else may
+    //  have done it meanwhile.
+    isSpokenFor = (unit) => {
         var _a;
-        const turn = game.turn.value(), [when, last] = (_a = asked.get(unit)) !== null && _a !== void 0 ? _a : [null, false];
-        if (when === turn) {
-            return last;
+        const player = unit.player(), when = [
+            game.turn.value(),
+            player.id(),
+            game.playerResearch.getByPlayer(player).complete().length,
+        ].join(), [last, answer] = (_a = asked.get(unit)) !== null && _a !== void 0 ? _a : [null, false];
+        if (last === when) {
+            return answer;
         }
-        const now = founding.wants(unit) || hurrying.wants(unit) || trading.wants(unit);
-        asked.set(unit, [turn, now]);
+        const now = isNeeded(unit);
+        asked.set(unit, [when, now]);
         return now;
     }, settling = new SettleGreatPeople_1.default(game, {
         kinds: [
@@ -43,7 +48,7 @@ const register = (game) => {
         use: 'join',
     });
     // Nor does anybody else's golden age take them.
-    game.rules.register(new SpokenFor_1.default('civ4-computer-player:unit/spoken-for', new Effect_1.default((unit) => !(0, isHuman_1.default)(unit.player(), game.clients) && isNeeded(unit))));
+    game.rules.register(new SpokenFor_1.default('civ4-computer-player:unit/spoken-for', new Effect_1.default((unit) => !(0, isHuman_1.default)(unit.player(), game.clients) && isSpokenFor(unit))));
     game.strategies.register(founding, hurrying, trading, settling, new StartGoldenAgesWithGreatPeople_1.default(game, {
         leave: (unit) => isNeeded(unit) || settling.wants(unit),
     }));
