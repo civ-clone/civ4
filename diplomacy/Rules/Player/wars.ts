@@ -1,4 +1,4 @@
-import { attitudeLevel, feelsAtLeast } from '../../lib/attitude';
+import { TURNS, attitudeLevel, feelsAtLeast } from '../../lib/attitude';
 import {
   atWarWith,
   endWar,
@@ -32,6 +32,7 @@ import { civilizations } from '@civ-clone/base-game-end/lib/civilizations';
 import { isComputer } from '../../lib/isComputer';
 import { levelNumbers } from '../../../difficulty/level';
 import { mayAskForPeace } from '../../lib/trading';
+import { remembered } from '@civ-clone/base-attitude';
 import { shareLand } from '../../lib/land';
 import { temperOf } from '../../lib/leaders';
 
@@ -49,6 +50,9 @@ const HAD_ENOUGH_AFTER: Record<WarAim, number> = {
   total: 40,
 };
 
+/** How many turns a war with a person, who may never ask for peace, keeps a computer player from choosing another. */
+const KEPT_BUSY_FOR = HAD_ENOUGH_AFTER.total;
+
 /** The most of its commerce a computer player may be paying out, for a war to be something it can afford. */
 const AFFORDS_WAR_AT = 0.8;
 
@@ -60,6 +64,10 @@ export const getRules = (
     // Whether there's a way for a war between the two to be ended.
     mayEnd = (player: Player, other: Player): boolean =>
       isOurs(other) || mayAskForPeace(player, other, game),
+    // One with a person that has gone on and on is theirs to end.
+    dragsOn = (player: Player, other: Player): boolean =>
+      !isOurs(other) &&
+      remembered(game, player, other, TURNS.war) >= KEPT_BUSY_FOR,
     // Once in `turns`, on average, as luck has it.
     once = (turns: number | undefined): boolean =>
       turns !== undefined && turns > 0 && game.rng() * turns < 1,
@@ -236,9 +244,13 @@ export const getRules = (
         callOff(player);
 
         if (
-          plansOf(player, game).length === 0 &&
-          // One that can't be ended doesn't keep them from any other.
-          !enemiesOf(player, game).some((other) => mayEnd(player, other))
+          plansOf(player, game).every((each) =>
+            dragsOn(player, each.against())
+          ) &&
+          // One that can't be ended doesn't keep them from any other, nor one that isn't.
+          !enemiesOf(player, game).some(
+            (other) => mayEnd(player, other) && !dragsOn(player, other)
+          )
         ) {
           choose(player);
         }

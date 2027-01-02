@@ -1,3 +1,14 @@
+import { dependenciesOf } from '../diplomacy/lib/dependencies';
+import Offer from '@civ-clone/base-diplomacy/Offer';
+import {
+  answerOffer,
+  makeOffer,
+  offersPutTo,
+  startTurn,
+} from '@civ-clone/base-diplomacy/lib/offers';
+import { brokenAgreements } from '@civ-clone/core-agreement/BrokenAgreement';
+import PeaceTerm from '@civ-clone/base-deal-term-peace/PeaceTerm';
+import Deal from '@civ-clone/core-deal/Deal';
 import MayOpenTalks from '@civ-clone/base-diplomacy/Rules/MayOpenTalks';
 import Effect from '@civ-clone/core-rule/Effect';
 import { knowsTrading, refusesFor } from '../diplomacy/lib/trading';
@@ -724,6 +735,51 @@ describe('wars computer players choose', (): void => {
     expect(await chosen(true)).to.eql(['total', null]);
   });
 
+  it('should not be kept from for ever by a person who never ends one', async (): Promise<void> => {
+    const { game, join, player, rival } = await setUp(),
+      person = join(),
+      chooses = (turns: number): string | null => {
+        setRemembered(game, player, person, TURNS.war, turns);
+        daring(game);
+        alone(game, TurnStart, 'player/turn-start/wars', player);
+
+        return planFor(player, rival, game)?.aim() ?? null;
+      };
+
+    game.clients.register(new Client(person));
+    game.rules.register(
+      new MayOpenTalks('test:may-open-talks', new Effect((): boolean => true))
+    );
+    // One it chose, which it still has in mind.
+    plan(player, person, 'total', game);
+    goToWar(player, person, game);
+
+    expect(chooses(39)).to.equal(null);
+    expect(chooses(40)).to.equal('total');
+  });
+
+  it('should be for two people to end between themselves', async (): Promise<void> => {
+    const { game, player, rival } = await setUp(),
+      dependencies = dependenciesOf(game);
+
+    goToWar(player, rival, game);
+
+    const offer = makeOffer(
+      dependencies,
+      new Deal(
+        player,
+        rival,
+        new PeaceTerm(player, rival),
+        new PeaceTerm(rival, player)
+      )
+    ) as Offer;
+
+    await startTurn(dependencies, rival);
+    expect(offersPutTo(dependencies, rival)[0] === offer).to.equal(true);
+    await answerOffer(dependencies, offer, true);
+    expect(areEnemies(player, rival, game)).to.equal(false);
+  });
+
   it('should have a price, from whoever has more to lose', async (): Promise<void> => {
     const { game, player, rival } = await setUp();
 
@@ -1216,6 +1272,8 @@ describe('open borders between computer players', (): void => {
     expect(haveOpenBorders(player, rival, game)).to.equal(false);
     expect(remembered(game, rival, player, 'CancelledOpenBorders')).to.equal(1);
     expect(remembered(game, player, rival, 'CancelledOpenBorders')).to.equal(0);
+    // It's no promise broken, which everybody would trust them the less for.
+    expect(game.extension(brokenAgreements).brokenBy(player)).to.have.length(0);
   });
 
   it('should end when there’s a war, which nobody broke them off for', async (): Promise<void> => {

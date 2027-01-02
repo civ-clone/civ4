@@ -1,4 +1,5 @@
 import { Agreement, agreements } from '@civ-clone/core-agreement/Agreement';
+import { brokenAgreements } from '@civ-clone/core-agreement/BrokenAgreement';
 import {
   AgreementEnding,
   breakOff,
@@ -52,8 +53,12 @@ export const getRules = (
   return [
     new AgreementLength(
       'civ4-diplomacy:agreement/length',
+      // Whatever else is settled at once along with them, such as peace.
       new Criterion((deal: Deal): boolean =>
-        deal.terms().every((term) => term instanceof RightOfPassageTerm)
+        deal
+          .terms()
+          .filter((term) => term.runs())
+          .every((term) => term instanceof RightOfPassageTerm)
       ),
       new Effect((): number => FOR_GOOD)
     ),
@@ -113,14 +118,23 @@ export const getRules = (
         (agreement: Agreement, { reason }: AgreementEnding): boolean =>
           reason === 'broken-off' && isPassage(agreement)
       ),
-      new Effect((agreement: Agreement, { brokenBy }: AgreementEnding): void =>
-        remember(
-          game,
-          agreement.players().find((each) => each !== brokenBy)!,
-          brokenBy!,
-          'CancelledOpenBorders',
-          1
-        )
+      new Effect(
+        (agreement: Agreement, { brokenBy }: AgreementEnding): void => {
+          const other = agreement.players().find((each) => each !== brokenBy)!,
+            broken = game.extension(brokenAgreements);
+
+          remember(game, other, brokenBy!, 'CancelledOpenBorders', 1);
+
+          // They had no end but this, so closing them again is no promise broken, which everybody would think the less of
+          //  them for.
+          if (
+            agreement
+              .running()
+              .every((term) => term instanceof RightOfPassageTerm)
+          ) {
+            broken.unregister(...broken.brokenBy(brokenBy!, other).slice(-1));
+          }
+        }
       )
     ),
   ];

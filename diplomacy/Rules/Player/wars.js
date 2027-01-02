@@ -18,6 +18,7 @@ const civilizations_1 = require("@civ-clone/base-game-end/lib/civilizations");
 const isComputer_1 = require("../../lib/isComputer");
 const level_1 = require("../../../difficulty/level");
 const trading_1 = require("../../lib/trading");
+const base_attitude_1 = require("@civ-clone/base-attitude");
 const land_1 = require("../../lib/land");
 const leaders_1 = require("../../lib/leaders");
 /** How many turns a computer player gets ready for a war before it declares it. */
@@ -32,6 +33,8 @@ const HAD_ENOUGH_AFTER = {
     limited: 30,
     total: 40,
 };
+/** How many turns a war with a person, who may never ask for peace, keeps a computer player from choosing another. */
+const KEPT_BUSY_FOR = HAD_ENOUGH_AFTER.total;
 /** The most of its commerce a computer player may be paying out, for a war to be something it can afford. */
 const AFFORDS_WAR_AT = 0.8;
 /** When computer players go to war, and when two of them have had enough of one. How readily is each leader's own. */
@@ -39,6 +42,9 @@ const getRules = (game) => {
     const isOurs = (player) => (0, isComputer_1.isComputer)(player, game), 
     // Whether there's a way for a war between the two to be ended.
     mayEnd = (player, other) => isOurs(other) || (0, trading_1.mayAskForPeace)(player, other, game), 
+    // One with a person that has gone on and on is theirs to end.
+    dragsOn = (player, other) => !isOurs(other) &&
+        (0, base_attitude_1.remembered)(game, player, other, attitude_1.TURNS.war) >= KEPT_BUSY_FOR, 
     // Once in `turns`, on average, as luck has it.
     once = (turns) => turns !== undefined && turns > 0 && game.rng() * turns < 1, 
     // The best of those `player` might go for, or nobody.
@@ -137,9 +143,9 @@ const getRules = (game) => {
         new Priority_1.default(new Priorities_1.Low().value() + 1), new Criterion_1.default((player) => isOurs(player) && game.cities.getByPlayer(player).length > 0), new Effect_1.default((player) => {
             carryOut(player);
             callOff(player);
-            if ((0, wars_1.plansOf)(player, game).length === 0 &&
-                // One that can't be ended doesn't keep them from any other.
-                !(0, wars_1.enemiesOf)(player, game).some((other) => mayEnd(player, other))) {
+            if ((0, wars_1.plansOf)(player, game).every((each) => dragsOn(player, each.against())) &&
+                // One that can't be ended doesn't keep them from any other, nor one that isn't.
+                !(0, wars_1.enemiesOf)(player, game).some((other) => mayEnd(player, other) && !dragsOn(player, other))) {
                 choose(player);
             }
         })),

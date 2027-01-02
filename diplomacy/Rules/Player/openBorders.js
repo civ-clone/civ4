@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getRules = exports.wouldOpenBorders = void 0;
 const Agreement_1 = require("@civ-clone/core-agreement/Agreement");
+const BrokenAgreement_1 = require("@civ-clone/core-agreement/BrokenAgreement");
 const agreeing_1 = require("@civ-clone/core-agreement/agreeing");
 const Rules_1 = require("@civ-clone/core-agreement/Rules");
 const Criterion_1 = require("@civ-clone/core-rule/Criterion");
@@ -32,7 +33,12 @@ exports.wouldOpenBorders = wouldOpenBorders;
 const getRules = (game) => {
     const isOurs = (player) => (0, isComputer_1.isComputer)(player, game), isPassage = (agreement) => agreement.running().some((term) => term instanceof RightOfPassageTerm_1.default);
     return [
-        new Rules_1.AgreementLength('civ4-diplomacy:agreement/length', new Criterion_1.default((deal) => deal.terms().every((term) => term instanceof RightOfPassageTerm_1.default)), new Effect_1.default(() => FOR_GOOD)),
+        new Rules_1.AgreementLength('civ4-diplomacy:agreement/length', 
+        // Whatever else is settled at once along with them, such as peace.
+        new Criterion_1.default((deal) => deal
+            .terms()
+            .filter((term) => term.runs())
+            .every((term) => term instanceof RightOfPassageTerm_1.default)), new Effect_1.default(() => FOR_GOOD)),
         new TurnStart_1.default('civ4-diplomacy:player/turn-start/open-borders', new Priority_1.default(new Priorities_1.Low().value() + 1), new Criterion_1.default(isOurs), new Effect_1.default((player) => {
             var _a, _b;
             const turns = (_b = (_a = (0, leaders_1.temperOf)(player).contactRands) === null || _a === void 0 ? void 0 : _a.OpenBorders) !== null && _b !== void 0 ? _b : 0;
@@ -60,7 +66,17 @@ const getRules = (game) => {
                 (0, exports.wouldOpenBorders)(other, player, game))
                 .forEach((other) => (0, agreeing_1.makeAgreement)(game, new Deal_1.default(player, other, new RightOfPassageTerm_1.default(player, other), new RightOfPassageTerm_1.default(other, player))));
         })),
-        new Rules_1.AgreementEnded('civ4-diplomacy:agreement/ended/open-borders', new Criterion_1.default((agreement, { reason }) => reason === 'broken-off' && isPassage(agreement)), new Effect_1.default((agreement, { brokenBy }) => (0, base_attitude_1.remember)(game, agreement.players().find((each) => each !== brokenBy), brokenBy, 'CancelledOpenBorders', 1))),
+        new Rules_1.AgreementEnded('civ4-diplomacy:agreement/ended/open-borders', new Criterion_1.default((agreement, { reason }) => reason === 'broken-off' && isPassage(agreement)), new Effect_1.default((agreement, { brokenBy }) => {
+            const other = agreement.players().find((each) => each !== brokenBy), broken = game.extension(BrokenAgreement_1.brokenAgreements);
+            (0, base_attitude_1.remember)(game, other, brokenBy, 'CancelledOpenBorders', 1);
+            // They had no end but this, so closing them again is no promise broken, which everybody would think the less of
+            //  them for.
+            if (agreement
+                .running()
+                .every((term) => term instanceof RightOfPassageTerm_1.default)) {
+                broken.unregister(...broken.brokenBy(brokenBy, other).slice(-1));
+            }
+        })),
     ];
 };
 exports.getRules = getRules;

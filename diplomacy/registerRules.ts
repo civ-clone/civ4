@@ -7,6 +7,14 @@ import created from './Rules/Interaction/created';
 import makesContact from './Rules/Unit/makesContact';
 import mayNegotiate from './Rules/Player/mayNegotiate';
 import negotiationInteraction from './Rules/Negotiation/interaction';
+import Effect from '@civ-clone/core-rule/Effect';
+import PeaceTerm from '@civ-clone/base-deal-term-peace/PeaceTerm';
+import TermInRules from '@civ-clone/core-deal/Rules/TermInRules';
+import { kindIs } from '@civ-clone/core-deal/criteria';
+import { register as registerPeace } from '@civ-clone/base-deal-term-peace/registerRules';
+import treatyTermRules from '@civ-clone/base-diplomacy/lib/rules/terms';
+import offerRules from '@civ-clone/base-diplomacy/lib/rules/offers';
+import { dependenciesOf } from './lib/dependencies';
 import openBorders from './Rules/Player/openBorders';
 import { register as registerAgreements } from '@civ-clone/core-agreement/registerRules';
 import { register as registerEndsAtWar } from '@civ-clone/base-agreement-ends-at-war/registerRules';
@@ -20,6 +28,7 @@ export const register = (game: Game): void => {
       ['core-agreement:deal/runs/make-agreement', registerAgreements],
       ['base-agreement-ends-at-war:agreement/ends/at-war', registerEndsAtWar],
       ['base-deal-term-right-of-passage:valid', registerPassage],
+      ['base-deal-term-peace:order', registerPeace],
     ] as [string, (game: Game) => void][]
   ).forEach(([id, registerThem]): void => {
     if (game.rules.getById(id) === null) {
@@ -43,6 +52,16 @@ export const register = (game: Game): void => {
     ...makesContact(game),
     ...mayNegotiate(),
     ...negotiationInteraction(game),
+    // What people may offer each other: peace, as no computer player speaks for them.
+    ...offerRules('civ4-diplomacy', dependenciesOf(game), {
+      senateAccepts: (): boolean => false,
+    }),
+    ...treatyTermRules('civ4-diplomacy', dependenciesOf(game)),
+    new TermInRules(
+      'civ4-diplomacy:term/in-rules/peace',
+      kindIs(PeaceTerm),
+      new Effect((): boolean => true)
+    ),
     ...openBorders(game),
     ...wars(game)
   );

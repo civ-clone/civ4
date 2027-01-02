@@ -29,10 +29,13 @@ export const knowsTrading = (
   { playerResearch }: Pick<Game, 'playerResearch'>
 ): boolean =>
   playerResearch
-    .getByPlayer(player)
-    .complete()
-    .some(
-      (advance) => knownAdvance(advance.sourceClass())?.entry[what] === true
+    .getBy('player', player)
+    .some((research) =>
+      research
+        .complete()
+        .some(
+          (advance) => knownAdvance(advance.sourceClass())?.entry[what] === true
+        )
     );
 
 /** Whether `player`'s leader feels too little for `other` to give them what it keeps for those it feels more for. */
@@ -51,7 +54,10 @@ export const refusesFor = (
   );
 };
 
-/** Whether a person who plays `other` has any way to talk to `player`'s leader, as where the game has its deals. */
+/**
+ * Whether a person who plays `other` has any way to talk to `player`'s leader, as where the game has its deals. Not whether
+ *  it would hear them just now, which it won't in a war's first turns: what counts is that there's a way for one to end.
+ */
 export const mayAskForPeace = (
   player: Player,
   other: Player,
