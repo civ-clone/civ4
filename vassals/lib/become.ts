@@ -32,12 +32,14 @@ export const mayServe = (player: Player, master: Player, game: Game): boolean =>
   ) &&
   hasMet(player, master, game) &&
   knowsTrading(master, 'vassalTrading', game) &&
-  // To protect somebody is to fight whoever they're fighting, which nobody does who's sworn peace with them.
+  // To protect somebody is to fight whoever they're fighting, which nobody does while anybody on their side has sworn peace with them.
   (areEnemies(player, master, game) ||
     atWarWith(player, game).every(
       (enemy) =>
         (hasMet(master, enemy, game) && areEnemies(master, enemy, game)) ||
-        sideOf(enemy, game).every((each) => !isPeaceSworn(master, each, game))
+        sideOf(master, game).every((one) =>
+          sideOf(enemy, game).every((each) => !isPeaceSworn(one, each, game))
+        )
     ));
 
 /** `player` joins whoever they serve in every war they're in, with those they'd not met too, and is at peace with everybody else. */

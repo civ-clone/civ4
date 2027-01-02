@@ -332,6 +332,24 @@ describe('vassals', (): void => {
     expect(mayServe(weak, master, game)).to.equal(true);
   });
 
+  it('should not be taken in by who has a vassal sworn to peace with an enemy of theirs', async (): Promise<void> => {
+    const { game, join, master, weak } = await play(),
+      enemy = join(4, 1, master, weak),
+      asks = join(4, 5, master, weak, enemy);
+
+    goToWar(weak, enemy, game);
+    goToWar(asks, enemy, game);
+    goToWar(master, weak, game);
+    // Which ends their war with the enemy, for now.
+    serve(weak, master, game);
+    expect(isPeaceSworn(weak, enemy, game)).to.equal(true);
+    expect(isPeaceSworn(master, enemy, game)).to.equal(false);
+    expect(mayServe(asks, master, game)).to.equal(false);
+
+    setRemembered(game, weak, enemy, TURNS.peace, 10);
+    expect(mayServe(asks, master, game)).to.equal(true);
+  });
+
   it('should have nobody blamed for who they’re made to fight, whoever of the other side comes first', async (): Promise<void> => {
     const { game, join, learn, master, weak } = await play(),
       second = join(4, 1, master, weak),

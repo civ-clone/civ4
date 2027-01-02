@@ -24,10 +24,10 @@ const mayServe = (player, master, game) => player !== master &&
     [player, master].every((each) => isIn(each, game) && (0, vassals_1.masterOf)(each, game) === null) &&
     (0, hasMet_1.hasMet)(player, master, game) &&
     (0, trading_1.knowsTrading)(master, 'vassalTrading', game) &&
-    // To protect somebody is to fight whoever they're fighting, which nobody does who's sworn peace with them.
+    // To protect somebody is to fight whoever they're fighting, which nobody does while anybody on their side has sworn peace with them.
     ((0, enemies_1.areEnemies)(player, master, game) ||
         (0, wars_1.atWarWith)(player, game).every((enemy) => ((0, hasMet_1.hasMet)(master, enemy, game) && (0, enemies_1.areEnemies)(master, enemy, game)) ||
-            (0, vassals_1.sideOf)(enemy, game).every((each) => !(0, wars_1.isPeaceSworn)(master, each, game))));
+            (0, vassals_1.sideOf)(master, game).every((one) => (0, vassals_1.sideOf)(enemy, game).every((each) => !(0, wars_1.isPeaceSworn)(one, each, game)))));
 exports.mayServe = mayServe;
 /** `player` joins whoever they serve in every war they're in, with those they'd not met too, and is at peace with everybody else. */
 const followMaster = (player, game) => {
