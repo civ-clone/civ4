@@ -36,10 +36,12 @@ first, then Warlords', then the original game's, as the game does.
 - What leaders think of each other, and how readily each goes to war, is by the game's own numbers. What counts for or
   against somebody and how it's reckoned, what it takes to choose each kind of war, and how long they get ready for
   one, keep at it and refuse to talk follow how the original goes about it. How much there is to gain by a war, and
-  what peace costs, is ours. Computer players don't choose to fight a person until the two can meet, as there would be
-  no way to end it: a war a person declares on one goes on until then, and doesn't keep it from others. They don't yet trade, ask anything of each other or of a person,
-  or have allies or vassals, and what comes of those (a trade's worth, a demand refused, a pact) counts for nothing
-  until they do.
+  what peace costs, is ours. A person can be fought, too, in a game with
+  [Deals](https://github.com/civ-clone/plugin-deals), where they can talk to a leader they've met and ask for peace.
+  Without it computer players don't choose to, as there would be no way to end it: a war a person declares on one goes
+  on, and doesn't keep it from others. They don't yet ask anything of each other or of a person, or have allies or
+  vassals, and what comes of those (a demand refused, a pact) counts for nothing until they do. Nor does what trade has
+  been worth.
 - What civics do for corporations is to come. Nobody's asked to take up a civic or a religion by somebody else, and
   what a computer player takes up is by what it does for them. Everything's prices are those of a game at Normal speed.
   Who goes first when a player can't pay their units is our own guess at what each is for, as the original's table of

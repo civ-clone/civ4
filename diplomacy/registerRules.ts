@@ -5,6 +5,8 @@ import attitude from './Rules/attitude';
 import { contactRules } from '@civ-clone/library-diplomacy/lib/contactRules';
 import created from './Rules/Interaction/created';
 import makesContact from './Rules/Unit/makesContact';
+import mayNegotiate from './Rules/Player/mayNegotiate';
+import negotiationInteraction from './Rules/Negotiation/interaction';
 import openBorders from './Rules/Player/openBorders';
 import { register as registerAgreements } from '@civ-clone/core-agreement/registerRules';
 import { register as registerEndsAtWar } from '@civ-clone/base-agreement-ends-at-war/registerRules';
@@ -39,6 +41,8 @@ export const register = (game: Game): void => {
     }),
     ...created(game),
     ...makesContact(game),
+    ...mayNegotiate(),
+    ...negotiationInteraction(game),
     ...openBorders(game),
     ...wars(game)
   );

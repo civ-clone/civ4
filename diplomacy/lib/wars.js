@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.willTalk = exports.peaceWorth = exports.warWorth = exports.oddsAgainst = exports.plan = exports.endWar = exports.breakPeace = exports.goToWar = exports.mayDeclareWar = exports.isPeaceSworn = exports.planFor = exports.plansOf = exports.enemiesOf = exports.atWarWith = void 0;
+exports.willTalk = exports.peacePrice = exports.peaceWorth = exports.warWorth = exports.oddsAgainst = exports.plan = exports.endWar = exports.breakPeace = exports.goToWar = exports.mayDeclareWar = exports.isPeaceSworn = exports.planFor = exports.plansOf = exports.enemiesOf = exports.atWarWith = void 0;
 const Declarations_1 = require("@civ-clone/library-diplomacy/Declarations");
 const attitude_1 = require("./attitude");
 const WarPlan_1 = require("../WarPlan");
@@ -9,17 +9,13 @@ const base_attitude_1 = require("@civ-clone/base-attitude");
 const apart_1 = require("../../world/lib/apart");
 const enemies_1 = require("./enemies");
 const civilizations_1 = require("@civ-clone/base-game-end/lib/civilizations");
+const dependencies_1 = require("./dependencies");
 const defines_1 = require("../../tables/defines");
 const hasMet_1 = require("./hasMet");
 const power_1 = require("../../power/lib/power");
 const leaders_1 = require("./leaders");
 /** How far off a city still counts towards whether a war for it is worth having. */
 const IN_REACH = 20;
-const dependenciesOf = ({ interactions, rules, turn }) => ({
-    interactionRegistry: interactions,
-    ruleRegistry: rules,
-    turn,
-});
 /** Everybody else still in the game `player` is at war with, whether or not they've a city left. */
 const atWarWith = (player, game) => (0, civilizations_1.civilizations)(game.players.entries(), game.rules).filter((other) => other !== player &&
     (0, hasMet_1.hasMet)(player, other, game) &&
@@ -53,7 +49,7 @@ const goToWar = (player, other, game) => {
     if (!(0, exports.mayDeclareWar)(player, other, game)) {
         return false;
     }
-    (0, declareWar_1.declareWar)(dependenciesOf(game), player, other);
+    (0, declareWar_1.declareWar)((0, dependencies_1.dependenciesOf)(game), player, other);
     return true;
 };
 exports.goToWar = goToWar;
@@ -63,12 +59,12 @@ exports.goToWar = goToWar;
  */
 const breakPeace = (player, other, game) => {
     if (!(0, enemies_1.areEnemies)(player, other, game)) {
-        (0, declareWar_1.declareWar)(dependenciesOf(game), player, other);
+        (0, declareWar_1.declareWar)((0, dependencies_1.dependenciesOf)(game), player, other);
     }
 };
 exports.breakPeace = breakPeace;
 /** `player` and `other` stop fighting. */
-const endWar = (player, other, game) => (0, declareWar_1.makePeace)(dependenciesOf(game), player, other);
+const endWar = (player, other, game) => (0, declareWar_1.makePeace)((0, dependencies_1.dependenciesOf)(game), player, other);
 exports.endWar = endWar;
 /** `player` starts to get ready for a war with `other`. */
 const plan = (player, other, aim, game) => game.interactions.register(new WarPlan_1.default(player, other, aim, game.rules, game.turn));
@@ -109,6 +105,20 @@ const peaceWorth = (player, other, game) => {
         ((2 * theirs) / Math.max(1, ours + theirs)));
 };
 exports.peaceWorth = peaceWorth;
+/**
+ * What `player` would have from `other` for peace, in gold: nothing where it's about as dear to both, and below 0 where it's
+ *  `player` that would pay.
+ */
+const peacePrice = (player, other, game) => {
+    const [ours, theirs] = [
+        (0, exports.peaceWorth)(player, other, game),
+        (0, exports.peaceWorth)(other, player, game),
+    ];
+    return Math.max(ours, theirs) > 2 * Math.min(ours, theirs)
+        ? theirs - ours
+        : 0;
+};
+exports.peacePrice = peacePrice;
 /** Whether `player`'s leader will hear of peace from `other` yet: sooner if the war goes badly, later if it was its own. */
 const willTalk = (player, other, game) => {
     var _a;

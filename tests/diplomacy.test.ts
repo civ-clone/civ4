@@ -1,3 +1,6 @@
+import MayOpenTalks from '@civ-clone/base-diplomacy/Rules/MayOpenTalks';
+import Effect from '@civ-clone/core-rule/Effect';
+import { knowsTrading, refusesFor } from '../diplomacy/lib/trading';
 import { Agreement, agreements } from '@civ-clone/core-agreement/Agreement';
 import {
   TURNS,
@@ -18,6 +21,8 @@ import {
   planFor,
   warWorth,
   willTalk,
+  plansOf,
+  peacePrice,
 } from '../diplomacy/lib/wars';
 import { remember, remembered, setRemembered } from '@civ-clone/base-attitude';
 import { temperOf, usualLeader } from '../diplomacy/lib/leaders';
@@ -683,6 +688,57 @@ describe('wars computer players choose', (): void => {
     expect(planFor(player, rival, game)?.aim()).to.equal('total');
   });
 
+  it('should be with a person, too, who has a way to ask for peace', async (): Promise<void> => {
+    const chosen = async (talks: boolean) => {
+      const { game, join, player, rival } = await setUp();
+
+      game.clients.register(new Client(rival));
+
+      if (talks) {
+        game.rules.register(
+          new MayOpenTalks(
+            'test:may-open-talks',
+            new Effect((by: Player, to: Player): boolean => by === rival)
+          )
+        );
+      }
+
+      daring(game);
+      alone(game, TurnStart, 'player/turn-start/wars', player);
+
+      const first = planFor(player, rival, game)?.aim() ?? null,
+        other = join();
+
+      // One it can be asked to end keeps it from any other, as one with a computer player does.
+      goToWar(rival, player, game);
+      plansOf(player, game).forEach((each) =>
+        game.interactions.unregister(each)
+      );
+      daring(game);
+      alone(game, TurnStart, 'player/turn-start/wars', player);
+
+      return [first, planFor(player, other, game)?.aim() ?? null];
+    };
+
+    expect(await chosen(false)).to.eql([null, 'total']);
+    expect(await chosen(true)).to.eql(['total', null]);
+  });
+
+  it('should have a price, from whoever has more to lose', async (): Promise<void> => {
+    const { game, player, rival } = await setUp();
+
+    goToWar(player, rival, game);
+
+    const before = peacePrice(player, rival, game);
+
+    setRemembered(game, player, rival, WAR_SUCCESS, 100);
+
+    const price = peacePrice(player, rival, game);
+
+    expect(price).to.be.greaterThan(Math.max(0, before));
+    expect(peacePrice(rival, player, game)).to.equal(0 - price);
+  });
+
   it('should go on, and may end, with somebody who has no city left', async (): Promise<void> => {
     const { begin, game, luck, player, rival, theirs } = await setUp();
 
@@ -1015,6 +1071,44 @@ describe('an attack on somebody at peace', (): void => {
     setRemembered(game, player, rival, TURNS.peace, 10);
     expect(offered(besieger, 6, 5)).to.include('SneakCaptureCity');
     expect(offered(attacker, 4, 4)).to.include('SneakMove');
+  });
+});
+
+describe('what’s traded', (): void => {
+  it('should be known to whoever has learnt the advance for it', async (): Promise<void> => {
+    const { game, learn, player, rival } = await play(),
+      known = (by: Player) =>
+        (
+          [
+            'openBordersTrading',
+            'techTrading',
+            'goldTrading',
+            'mapTrading',
+            'defensivePactTrading',
+          ] as const
+        ).filter((what) => knowsTrading(by, what, game));
+
+    expect(known(player)).to.eql([]);
+    learn(player, 'Alphabet', 'Currency');
+    expect(known(player)).to.eql(['techTrading', 'goldTrading']);
+    learn(player, 'Writing', 'Paper', 'MilitaryTradition');
+    expect(known(player)).to.have.length(5);
+    expect(known(rival)).to.eql([]);
+  });
+
+  it('should be refused to somebody a leader feels no better about than its own limit', async (): Promise<void> => {
+    const { game, player, rival } = await play(),
+      what = 'techRefuseAttitudeThreshold',
+      at = (memory: 'GiveHelp' | 'DeclaredWar', times: number): boolean => {
+        setRemembered(game, player, rival, 'GiveHelp', 0);
+        setRemembered(game, player, rival, 'DeclaredWar', 0);
+        setRemembered(game, player, rival, memory, times);
+
+        return refusesFor(player, rival, what, game);
+      };
+
+    expect(at('DeclaredWar', 20)).to.equal(true);
+    expect(at('GiveHelp', 40)).to.equal(false);
   });
 });
 

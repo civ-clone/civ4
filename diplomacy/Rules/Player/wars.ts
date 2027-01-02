@@ -6,7 +6,7 @@ import {
   goToWar,
   mayDeclareWar,
   oddsAgainst,
-  peaceWorth,
+  peacePrice,
   plan,
   planFor,
   plansOf,
@@ -31,6 +31,7 @@ import { WarAim } from '../../WarPlan';
 import { civilizations } from '@civ-clone/base-game-end/lib/civilizations';
 import { isComputer } from '../../lib/isComputer';
 import { levelNumbers } from '../../../difficulty/level';
+import { mayAskForPeace } from '../../lib/trading';
 import { shareLand } from '../../lib/land';
 import { temperOf } from '../../lib/leaders';
 
@@ -56,6 +57,9 @@ export const getRules = (
   game: Game
 ): (Created | DeclaredWar | Defeated | TurnStart)[] => {
   const isOurs = (player: Player): boolean => isComputer(player, game),
+    // Whether there's a way for a war between the two to be ended.
+    mayEnd = (player: Player, other: Player): boolean =>
+      isOurs(other) || mayAskForPeace(player, other, game),
     // Once in `turns`, on average, as luck has it.
     once = (turns: number | undefined): boolean =>
       turns !== undefined && turns > 0 && game.rng() * turns < 1,
@@ -68,8 +72,8 @@ export const getRules = (
         ])
         .filter(([, worth]) => worth > 0)
         .sort(([, one], [, other]) => other - one)[0]?.[0] ?? null,
-    // Those `player`'s feelings about them don't hold it back from, this time. Nobody a person plays, until the two can meet:
-    //  there'd be no way to end it.
+    // Those `player`'s feelings about them don't hold it back from, this time. Nobody a person plays in a game where
+    //  they can't ask for peace: there'd be no way to end it.
     fairGame = (player: Player, held: number): Player[] => {
       const nerve = Math.max(0, Math.floor(game.rng() * 100) - held),
         probs = temperOf(player).noWarAttitudeProbs ?? {};
@@ -77,7 +81,7 @@ export const getRules = (
       return civilizations(game.players.entries(), game.rules).filter(
         (other) =>
           other !== player &&
-          isOurs(other) &&
+          mayEnd(player, other) &&
           mayDeclareWar(player, other, game) &&
           game.cities.getByPlayer(other).length > 0 &&
           nerve >= (probs[attitudeLevel(player, other, game)] ?? 0)
@@ -199,20 +203,15 @@ export const getRules = (
             return;
           }
 
-          const worth = peaceWorth(player, other, game),
-            theirWorth = peaceWorth(other, player, game),
-            [payer, paid] =
-              worth > theirWorth ? [player, other] : [other, player],
+          const asked = peacePrice(player, other, game),
+            [payer, paid] = asked < 0 ? [player, other] : [other, player],
             [from, to] = [payer, paid].map((each) =>
               game.playerTreasuries.getByPlayerAndType(each, Gold)
             ),
-            price =
-              Math.max(worth, theirWorth) > 2 * Math.min(worth, theirWorth)
-                ? Math.min(
-                    Math.abs(worth - theirWorth),
-                    Math.max(0, Math.floor(from.value()))
-                  )
-                : 0;
+            price = Math.min(
+              Math.abs(asked),
+              Math.max(0, Math.floor(from.value()))
+            );
 
           if (price > 0) {
             from.subtract(price);
@@ -238,8 +237,8 @@ export const getRules = (
 
         if (
           plansOf(player, game).length === 0 &&
-          // One with a person can't be ended until the two can meet, so it doesn't keep them from any other.
-          enemiesOf(player, game).filter(isOurs).length === 0
+          // One that can't be ended doesn't keep them from any other.
+          !enemiesOf(player, game).some((other) => mayEnd(player, other))
         ) {
           choose(player);
         }

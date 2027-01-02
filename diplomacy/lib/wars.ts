@@ -6,12 +6,12 @@ import {
   makePeace,
 } from '@civ-clone/base-diplomacy/lib/declareWar';
 import { remembered } from '@civ-clone/base-attitude';
-import Dependencies from '@civ-clone/base-diplomacy/lib/Dependencies';
 import { Game } from '@civ-clone/core-game';
 import Player from '@civ-clone/core-player/Player';
 import { apart } from '../../world/lib/apart';
 import { areEnemies } from './enemies';
 import { civilizations } from '@civ-clone/base-game-end/lib/civilizations';
+import { dependenciesOf } from './dependencies';
 import { defines } from '../../tables/defines';
 import { hasMet } from './hasMet';
 import { powerOf } from '../../power/lib/power';
@@ -19,13 +19,6 @@ import { temperOf } from './leaders';
 
 /** How far off a city still counts towards whether a war for it is worth having. */
 const IN_REACH = 20;
-
-const dependenciesOf = ({ interactions, rules, turn }: Game): Dependencies =>
-  ({
-    interactionRegistry: interactions,
-    ruleRegistry: rules,
-    turn,
-  } as Dependencies);
 
 /** Everybody else still in the game `player` is at war with, whether or not they've a city left. */
 export const atWarWith = (player: Player, game: Game): Player[] =>
@@ -182,6 +175,25 @@ export const peaceWorth = (
       // Twice as much as against somebody as strong, at the very worst.
       ((2 * theirs) / Math.max(1, ours + theirs))
   );
+};
+
+/**
+ * What `player` would have from `other` for peace, in gold: nothing where it's about as dear to both, and below 0 where it's
+ *  `player` that would pay.
+ */
+export const peacePrice = (
+  player: Player,
+  other: Player,
+  game: Game
+): number => {
+  const [ours, theirs] = [
+    peaceWorth(player, other, game),
+    peaceWorth(other, player, game),
+  ];
+
+  return Math.max(ours, theirs) > 2 * Math.min(ours, theirs)
+    ? theirs - ours
+    : 0;
 };
 
 /** Whether `player`'s leader will hear of peace from `other` yet: sooner if the war goes badly, later if it was its own. */

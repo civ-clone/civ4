@@ -17,6 +17,7 @@ const TurnStart_1 = require("@civ-clone/core-player/Rules/TurnStart");
 const civilizations_1 = require("@civ-clone/base-game-end/lib/civilizations");
 const isComputer_1 = require("../../lib/isComputer");
 const level_1 = require("../../../difficulty/level");
+const trading_1 = require("../../lib/trading");
 const land_1 = require("../../lib/land");
 const leaders_1 = require("../../lib/leaders");
 /** How many turns a computer player gets ready for a war before it declares it. */
@@ -36,6 +37,8 @@ const AFFORDS_WAR_AT = 0.8;
 /** When computer players go to war, and when two of them have had enough of one. How readily is each leader's own. */
 const getRules = (game) => {
     const isOurs = (player) => (0, isComputer_1.isComputer)(player, game), 
+    // Whether there's a way for a war between the two to be ended.
+    mayEnd = (player, other) => isOurs(other) || (0, trading_1.mayAskForPeace)(player, other, game), 
     // Once in `turns`, on average, as luck has it.
     once = (turns) => turns !== undefined && turns > 0 && game.rng() * turns < 1, 
     // The best of those `player` might go for, or nobody.
@@ -49,15 +52,15 @@ const getRules = (game) => {
             .filter(([, worth]) => worth > 0)
             .sort(([, one], [, other]) => other - one)[0]) === null || _a === void 0 ? void 0 : _a[0]) !== null && _b !== void 0 ? _b : null;
     }, 
-    // Those `player`'s feelings about them don't hold it back from, this time. Nobody a person plays, until the two can meet:
-    //  there'd be no way to end it.
+    // Those `player`'s feelings about them don't hold it back from, this time. Nobody a person plays in a game where
+    //  they can't ask for peace: there'd be no way to end it.
     fairGame = (player, held) => {
         var _a;
         const nerve = Math.max(0, Math.floor(game.rng() * 100) - held), probs = (_a = (0, leaders_1.temperOf)(player).noWarAttitudeProbs) !== null && _a !== void 0 ? _a : {};
         return (0, civilizations_1.civilizations)(game.players.entries(), game.rules).filter((other) => {
             var _a;
             return other !== player &&
-                isOurs(other) &&
+                mayEnd(player, other) &&
                 (0, wars_1.mayDeclareWar)(player, other, game) &&
                 game.cities.getByPlayer(other).length > 0 &&
                 nerve >= ((_a = probs[(0, attitude_1.attitudeLevel)(player, other, game)]) !== null && _a !== void 0 ? _a : 0);
@@ -120,9 +123,7 @@ const getRules = (game) => {
                 !(0, wars_1.willTalk)(other, player, game)) {
                 return;
             }
-            const worth = (0, wars_1.peaceWorth)(player, other, game), theirWorth = (0, wars_1.peaceWorth)(other, player, game), [payer, paid] = worth > theirWorth ? [player, other] : [other, player], [from, to] = [payer, paid].map((each) => game.playerTreasuries.getByPlayerAndType(each, Yields_1.Gold)), price = Math.max(worth, theirWorth) > 2 * Math.min(worth, theirWorth)
-                ? Math.min(Math.abs(worth - theirWorth), Math.max(0, Math.floor(from.value())))
-                : 0;
+            const asked = (0, wars_1.peacePrice)(player, other, game), [payer, paid] = asked < 0 ? [player, other] : [other, player], [from, to] = [payer, paid].map((each) => game.playerTreasuries.getByPlayerAndType(each, Yields_1.Gold)), price = Math.min(Math.abs(asked), Math.max(0, Math.floor(from.value())));
             if (price > 0) {
                 from.subtract(price);
                 to.add(price);
@@ -137,8 +138,8 @@ const getRules = (game) => {
             carryOut(player);
             callOff(player);
             if ((0, wars_1.plansOf)(player, game).length === 0 &&
-                // One with a person can't be ended until the two can meet, so it doesn't keep them from any other.
-                (0, wars_1.enemiesOf)(player, game).filter(isOurs).length === 0) {
+                // One that can't be ended doesn't keep them from any other.
+                !(0, wars_1.enemiesOf)(player, game).some((other) => mayEnd(player, other))) {
                 choose(player);
             }
         })),

@@ -49,9 +49,17 @@ export const usualLeader: LeaderEntry = {
   ),
   memoryDecays: usualOf(({ memoryDecays }) => memoryDecays),
   noWarAttitudeProbs: usualOf(({ noWarAttitudeProbs }) => noWarAttitudeProbs),
-  openBordersRefuseAttitudeThreshold: mostOf(
-    ({ openBordersRefuseAttitudeThreshold }) =>
-      openBordersRefuseAttitudeThreshold
+  // Each level they feel for somebody that they still refuse something at.
+  ...Object.fromEntries(
+    [
+      ...new Set(
+        own.flatMap((entry) =>
+          Object.keys(entry).filter((name) =>
+            name.endsWith('AttitudeThreshold')
+          )
+        )
+      ),
+    ].map((name) => [name, mostOf((entry) => entry[name as keyof LeaderEntry])])
   ),
 } as LeaderEntry;
 

@@ -8,6 +8,8 @@ const attitude_1 = require("./Rules/attitude");
 const contactRules_1 = require("@civ-clone/library-diplomacy/lib/contactRules");
 const created_1 = require("./Rules/Interaction/created");
 const makesContact_1 = require("./Rules/Unit/makesContact");
+const mayNegotiate_1 = require("./Rules/Player/mayNegotiate");
+const interaction_1 = require("./Rules/Negotiation/interaction");
 const openBorders_1 = require("./Rules/Player/openBorders");
 const registerRules_1 = require("@civ-clone/core-agreement/registerRules");
 const registerRules_2 = require("@civ-clone/base-agreement-ends-at-war/registerRules");
@@ -32,7 +34,7 @@ const register = (game) => {
         ruleRegistry: game.rules,
         turn: game.turn,
         unitRegistry: game.units,
-    }), ...(0, created_1.default)(game), ...(0, makesContact_1.default)(game), ...(0, openBorders_1.default)(game), ...(0, wars_1.default)(game));
+    }), ...(0, created_1.default)(game), ...(0, makesContact_1.default)(game), ...(0, mayNegotiate_1.default)(), ...(0, interaction_1.default)(game), ...(0, openBorders_1.default)(game), ...(0, wars_1.default)(game));
 };
 exports.register = register;
 (0, exports.register)(core_game_1.defaultGame);

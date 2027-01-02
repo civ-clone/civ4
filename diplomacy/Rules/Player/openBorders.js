@@ -4,7 +4,6 @@ exports.getRules = exports.wouldOpenBorders = void 0;
 const Agreement_1 = require("@civ-clone/core-agreement/Agreement");
 const agreeing_1 = require("@civ-clone/core-agreement/agreeing");
 const Rules_1 = require("@civ-clone/core-agreement/Rules");
-const attitude_1 = require("../../lib/attitude");
 const Criterion_1 = require("@civ-clone/core-rule/Criterion");
 const Deal_1 = require("@civ-clone/core-deal/Deal");
 const Effect_1 = require("@civ-clone/core-rule/Effect");
@@ -20,18 +19,14 @@ const borders_1 = require("../../lib/borders");
 const isComputer_1 = require("../../lib/isComputer");
 const wars_1 = require("../../lib/wars");
 const base_attitude_1 = require("@civ-clone/base-attitude");
+const trading_1 = require("../../lib/trading");
 const leaders_1 = require("../../lib/leaders");
 /** What runs over time does until somebody has had enough of it. */
 const FOR_GOOD = 100000;
 /** Whether `player`'s leader would have its borders open to `other`. */
-const wouldOpenBorders = (player, other, game) => {
-    const refuses = (0, leaders_1.temperOf)(player).openBordersRefuseAttitudeThreshold;
-    return ((0, wars_1.planFor)(player, other, game) === null &&
-        (0, base_attitude_1.remembered)(game, player, other, 'CancelledOpenBorders') === 0 &&
-        (refuses === undefined ||
-            attitude_1.attitudeLevels.indexOf((0, attitude_1.attitudeLevel)(player, other, game)) >
-                attitude_1.attitudeLevels.findIndex((level) => level === refuses)));
-};
+const wouldOpenBorders = (player, other, game) => (0, wars_1.planFor)(player, other, game) === null &&
+    (0, base_attitude_1.remembered)(game, player, other, 'CancelledOpenBorders') === 0 &&
+    !(0, trading_1.refusesFor)(player, other, 'openBordersRefuseAttitudeThreshold', game);
 exports.wouldOpenBorders = wouldOpenBorders;
 /** Computer players open their borders to each other, and close them again to those they've come to like less. */
 const getRules = (game) => {
