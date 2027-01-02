@@ -11,7 +11,6 @@ const enemies_1 = require("./enemies");
 const civilizations_1 = require("@civ-clone/base-game-end/lib/civilizations");
 const defines_1 = require("../../tables/defines");
 const hasMet_1 = require("./hasMet");
-const score_1 = require("../../score/lib/score");
 const power_1 = require("../../power/lib/power");
 const leaders_1 = require("./leaders");
 /** How far off a city still counts towards whether a war for it is worth having. */
@@ -35,14 +34,11 @@ exports.plansOf = plansOf;
 /** What `player` has in mind for `other`, if it chose to fight them. */
 const planFor = (player, other, game) => { var _a; return (_a = (0, exports.plansOf)(player, game).find((plan) => plan.against() === other)) !== null && _a !== void 0 ? _a : null; };
 exports.planFor = planFor;
-/** Whether the two signed a peace to end a war so lately that neither may go back on it. */
-const isPeaceSworn = (player, other, { interactions, turn }) => {
-    const between = interactions.getByPlayers(player, other);
-    return (between.some((interaction) => interaction instanceof Declarations_1.War) &&
-        between.some((interaction) => interaction instanceof Declarations_1.Peace &&
-            interaction.active() &&
-            turn.value() - interaction.when() < defines_1.defines.PEACE_TREATY_LENGTH));
-};
+/** Whether the two ended a war so lately that neither may go back on it. */
+const isPeaceSworn = (player, other, game) => game.interactions
+    .getByPlayers(player, other)
+    .some((interaction) => interaction instanceof Declarations_1.War) &&
+    (0, base_attitude_1.remembered)(game, player, other, attitude_1.TURNS.peace) < defines_1.defines.PEACE_TREATY_LENGTH;
 exports.isPeaceSworn = isPeaceSworn;
 /** Whether `player` may declare war on `other`. */
 const mayDeclareWar = (player, other, game) => player !== other &&
@@ -87,27 +83,18 @@ const warWorth = (player, other, game) => {
                 attitude_1.attitudeLevels.indexOf((0, attitude_1.attitudeLevel)(player, other, game))));
 };
 exports.warWorth = warWorth;
+/** What each city a side has counts for in what peace is worth to it, and each point of what's been won from it. */
+const CITY_AT_STAKE = 25, BEATEN = 10;
 /**
- * What peace with `other` is worth to `player`, in gold: more the more there is to lose, the worse the war has gone, and the
- *  stronger the other side is, and less to somebody well on the way to all they have.
+ * What peace with `other` is worth to `player`, in gold: more the more cities there are to lose, the worse the war has gone,
+ *  and the stronger the other side is. Ours, not how the original weighs it.
  */
 const peaceWorth = (player, other, game) => {
-    const both = [player, other], ours = Math.max(1, (0, power_1.powerOf)(player, game)), theirs = Math.max(1, (0, power_1.powerOf)(other, game)), stake = 100 +
-        3 *
-            both.reduce((total, each) => total + game.cities.getByPlayer(each).length, 0) +
-        both.reduce((total, each) => total + (0, score_1.peopleOf)(each, game), 0) +
-        20 * (0, base_attitude_1.remembered)(game, other, player, attitude_1.WAR_SUCCESS), land = both.map((each) => Math.max(1, (0, score_1.landOf)(each, game)));
-    return Math.floor(((stake * (theirs + 10)) / (ours + theirs + 10)) *
-        (ours > 1.2 * theirs && land[0] > 1.2 * land[1]
-            ? (0.9 * land[1]) / land[0]
-            : 1) *
-        (both.some((each) => {
-            var _a;
-            return ((_a = (0, exports.planFor)(each, each === player ? other : player, game)) === null || _a === void 0 ? void 0 : _a.aim()) ===
-                'total';
-        })
-            ? 2
-            : 1));
+    const ours = (0, power_1.powerOf)(player, game), theirs = (0, power_1.powerOf)(other, game);
+    return Math.floor((CITY_AT_STAKE * game.cities.getByPlayer(player).length +
+        BEATEN * (0, base_attitude_1.remembered)(game, other, player, attitude_1.WAR_SUCCESS)) *
+        // Twice as much as against somebody as strong, at the very worst.
+        ((2 * theirs) / Math.max(1, ours + theirs)));
 };
 exports.peaceWorth = peaceWorth;
 /** Whether `player`'s leader will hear of peace from `other` yet: sooner if the war goes badly, later if it was its own. */

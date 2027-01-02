@@ -89,8 +89,11 @@ const getRules = (game) => {
         })),
         new BattleFought_1.default('civ4-diplomacy:unit/battle-fought/war-success', new Criterion_1.default((winner, loser) => !(0, territory_1.hidesNationality)(winner) && !(0, territory_1.hidesNationality)(loser)), new Effect_1.default((winner, loser, action) => gain(winner.player(), loser.player(), action.unit() === winner ? WON_ATTACKING : WON_DEFENDING))),
         new Captured_1.default('civ4-diplomacy:city/captured/war-success', new Criterion_1.default((city, captor, loser, cause) => !(0, Revolt_1.isRevolt)(cause)), new Effect_1.default((city, captor, loser) => gain(captor, loser, CITY_TAKEN))),
-        // Once it's known whether anything is left of it.
-        new Captured_1.default('civ4-diplomacy:city/captured/razed', new Priority_1.default(new Priorities_1.Low().value() + 1), new Criterion_1.default((city, captor, loser) => city.destroyed() && !(0, isBarbarian_1.default)(captor) && !(0, isBarbarian_1.default)(loser)), new Effect_1.default((city, captor, loser) => {
+        // Whether anything is left of it isn't known until it's been taken, so that's asked last and not as the rule is chosen.
+        new Captured_1.default('civ4-diplomacy:city/captured/razed', new Priority_1.default(new Priorities_1.Low().value() + 1), new Criterion_1.default((city, captor, loser) => !(0, isBarbarian_1.default)(captor) && !(0, isBarbarian_1.default)(loser)), new Effect_1.default((city, captor, loser) => {
+            if (!city.destroyed()) {
+                return;
+            }
             (0, base_attitude_1.remember)(game, loser, captor, 'RazedCity', 1);
             game
                 .extension(FoundedReligion_1.foundedReligions)

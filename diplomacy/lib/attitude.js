@@ -5,6 +5,7 @@ const base_attitude_1 = require("@civ-clone/base-attitude");
 const religions_1 = require("../../religion/lib/religions");
 const land_1 = require("./land");
 const enemies_1 = require("./enemies");
+const hasMet_1 = require("./hasMet");
 const civilizations_1 = require("@civ-clone/base-game-end/lib/civilizations");
 const civics_1 = require("../../civics/lib/civics");
 const isHuman_1 = require("@civ-clone/base-difficulty/lib/isHuman");
@@ -110,8 +111,8 @@ exports.shareFavouriteCivic = shareFavouriteCivic;
 const shareWar = (player, other, game) => !(0, enemies_1.areEnemies)(player, other, game) &&
     (0, civilizations_1.civilizations)(game.players.entries(), game.rules).some((third) => third !== player &&
         third !== other &&
-        (0, enemies_1.areEnemies)(player, third, game) &&
-        (0, enemies_1.areEnemies)(other, third, game));
+        // Nobody's at peace with whoever they've yet to meet, but that's no war.
+        [player, other].every((each) => (0, hasMet_1.hasMet)(each, third, game) && (0, enemies_1.areEnemies)(each, third, game)));
 exports.shareWar = shareWar;
 /** Everything `holder`'s leader has for and against `toward`, and what each counts for, but for what counts for nothing. */
 const attitudeReasons = (holder, toward, game) => {

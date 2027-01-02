@@ -14,17 +14,17 @@ export declare const planFor: (
   other: Player,
   game: Pick<Game, 'interactions'>
 ) => WarPlan | null;
-/** Whether the two signed a peace to end a war so lately that neither may go back on it. */
+/** Whether the two ended a war so lately that neither may go back on it. */
 export declare const isPeaceSworn: (
   player: Player,
   other: Player,
-  { interactions, turn }: Pick<Game, 'interactions' | 'turn'>
+  game: Pick<Game, 'extension' | 'interactions'>
 ) => boolean;
 /** Whether `player` may declare war on `other`. */
 export declare const mayDeclareWar: (
   player: Player,
   other: Player,
-  game: Pick<Game, 'interactions' | 'turn'>
+  game: Pick<Game, 'extension' | 'interactions'>
 ) => boolean;
 /** `player` declares war on `other`, if it may. */
 export declare const goToWar: (
@@ -62,8 +62,8 @@ export declare const warWorth: (
   game: Game
 ) => number;
 /**
- * What peace with `other` is worth to `player`, in gold: more the more there is to lose, the worse the war has gone, and the
- *  stronger the other side is, and less to somebody well on the way to all they have.
+ * What peace with `other` is worth to `player`, in gold: more the more cities there are to lose, the worse the war has gone,
+ *  and the stronger the other side is. Ours, not how the original weighs it.
  */
 export declare const peaceWorth: (
   player: Player,

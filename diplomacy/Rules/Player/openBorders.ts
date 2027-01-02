@@ -23,8 +23,7 @@ import { civilizations } from '@civ-clone/base-game-end/lib/civilizations';
 import { defines } from '../../../tables/defines';
 import { hasMet } from '../../lib/hasMet';
 import { haveOpenBorders, knowsOpenBorders } from '../../lib/borders';
-import isBarbarian from '@civ-clone/base-civilization-barbarian/isBarbarian';
-import isHuman from '@civ-clone/base-difficulty/lib/isHuman';
+import { isComputer } from '../../lib/isComputer';
 import { planFor } from '../../lib/wars';
 import { remember, remembered } from '@civ-clone/base-attitude';
 import { temperOf } from '../../lib/leaders';
@@ -53,20 +52,22 @@ export const wouldOpenBorders = (
 export const getRules = (
   game: Game
 ): (AgreementEnded | AgreementLength | TurnStart)[] => {
-  const isComputer = (player: Player): boolean =>
-      !isBarbarian(player) && !isHuman(player, game.clients),
+  const isOurs = (player: Player): boolean => isComputer(player, game),
     isPassage = (agreement: Agreement): boolean =>
       agreement.running().some((term) => term instanceof RightOfPassageTerm);
 
   return [
     new AgreementLength(
       'civ4-diplomacy:agreement/length',
+      new Criterion((deal: Deal): boolean =>
+        deal.terms().every((term) => term instanceof RightOfPassageTerm)
+      ),
       new Effect((): number => FOR_GOOD)
     ),
     new TurnStart(
       'civ4-diplomacy:player/turn-start/open-borders',
       new Priority(new Low().value() + 1),
-      new Criterion(isComputer),
+      new Criterion(isOurs),
       new Effect((player: Player): void => {
         const turns = temperOf(player).contactRands?.OpenBorders ?? 0;
 
@@ -91,7 +92,7 @@ export const getRules = (
           .filter(
             (other) =>
               other !== player &&
-              isComputer(other) &&
+              isOurs(other) &&
               hasMet(player, other, game) &&
               !areEnemies(player, other, game) &&
               [player, other].some((each) => knowsOpenBorders(each, game)) &&

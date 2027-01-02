@@ -30,7 +30,15 @@ const usualOf = (
   );
 };
 
-/** Who leads a civilization the tables don't have, and so has no numbers: the middle of them all. */
+/** Whatever most leaders have for something that isn't a number, which may be nothing. */
+const mostOf = <T>(read: (entry: LeaderEntry) => T): T => {
+  const all = own.map(read),
+    times = (value: T): number => all.filter((each) => each === value).length;
+
+  return all.reduce((most, each) => (times(each) > times(most) ? each : most));
+};
+
+/** Who leads a civilization the tables don't have, and so has no numbers: the middle of them all, or what most have. */
 export const usualLeader: LeaderEntry = {
   ...usualOf((entry) => entry),
   key: 'Usual',
@@ -41,6 +49,10 @@ export const usualLeader: LeaderEntry = {
   ),
   memoryDecays: usualOf(({ memoryDecays }) => memoryDecays),
   noWarAttitudeProbs: usualOf(({ noWarAttitudeProbs }) => noWarAttitudeProbs),
+  openBordersRefuseAttitudeThreshold: mostOf(
+    ({ openBordersRefuseAttitudeThreshold }) =>
+      openBordersRefuseAttitudeThreshold
+  ),
 } as LeaderEntry;
 
 /** The numbers `player`'s leader feels and decides by. */

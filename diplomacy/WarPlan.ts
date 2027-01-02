@@ -8,7 +8,7 @@ export type WarAim = 'total' | 'limited' | 'joined';
 
 /**
  * A war `planner` chose to have with `against`: what it's getting ready for until it's declared, and what it's at from then
- *  on, until there's peace. Nobody has one for a war that was brought to them.
+ *  on, until there's peace. Nobody keeps one for a war that was brought to them.
  */
 export class WarPlan extends RelationRecord {
   private _against: Player;

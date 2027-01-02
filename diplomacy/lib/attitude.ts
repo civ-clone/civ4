@@ -9,6 +9,7 @@ import { Game } from '@civ-clone/core-game';
 import { LeaderEntry } from '../../tables/leaders';
 import Player from '@civ-clone/core-player/Player';
 import { areEnemies } from './enemies';
+import { hasMet } from './hasMet';
 import { civilizations } from '@civ-clone/base-game-end/lib/civilizations';
 import { hasCivic } from '../../civics/lib/civics';
 import isHuman from '@civ-clone/base-difficulty/lib/isHuman';
@@ -194,8 +195,10 @@ export const shareWar = (player: Player, other: Player, game: Game): boolean =>
     (third) =>
       third !== player &&
       third !== other &&
-      areEnemies(player, third, game) &&
-      areEnemies(other, third, game)
+      // Nobody's at peace with whoever they've yet to meet, but that's no war.
+      [player, other].every(
+        (each) => hasMet(each, third, game) && areEnemies(each, third, game)
+      )
   );
 
 /** Everything `holder`'s leader has for and against `toward`, and what each counts for, but for what counts for nothing. */

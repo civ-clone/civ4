@@ -4,7 +4,7 @@ exports.WarPlan = void 0;
 const RelationRecord_1 = require("@civ-clone/core-diplomacy/Records/RelationRecord");
 /**
  * A war `planner` chose to have with `against`: what it's getting ready for until it's declared, and what it's at from then
- *  on, until there's peace. Nobody has one for a war that was brought to them.
+ *  on, until there's peace. Nobody keeps one for a war that was brought to them.
  */
 class WarPlan extends RelationRecord_1.default {
     constructor(planner, against, aim, ...args) {

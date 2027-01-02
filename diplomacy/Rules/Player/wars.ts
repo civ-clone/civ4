@@ -15,6 +15,7 @@ import {
 import { costOf, commerceOf } from '../../../computer-player/lib/means';
 import Created from '@civ-clone/core-diplomacy/Rules/Interaction/Created';
 import Criterion from '@civ-clone/core-rule/Criterion';
+import DeclaredWar from '@civ-clone/base-diplomacy/Rules/DeclaredWar';
 import Defeated from '@civ-clone/core-player/Rules/Defeated';
 import Effect from '@civ-clone/core-rule/Effect';
 import { Game } from '@civ-clone/core-game';
@@ -27,8 +28,7 @@ import Priority from '@civ-clone/core-rule/Priority';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
 import { WarAim } from '../../WarPlan';
 import { civilizations } from '@civ-clone/base-game-end/lib/civilizations';
-import isBarbarian from '@civ-clone/base-civilization-barbarian/isBarbarian';
-import isHuman from '@civ-clone/base-difficulty/lib/isHuman';
+import { isComputer } from '../../lib/isComputer';
 import { levelNumbers } from '../../../difficulty/level';
 import { shareLand } from '../../lib/land';
 import { temperOf } from '../../lib/leaders';
@@ -51,9 +51,10 @@ const HAD_ENOUGH_AFTER: Record<WarAim, number> = {
 const AFFORDS_WAR_AT = 0.8;
 
 /** When computer players go to war, and when two of them have had enough of one. How readily is each leader's own. */
-export const getRules = (game: Game): (Created | Defeated | TurnStart)[] => {
-  const isComputer = (player: Player): boolean =>
-      !isBarbarian(player) && !isHuman(player, game.clients),
+export const getRules = (
+  game: Game
+): (Created | DeclaredWar | Defeated | TurnStart)[] => {
+  const isOurs = (player: Player): boolean => isComputer(player, game),
     // Once in `turns`, on average, as luck has it.
     once = (turns: number | undefined): boolean =>
       turns !== undefined && turns > 0 && game.rng() * turns < 1,
@@ -66,7 +67,8 @@ export const getRules = (game: Game): (Created | Defeated | TurnStart)[] => {
         ])
         .filter(([, worth]) => worth > 0)
         .sort(([, one], [, other]) => other - one)[0]?.[0] ?? null,
-    // Those `player`'s feelings about them don't hold it back from, this time.
+    // Those `player`'s feelings about them don't hold it back from, this time. Nobody a person plays, until the two can meet:
+    //  there'd be no way to end it.
     fairGame = (player: Player, held: number): Player[] => {
       const nerve = Math.max(0, Math.floor(game.rng() * 100) - held),
         probs = temperOf(player).noWarAttitudeProbs ?? {};
@@ -74,6 +76,7 @@ export const getRules = (game: Game): (Created | Defeated | TurnStart)[] => {
       return civilizations(game.players.entries(), game.rules).filter(
         (other) =>
           other !== player &&
+          isOurs(other) &&
           mayDeclareWar(player, other, game) &&
           game.cities.getByPlayer(other).length > 0 &&
           nerve >= (probs[attitudeLevel(player, other, game)] ?? 0)
@@ -171,13 +174,13 @@ export const getRules = (game: Game): (Created | Defeated | TurnStart)[] => {
           game.interactions.unregister(each);
         }
       }),
-    // Two computer players have a way out of it once both will hear of one, and neither is much keener than the other, or
-    //  whoever is can pay for it.
+    // Two computer players have a way out of it once both will hear of one. Whoever is much keener than the other pays for it,
+    //  as far as they can.
     callOff = (player: Player): void => {
       const temper = temperOf(player);
 
       enemiesOf(player, game)
-        .filter(isComputer)
+        .filter(isOurs)
         .forEach((other): void => {
           const ours = planFor(player, other, game),
             hadEnough =
@@ -199,17 +202,16 @@ export const getRules = (game: Game): (Created | Defeated | TurnStart)[] => {
             theirWorth = peaceWorth(other, player, game),
             [payer, paid] =
               worth > theirWorth ? [player, other] : [other, player],
-            price =
-              Math.max(worth, theirWorth) > 2 * Math.min(worth, theirWorth)
-                ? Math.abs(worth - theirWorth)
-                : 0,
             [from, to] = [payer, paid].map((each) =>
               game.playerTreasuries.getByPlayerAndType(each, Gold)
-            );
-
-          if (price > from.value()) {
-            return;
-          }
+            ),
+            price =
+              Math.max(worth, theirWorth) > 2 * Math.min(worth, theirWorth)
+                ? Math.min(
+                    Math.abs(worth - theirWorth),
+                    Math.max(0, Math.floor(from.value()))
+                  )
+                : 0;
 
           if (price > 0) {
             from.subtract(price);
@@ -227,7 +229,7 @@ export const getRules = (game: Game): (Created | Defeated | TurnStart)[] => {
       new Priority(new Low().value() + 1),
       new Criterion(
         (player: Player): boolean =>
-          isComputer(player) && game.cities.getByPlayer(player).length > 0
+          isOurs(player) && game.cities.getByPlayer(player).length > 0
       ),
       new Effect((player: Player): void => {
         carryOut(player);
@@ -238,6 +240,17 @@ export const getRules = (game: Game): (Created | Defeated | TurnStart)[] => {
           enemiesOf(player, game).length === 0
         ) {
           choose(player);
+        }
+      })
+    ),
+    // Somebody attacked by whoever they meant to attack has a war they didn't choose after all.
+    new DeclaredWar(
+      'civ4-diplomacy:declared-war/plan-off',
+      new Effect((by: Player, against: Player): void => {
+        const theirs = planFor(against, by, game);
+
+        if (theirs !== null) {
+          game.interactions.unregister(theirs);
         }
       })
     ),

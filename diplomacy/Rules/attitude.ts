@@ -215,15 +215,19 @@ export const getRules = (
         gain(captor, loser, CITY_TAKEN)
       )
     ),
-    // Once it's known whether anything is left of it.
+    // Whether anything is left of it isn't known until it's been taken, so that's asked last and not as the rule is chosen.
     new Captured(
       'civ4-diplomacy:city/captured/razed',
       new Priority(new Low().value() + 1),
       new Criterion(
         (city: City, captor: Player, loser: Player): boolean =>
-          city.destroyed() && !isBarbarian(captor) && !isBarbarian(loser)
+          !isBarbarian(captor) && !isBarbarian(loser)
       ),
       new Effect((city: City, captor: Player, loser: Player): void => {
+        if (!city.destroyed()) {
+          return;
+        }
+
         remember(game, loser, captor, 'RazedCity', 1);
 
         game

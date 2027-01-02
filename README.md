@@ -33,10 +33,12 @@ first, then Warlords', then the original game's, as the game does.
 - How computer players settle, work their land, build, learn, and weigh a battle, a civic or a religion is ours, not
   the original's. They don't draft or hurry anything, or send anybody on a religion's
   missions. Nor do they weigh their odds by how far a unit can wear another down without beating it.
-- What leaders think of each other, and how readily each goes to war, is by the game's own numbers, but how much there
-  is to gain by a war, and what peace costs, is ours. They don't yet trade, ask anything of each other or of a person,
+- What leaders think of each other, and how readily each goes to war, is by the game's own numbers, and how long they
+  get ready for one, keep at it and refuse to talk follows how the original goes about it. How much there is to gain by
+  a war, and what peace costs, is ours. Computer players don't choose to fight a person until the two can meet, as there
+  would be no way to end it. They don't yet trade, ask anything of each other or of a person,
   or have allies or vassals, and what comes of those (a trade's worth, a demand refused, a pact) counts for nothing
-  until they do. A person can't meet with one yet.
+  until they do.
 - What civics do for corporations is to come. Nobody's asked to take up a civic or a religion by somebody else, and
   what a computer player takes up is by what it does for them. Everything's prices are those of a game at Normal speed.
   Who goes first when a player can't pay their units is our own guess at what each is for, as the original's table of

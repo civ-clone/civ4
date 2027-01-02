@@ -17,8 +17,7 @@ const civilizations_1 = require("@civ-clone/base-game-end/lib/civilizations");
 const defines_1 = require("../../../tables/defines");
 const hasMet_1 = require("../../lib/hasMet");
 const borders_1 = require("../../lib/borders");
-const isBarbarian_1 = require("@civ-clone/base-civilization-barbarian/isBarbarian");
-const isHuman_1 = require("@civ-clone/base-difficulty/lib/isHuman");
+const isComputer_1 = require("../../lib/isComputer");
 const wars_1 = require("../../lib/wars");
 const base_attitude_1 = require("@civ-clone/base-attitude");
 const leaders_1 = require("../../lib/leaders");
@@ -36,10 +35,10 @@ const wouldOpenBorders = (player, other, game) => {
 exports.wouldOpenBorders = wouldOpenBorders;
 /** Computer players open their borders to each other, and close them again to those they've come to like less. */
 const getRules = (game) => {
-    const isComputer = (player) => !(0, isBarbarian_1.default)(player) && !(0, isHuman_1.default)(player, game.clients), isPassage = (agreement) => agreement.running().some((term) => term instanceof RightOfPassageTerm_1.default);
+    const isOurs = (player) => (0, isComputer_1.isComputer)(player, game), isPassage = (agreement) => agreement.running().some((term) => term instanceof RightOfPassageTerm_1.default);
     return [
-        new Rules_1.AgreementLength('civ4-diplomacy:agreement/length', new Effect_1.default(() => FOR_GOOD)),
-        new TurnStart_1.default('civ4-diplomacy:player/turn-start/open-borders', new Priority_1.default(new Priorities_1.Low().value() + 1), new Criterion_1.default(isComputer), new Effect_1.default((player) => {
+        new Rules_1.AgreementLength('civ4-diplomacy:agreement/length', new Criterion_1.default((deal) => deal.terms().every((term) => term instanceof RightOfPassageTerm_1.default)), new Effect_1.default(() => FOR_GOOD)),
+        new TurnStart_1.default('civ4-diplomacy:player/turn-start/open-borders', new Priority_1.default(new Priorities_1.Low().value() + 1), new Criterion_1.default(isOurs), new Effect_1.default((player) => {
             var _a, _b;
             const turns = (_b = (_a = (0, leaders_1.temperOf)(player).contactRands) === null || _a === void 0 ? void 0 : _a.OpenBorders) !== null && _b !== void 0 ? _b : 0;
             game
@@ -56,7 +55,7 @@ const getRules = (game) => {
             });
             (0, civilizations_1.civilizations)(game.players.entries(), game.rules)
                 .filter((other) => other !== player &&
-                isComputer(other) &&
+                isOurs(other) &&
                 (0, hasMet_1.hasMet)(player, other, game) &&
                 !(0, enemies_1.areEnemies)(player, other, game) &&
                 [player, other].some((each) => (0, borders_1.knowsOpenBorders)(each, game)) &&

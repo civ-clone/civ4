@@ -6,6 +6,7 @@ const wars_1 = require("../../lib/wars");
 const means_1 = require("../../../computer-player/lib/means");
 const Created_1 = require("@civ-clone/core-diplomacy/Rules/Interaction/Created");
 const Criterion_1 = require("@civ-clone/core-rule/Criterion");
+const DeclaredWar_1 = require("@civ-clone/base-diplomacy/Rules/DeclaredWar");
 const Defeated_1 = require("@civ-clone/core-player/Rules/Defeated");
 const Effect_1 = require("@civ-clone/core-rule/Effect");
 const Yields_1 = require("../../../city/Yields");
@@ -14,8 +15,7 @@ const Declarations_1 = require("@civ-clone/library-diplomacy/Declarations");
 const Priority_1 = require("@civ-clone/core-rule/Priority");
 const TurnStart_1 = require("@civ-clone/core-player/Rules/TurnStart");
 const civilizations_1 = require("@civ-clone/base-game-end/lib/civilizations");
-const isBarbarian_1 = require("@civ-clone/base-civilization-barbarian/isBarbarian");
-const isHuman_1 = require("@civ-clone/base-difficulty/lib/isHuman");
+const isComputer_1 = require("../../lib/isComputer");
 const level_1 = require("../../../difficulty/level");
 const land_1 = require("../../lib/land");
 const leaders_1 = require("../../lib/leaders");
@@ -35,7 +35,7 @@ const HAD_ENOUGH_AFTER = {
 const AFFORDS_WAR_AT = 0.8;
 /** When computer players go to war, and when two of them have had enough of one. How readily is each leader's own. */
 const getRules = (game) => {
-    const isComputer = (player) => !(0, isBarbarian_1.default)(player) && !(0, isHuman_1.default)(player, game.clients), 
+    const isOurs = (player) => (0, isComputer_1.isComputer)(player, game), 
     // Once in `turns`, on average, as luck has it.
     once = (turns) => turns !== undefined && turns > 0 && game.rng() * turns < 1, 
     // The best of those `player` might go for, or nobody.
@@ -49,13 +49,15 @@ const getRules = (game) => {
             .filter(([, worth]) => worth > 0)
             .sort(([, one], [, other]) => other - one)[0]) === null || _a === void 0 ? void 0 : _a[0]) !== null && _b !== void 0 ? _b : null;
     }, 
-    // Those `player`'s feelings about them don't hold it back from, this time.
+    // Those `player`'s feelings about them don't hold it back from, this time. Nobody a person plays, until the two can meet:
+    //  there'd be no way to end it.
     fairGame = (player, held) => {
         var _a;
         const nerve = Math.max(0, Math.floor(game.rng() * 100) - held), probs = (_a = (0, leaders_1.temperOf)(player).noWarAttitudeProbs) !== null && _a !== void 0 ? _a : {};
         return (0, civilizations_1.civilizations)(game.players.entries(), game.rules).filter((other) => {
             var _a;
             return other !== player &&
+                isOurs(other) &&
                 (0, wars_1.mayDeclareWar)(player, other, game) &&
                 game.cities.getByPlayer(other).length > 0 &&
                 nerve >= ((_a = probs[(0, attitude_1.attitudeLevel)(player, other, game)]) !== null && _a !== void 0 ? _a : 0);
@@ -100,12 +102,12 @@ const getRules = (game) => {
             game.interactions.unregister(each);
         }
     }), 
-    // Two computer players have a way out of it once both will hear of one, and neither is much keener than the other, or
-    //  whoever is can pay for it.
+    // Two computer players have a way out of it once both will hear of one. Whoever is much keener than the other pays for it,
+    //  as far as they can.
     callOff = (player) => {
         const temper = (0, leaders_1.temperOf)(player);
         (0, wars_1.enemiesOf)(player, game)
-            .filter(isComputer)
+            .filter(isOurs)
             .forEach((other) => {
             var _a;
             const ours = (0, wars_1.planFor)(player, other, game), hadEnough = ours === null
@@ -118,12 +120,9 @@ const getRules = (game) => {
                 !(0, wars_1.willTalk)(other, player, game)) {
                 return;
             }
-            const worth = (0, wars_1.peaceWorth)(player, other, game), theirWorth = (0, wars_1.peaceWorth)(other, player, game), [payer, paid] = worth > theirWorth ? [player, other] : [other, player], price = Math.max(worth, theirWorth) > 2 * Math.min(worth, theirWorth)
-                ? Math.abs(worth - theirWorth)
-                : 0, [from, to] = [payer, paid].map((each) => game.playerTreasuries.getByPlayerAndType(each, Yields_1.Gold));
-            if (price > from.value()) {
-                return;
-            }
+            const worth = (0, wars_1.peaceWorth)(player, other, game), theirWorth = (0, wars_1.peaceWorth)(other, player, game), [payer, paid] = worth > theirWorth ? [player, other] : [other, player], [from, to] = [payer, paid].map((each) => game.playerTreasuries.getByPlayerAndType(each, Yields_1.Gold)), price = Math.max(worth, theirWorth) > 2 * Math.min(worth, theirWorth)
+                ? Math.min(Math.abs(worth - theirWorth), Math.max(0, Math.floor(from.value())))
+                : 0;
             if (price > 0) {
                 from.subtract(price);
                 to.add(price);
@@ -134,12 +133,19 @@ const getRules = (game) => {
     return [
         new TurnStart_1.default('civ4-diplomacy:player/turn-start/wars', 
         // Once what everybody feels, and has to spend, this turn is known.
-        new Priority_1.default(new Priorities_1.Low().value() + 1), new Criterion_1.default((player) => isComputer(player) && game.cities.getByPlayer(player).length > 0), new Effect_1.default((player) => {
+        new Priority_1.default(new Priorities_1.Low().value() + 1), new Criterion_1.default((player) => isOurs(player) && game.cities.getByPlayer(player).length > 0), new Effect_1.default((player) => {
             carryOut(player);
             callOff(player);
             if ((0, wars_1.plansOf)(player, game).length === 0 &&
                 (0, wars_1.enemiesOf)(player, game).length === 0) {
                 choose(player);
+            }
+        })),
+        // Somebody attacked by whoever they meant to attack has a war they didn't choose after all.
+        new DeclaredWar_1.default('civ4-diplomacy:declared-war/plan-off', new Effect_1.default((by, against) => {
+            const theirs = (0, wars_1.planFor)(against, by, game);
+            if (theirs !== null) {
+                game.interactions.unregister(theirs);
             }
         })),
         // However peace came about, by a deal it may be, nobody goes on with what they'd planned.

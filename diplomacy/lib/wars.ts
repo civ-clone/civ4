@@ -1,4 +1,4 @@
-import { Peace, War } from '@civ-clone/library-diplomacy/Declarations';
+import { War } from '@civ-clone/library-diplomacy/Declarations';
 import { TURNS, WAR_SUCCESS, attitudeLevel, attitudeLevels } from './attitude';
 import WarPlan, { WarAim } from '../WarPlan';
 import {
@@ -14,7 +14,6 @@ import { areEnemies } from './enemies';
 import { civilizations } from '@civ-clone/base-game-end/lib/civilizations';
 import { defines } from '../../tables/defines';
 import { hasMet } from './hasMet';
-import { landOf, peopleOf } from '../../score/lib/score';
 import { powerOf } from '../../power/lib/power';
 import { temperOf } from './leaders';
 
@@ -58,30 +57,22 @@ export const planFor = (
 ): WarPlan | null =>
   plansOf(player, game).find((plan) => plan.against() === other) ?? null;
 
-/** Whether the two signed a peace to end a war so lately that neither may go back on it. */
+/** Whether the two ended a war so lately that neither may go back on it. */
 export const isPeaceSworn = (
   player: Player,
   other: Player,
-  { interactions, turn }: Pick<Game, 'interactions' | 'turn'>
-): boolean => {
-  const between = interactions.getByPlayers(player, other);
-
-  return (
-    between.some((interaction) => interaction instanceof War) &&
-    between.some(
-      (interaction) =>
-        interaction instanceof Peace &&
-        interaction.active() &&
-        turn.value() - interaction.when() < defines.PEACE_TREATY_LENGTH
-    )
-  );
-};
+  game: Pick<Game, 'extension' | 'interactions'>
+): boolean =>
+  game.interactions
+    .getByPlayers(player, other)
+    .some((interaction) => interaction instanceof War) &&
+  remembered(game, player, other, TURNS.peace) < defines.PEACE_TREATY_LENGTH;
 
 /** Whether `player` may declare war on `other`. */
 export const mayDeclareWar = (
   player: Player,
   other: Player,
-  game: Pick<Game, 'interactions' | 'turn'>
+  game: Pick<Game, 'extension' | 'interactions'>
 ): boolean =>
   player !== other &&
   hasMet(player, other, game) &&
@@ -154,41 +145,27 @@ export const warWorth = (player: Player, other: Player, game: Game): number => {
   );
 };
 
+/** What each city a side has counts for in what peace is worth to it, and each point of what's been won from it. */
+const CITY_AT_STAKE = 25,
+  BEATEN = 10;
+
 /**
- * What peace with `other` is worth to `player`, in gold: more the more there is to lose, the worse the war has gone, and the
- *  stronger the other side is, and less to somebody well on the way to all they have.
+ * What peace with `other` is worth to `player`, in gold: more the more cities there are to lose, the worse the war has gone,
+ *  and the stronger the other side is. Ours, not how the original weighs it.
  */
 export const peaceWorth = (
   player: Player,
   other: Player,
   game: Game
 ): number => {
-  const both = [player, other],
-    ours = Math.max(1, powerOf(player, game)),
-    theirs = Math.max(1, powerOf(other, game)),
-    stake =
-      100 +
-      3 *
-        both.reduce(
-          (total, each) => total + game.cities.getByPlayer(each).length,
-          0
-        ) +
-      both.reduce((total, each) => total + peopleOf(each, game), 0) +
-      20 * remembered(game, other, player, WAR_SUCCESS),
-    land = both.map((each) => Math.max(1, landOf(each, game)));
+  const ours = powerOf(player, game),
+    theirs = powerOf(other, game);
 
   return Math.floor(
-    ((stake * (theirs + 10)) / (ours + theirs + 10)) *
-      (ours > 1.2 * theirs && land[0] > 1.2 * land[1]
-        ? (0.9 * land[1]) / land[0]
-        : 1) *
-      (both.some(
-        (each) =>
-          planFor(each, each === player ? other : player, game)?.aim() ===
-          'total'
-      )
-        ? 2
-        : 1)
+    (CITY_AT_STAKE * game.cities.getByPlayer(player).length +
+      BEATEN * remembered(game, other, player, WAR_SUCCESS)) *
+      // Twice as much as against somebody as strong, at the very worst.
+      ((2 * theirs) / Math.max(1, ours + theirs))
   );
 };
 
