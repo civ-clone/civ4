@@ -9,14 +9,11 @@ import { Gold } from '../../city/Yields';
 import Player from '@civ-clone/core-player/Player';
 import Tile from '@civ-clone/core-world/Tile';
 import { UnitEntry } from '../../tables/units';
-import { branchWorth } from './branches';
+import { RESERVE, RESERVE_PER_CITY } from '../Rules/Player/ruling';
+import { branchGain } from './branches';
 import { corporationCalled } from '../../corporations/corporationTable';
 import { haveOpenBorders } from '../../diplomacy/lib/borders';
-import {
-  isLetIn,
-  isRunBy,
-  mayOpenIn,
-} from '../../corporations/lib/corporations';
+import { isLetIn, mayOpenIn } from '../../corporations/lib/corporations';
 import { mayTakeHold } from '../../religion/lib/spread';
 import { openingCost } from '../../corporations/lib/executives';
 import { religionCalled } from '../../religion/religionTable';
@@ -53,22 +50,25 @@ const wantsReligion = (
   );
 };
 
-/** Whether `player` would have the corporation called `key` in `city`, and can pay for it. */
+/** How many turns a branch may take to bring in what it costs to open. */
+const PAYS_IN = 40;
+
+/** Whether `player` would have the corporation called `key` in `city`, and can pay for it out of what they don't keep back. */
 const wantsBranch = (
   player: Player,
   key: string,
   city: City,
   game: Game
 ): boolean => {
-  const corporation = corporationCalled(key);
+  const corporation = corporationCalled(key),
+    cost = openingCost(player, city, corporation, game),
+    kept = RESERVE + RESERVE_PER_CITY * game.cities.getByPlayer(player).length;
 
   return (
     isLetIn(player, corporation, game) &&
     mayOpenIn(city, corporation, game) &&
-    (city.player() === player
-      ? branchWorth(city, corporation, game) > 0
-      : isRunBy(player, corporation, game)) &&
-    openingCost(player, city, corporation, game) <=
+    branchGain(player, city, corporation, game) * PAYS_IN >= cost &&
+    cost + kept <=
       game.playerTreasuries.getByPlayerAndType(player, Gold).value()
   );
 };
@@ -118,11 +118,7 @@ export const missionWorth = (
       A_BRANCH +
       Math.max(
         0,
-        ...missions.map((city) =>
-          city.player() === player
-            ? branchWorth(city, corporation, game)
-            : corporation.headquarterCommerces.gold
-        )
+        ...missions.map((city) => branchGain(player, city, corporation, game))
       )
     );
   }, A_MISSION);

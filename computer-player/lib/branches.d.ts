@@ -12,6 +12,17 @@ export declare const branchWorth: (
   game: Game,
   runs?: boolean
 ) => number;
+/**
+ * What `player` would be the better for a turn with a branch of `corporation` in `city`, theirs or another's: less what
+ *  those it'd drive out are worth to them. So nobody changes one for another and back.
+ */
+export declare const branchGain: (
+  player: Player,
+  city: City,
+  corporation: CorporationEntry,
+  game: Game,
+  runs?: boolean
+) => number;
 /** What all the branches in `player`'s cities are worth to them, or only those of corporations run from elsewhere. */
 export declare const branchesWorth: (
   player: Player,

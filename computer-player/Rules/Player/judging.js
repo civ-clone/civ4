@@ -109,7 +109,9 @@ const getRules = (game) => {
                     wanted: Math.min(MOST_ENVOYS, missions.length),
                 };
             });
-            return (_a = wanted.find(({ have, wanted }) => have < wanted)) !== null && _a !== void 0 ? _a : null;
+            return ((_a = wanted
+                .filter(({ have, wanted }) => have < wanted)
+                .sort((one, other) => other.need - one.need)[0]) !== null && _a !== void 0 ? _a : null);
         })),
         // Strength tells by far more than its own amount in a battle, so a few who are strong are worth more than many who aren't.
         new UnitWorth_1.default('civ4-computer-player:city/unit-worth', new Effect_1.default((city, UnitType, YieldType, strength) => {

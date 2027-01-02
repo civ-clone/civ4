@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.missionWorth = exports.missionsFrom = exports.isEnvoy = void 0;
 const religions_1 = require("../../religion/lib/religions");
 const Yields_1 = require("../../city/Yields");
+const ruling_1 = require("../Rules/Player/ruling");
 const branches_1 = require("./branches");
 const corporationTable_1 = require("../../corporations/corporationTable");
 const borders_1 = require("../../diplomacy/lib/borders");
@@ -26,15 +27,15 @@ const wantsReligion = (player, key, city, game) => {
             ? city.player() === player || (0, spread_1.mayTakeHold)(city, known, game)
             : city.player() === player && there.length === 0));
 };
-/** Whether `player` would have the corporation called `key` in `city`, and can pay for it. */
+/** How many turns a branch may take to bring in what it costs to open. */
+const PAYS_IN = 40;
+/** Whether `player` would have the corporation called `key` in `city`, and can pay for it out of what they don't keep back. */
 const wantsBranch = (player, key, city, game) => {
-    const corporation = (0, corporationTable_1.corporationCalled)(key);
+    const corporation = (0, corporationTable_1.corporationCalled)(key), cost = (0, executives_1.openingCost)(player, city, corporation, game), kept = ruling_1.RESERVE + ruling_1.RESERVE_PER_CITY * game.cities.getByPlayer(player).length;
     return ((0, corporations_1.isLetIn)(player, corporation, game) &&
         (0, corporations_1.mayOpenIn)(city, corporation, game) &&
-        (city.player() === player
-            ? (0, branches_1.branchWorth)(city, corporation, game) > 0
-            : (0, corporations_1.isRunBy)(player, corporation, game)) &&
-        (0, executives_1.openingCost)(player, city, corporation, game) <=
+        (0, branches_1.branchGain)(player, city, corporation, game) * PAYS_IN >= cost &&
+        cost + kept <=
             game.playerTreasuries.getByPlayerAndType(player, Yields_1.Gold).value());
 };
 /** The cities `player` would send such as `entry` to from `from`, by land: their own first, and the nearest of each. */
@@ -55,9 +56,7 @@ exports.missionsFrom = missionsFrom;
 const missionWorth = (player, { corporationSpreads = {} }, missions, game) => Object.keys(corporationSpreads).reduce((_, key) => {
     const corporation = (0, corporationTable_1.corporationCalled)(key);
     return (A_BRANCH +
-        Math.max(0, ...missions.map((city) => city.player() === player
-            ? (0, branches_1.branchWorth)(city, corporation, game)
-            : corporation.headquarterCommerces.gold)));
+        Math.max(0, ...missions.map((city) => (0, branches_1.branchGain)(player, city, corporation, game))));
 }, A_MISSION);
 exports.missionWorth = missionWorth;
 exports.default = exports.missionsFrom;

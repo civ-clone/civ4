@@ -62,7 +62,6 @@ export const register = (game: Game): void => {
   game.strategies.register(
     new Envoys(game),
     new Escorts(game),
-    new Founders(game),
     new NuclearWeapons(game),
     new Refuge(game),
     new SeaWorkers(game),

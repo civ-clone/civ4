@@ -1,5 +1,5 @@
 // What a computer player does with its great people, by the strategies any game with them can have: an Engineer hurries a
-//  Wonder and a Merchant goes on a trade mission, where there's one to, several start a golden age, and whoever's left
+//  Wonder, whoever can founds a shrine or a corporation, and a Merchant goes on a trade mission, where there's one to, several start a golden age, and whoever's left
 //  with nothing to do joins the city that makes most of them.
 import {
   GreatArtist,
@@ -10,6 +10,7 @@ import {
   GreatScientist,
   GreatSpy,
 } from '../unit/Units';
+import Founders from './Strategies/Founders';
 import { Game } from '@civ-clone/core-game';
 import HurryWithGreatEngineers from '@civ-clone/base-strategy-great-person/Strategies/HurryWithGreatEngineers';
 import SettleGreatPeople from '@civ-clone/base-strategy-great-person/Strategies/SettleGreatPeople';
@@ -21,10 +22,11 @@ import Unit from '@civ-clone/core-unit/Unit';
 export const PATIENCE = 5;
 
 export const register = (game: Game): void => {
-  const hurrying = new HurryWithGreatEngineers(game),
+  const founding = new Founders(game),
+    hurrying = new HurryWithGreatEngineers(game),
     trading = new TradeWithGreatMerchants(game),
     isNeeded = (unit: Unit): boolean =>
-      hurrying.wants(unit) || trading.wants(unit),
+      founding.wants(unit) || hurrying.wants(unit) || trading.wants(unit),
     settling = new SettleGreatPeople(game, {
       kinds: [
         GreatArtist,
@@ -41,6 +43,7 @@ export const register = (game: Game): void => {
     });
 
   game.strategies.register(
+    founding,
     hurrying,
     trading,
     settling,

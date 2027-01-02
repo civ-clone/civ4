@@ -6,7 +6,8 @@ import { Game } from '@civ-clone/core-game';
 import PlayerAction from '@civ-clone/core-player/PlayerAction';
 import Strategy from '@civ-clone/core-strategy/Strategy';
 import Unit from '@civ-clone/core-unit/Unit';
-import { branchWorth } from '../lib/branches';
+import { BlockedTargets } from '@civ-clone/base-strategy-great-person/Strategies/walking';
+import { branchGain } from '../lib/branches';
 import { buildable } from '../../great-people/lib/construct';
 import { citiesWith } from '../../religion/lib/religions';
 import { corporationCalled } from '../../corporations/corporationTable';
@@ -33,6 +34,7 @@ interface Foundation {
  *  don't.
  */
 export class Founders extends Strategy {
+  #blocked = new BlockedTargets<City>();
   #game: Game;
 
   constructor(game: Game) {
@@ -56,7 +58,8 @@ export class Founders extends Strategy {
               total +
               Math.max(
                 0,
-                branchWorth(
+                branchGain(
+                  city.player(),
                   other,
                   corporationCalled(foundsCorporation),
                   this.#game,
@@ -75,7 +78,11 @@ export class Founders extends Strategy {
     return (
       this.#game.cities
         .getByPlayer(unit.player())
-        .filter((city) => this.#game.landMasses.getByTile(city.tile()) === land)
+        .filter(
+          (city) =>
+            this.#game.landMasses.getByTile(city.tile()) === land &&
+            !this.#blocked.dropped(unit, city)
+        )
         .flatMap((city) =>
           buildable(unit, city, this.#game).map(
             (building): Foundation => ({
@@ -95,12 +102,18 @@ export class Founders extends Strategy {
     );
   }
 
-  handles(action: PlayerAction): boolean {
+  /** Whether `unit` is a computer player's with something to put up, there or on the way: so nothing else is to use it. */
+  wants(unit: Unit): boolean {
     return (
-      isUnitAction(action) &&
-      !isHuman(action.player(), this.#game.clients) &&
-      unitEntry(action.value())?.buildings !== undefined
+      !unit.destroyed() &&
+      !isHuman(unit.player(), this.#game.clients) &&
+      unitEntry(unit)?.buildings !== undefined &&
+      this.bestFor(unit) !== null
     );
+  }
+
+  handles(action: PlayerAction): boolean {
+    return isUnitAction(action) && this.wants(action.value() as Unit);
   }
 
   attempt(action: PlayerAction): boolean {
@@ -115,7 +128,15 @@ export class Founders extends Strategy {
     const there = best.city.tile();
 
     if (there !== here) {
-      return giveOrder(unit, there, there.isNeighbourOf(here) ? Move : GoTo);
+      const isSent = giveOrder(
+        unit,
+        there,
+        there.isNeighbourOf(here) ? Move : GoTo
+      );
+
+      this.#blocked.note(unit, best.city, unit.tile() === here);
+
+      return isSent;
     }
 
     unit

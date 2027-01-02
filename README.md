@@ -72,7 +72,7 @@ first, then Warlords', then the original game's, as the game does.
   where and what comes of it follow how the original goes about it, too.
 - Corporations are founded, spread, make what they make and are paid for as the original's are: how likely an Executive
   is to succeed, what they pay, which others they drive out, and what a branch costs a city. One that makes a resource
-  makes it of what the city is brought, and none of them uses what another has made there. What computer players think
+  makes it of what the city is brought, for it and the others there to use. What computer players think
   a branch is worth, when they have a great person found one or put up a shrine, and where they send Missionaries and
   Executives are ours. They send them only where they can walk, so not across the sea.
 - The United Nations and the Apostolic Palace each have a council. When they sit, who has a vote and how many, what can

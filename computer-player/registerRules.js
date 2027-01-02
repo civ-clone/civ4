@@ -39,7 +39,7 @@ const register = (game) => {
     ].some((Type) => strategy instanceof Type)), new Effect_1.default(() => new Priorities_1.High())), 
     // Once all that comes of the move has: the village they came to is theirs, and not whoever's who comes after them.
     new Moved_1.default('civ4-computer-player:unit/moved/escort', new Priority_1.default(new Priorities_1.Low().value() + 1), new Criterion_1.default((unit) => !unit.destroyed()), new Effect_1.default((unit, action) => (0, Escorts_1.follow)(unit, action.from(), game))), ...(0, judging_1.default)(game), ...(0, roles_1.default)(), ...(0, ruling_2.default)(game));
-    game.strategies.register(new Envoys_1.default(game), new Escorts_1.default(game), new Founders_1.default(game), new NuclearWeapons_1.default(game), new Refuge_1.default(game), new SeaWorkers_1.default(game), new Sieges_1.default(game));
+    game.strategies.register(new Envoys_1.default(game), new Escorts_1.default(game), new NuclearWeapons_1.default(game), new Refuge_1.default(game), new SeaWorkers_1.default(game), new Sieges_1.default(game));
     (0, greatPeople_1.default)(game);
     // Once all else is paid for: what's kept back isn't spent on it.
     game.strategies.register(new UpgradeUnits_1.default(game.rules, game.cities, game.units, game.playerTreasuries, {

@@ -9,7 +9,10 @@ import City from '@civ-clone/core-city/City';
 import { CorporationEntry } from '../../tables/corporations';
 import { Game } from '@civ-clone/core-game';
 import Player from '@civ-clone/core-player/Player';
-import { corporationCalled } from '../../corporations/corporationTable';
+import {
+  corporationCalled,
+  isRival,
+} from '../../corporations/corporationTable';
 import { foundedCorporations } from '../../corporations/FoundedCorporation';
 import { branchCost } from '../../corporations/lib/upkeep';
 
@@ -38,6 +41,32 @@ export const branchWorth = (
       ) +
       (runs ? corporation.headquarterCommerces.gold : 0) -
       branchCost(city, corporation, game) / 100;
+
+/**
+ * What `player` would be the better for a turn with a branch of `corporation` in `city`, theirs or another's: less what
+ *  those it'd drive out are worth to them. So nobody changes one for another and back.
+ */
+export const branchGain = (
+  player: Player,
+  city: City,
+  corporation: CorporationEntry,
+  game: Game,
+  runs: boolean = isRunBy(player, corporation, game)
+): number => {
+  const worth = (each: CorporationEntry, isTheirs: boolean): number =>
+    city.player() === player
+      ? branchWorth(city, each, game, isTheirs)
+      : isTheirs
+      ? each.headquarterCommerces.gold
+      : 0;
+
+  return corporationsIn(city, game)
+    .filter((other) => isRival(corporation, other))
+    .reduce(
+      (gain, other) => gain - worth(other, isRunBy(player, other, game)),
+      worth(corporation, runs)
+    );
+};
 
 /** What all the branches in `player`'s cities are worth to them, or only those of corporations run from elsewhere. */
 export const branchesWorth = (
@@ -92,7 +121,7 @@ export const branchesToCome = (player: Player, game: Game): number => {
         .filter((city) => !corporationsIn(city, game).includes(corporation))
         .reduce(
           (sum, city) =>
-            sum + Math.max(0, branchWorth(city, corporation, game)),
+            sum + Math.max(0, branchGain(player, city, corporation, game)),
           total
         ),
     0

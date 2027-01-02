@@ -1,6 +1,7 @@
 import { Game } from '@civ-clone/core-game';
 import PlayerAction from '@civ-clone/core-player/PlayerAction';
 import Strategy from '@civ-clone/core-strategy/Strategy';
+import Unit from '@civ-clone/core-unit/Unit';
 /** What a shrine or a headquarters has to bring in a turn to be worth a great person, in about as much as a gold is worth. */
 export declare const WORTH_ONE = 5;
 /**
@@ -15,6 +16,8 @@ export declare class Founders extends Strategy {
   private worthOf;
   /** The best of them all for `unit` to see to, and where it's as good in several places, the nearest. */
   private bestFor;
+  /** Whether `unit` is a computer player's with something to put up, there or on the way: so nothing else is to use it. */
+  wants(unit: Unit): boolean;
   handles(action: PlayerAction): boolean;
   attempt(action: PlayerAction): boolean;
 }

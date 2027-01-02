@@ -10,12 +10,13 @@ var __classPrivateFieldGet = (this && this.__classPrivateFieldGet) || function (
     if (typeof state === "function" ? receiver !== state || !f : !state.has(receiver)) throw new TypeError("Cannot read private member from an object whose class did not declare it");
     return kind === "m" ? f : kind === "a" ? f.call(receiver) : f ? f.value : state.get(receiver);
 };
-var _Founders_game;
+var _Founders_blocked, _Founders_game;
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.Founders = exports.WORTH_ONE = void 0;
 const Actions_1 = require("../../unit/Actions");
 const ConstructBuilding_1 = require("../../great-people/Actions/ConstructBuilding");
 const Strategy_1 = require("@civ-clone/core-strategy/Strategy");
+const walking_1 = require("@civ-clone/base-strategy-great-person/Strategies/walking");
 const branches_1 = require("../lib/branches");
 const construct_1 = require("../../great-people/lib/construct");
 const religions_1 = require("../../religion/lib/religions");
@@ -36,6 +37,7 @@ exports.WORTH_ONE = 5;
 class Founders extends Strategy_1.default {
     constructor(game) {
         super(game.rules);
+        _Founders_blocked.set(this, new walking_1.BlockedTargets());
         _Founders_game.set(this, void 0);
         __classPrivateFieldSet(this, _Founders_game, game, "f");
     }
@@ -48,7 +50,7 @@ class Founders extends Strategy_1.default {
                 ? __classPrivateFieldGet(this, _Founders_game, "f").cities
                     .getByPlayer(city.player())
                     .reduce((total, other) => total +
-                    Math.max(0, (0, branches_1.branchWorth)(other, (0, corporationTable_1.corporationCalled)(foundsCorporation), __classPrivateFieldGet(this, _Founders_game, "f"), true)), 0)
+                    Math.max(0, (0, branches_1.branchGain)(city.player(), other, (0, corporationTable_1.corporationCalled)(foundsCorporation), __classPrivateFieldGet(this, _Founders_game, "f"), true)), 0)
                 : 0;
     }
     /** The best of them all for `unit` to see to, and where it's as good in several places, the nearest. */
@@ -57,7 +59,8 @@ class Founders extends Strategy_1.default {
         const land = __classPrivateFieldGet(this, _Founders_game, "f").landMasses.getByTile(unit.tile());
         return ((_a = __classPrivateFieldGet(this, _Founders_game, "f").cities
             .getByPlayer(unit.player())
-            .filter((city) => __classPrivateFieldGet(this, _Founders_game, "f").landMasses.getByTile(city.tile()) === land)
+            .filter((city) => __classPrivateFieldGet(this, _Founders_game, "f").landMasses.getByTile(city.tile()) === land &&
+            !__classPrivateFieldGet(this, _Founders_blocked, "f").dropped(unit, city))
             .flatMap((city) => (0, construct_1.buildable)(unit, city, __classPrivateFieldGet(this, _Founders_game, "f")).map((building) => ({
             building,
             city,
@@ -68,11 +71,16 @@ class Founders extends Strategy_1.default {
             one.city.tile().distanceFrom(unit.tile()) -
                 other.city.tile().distanceFrom(unit.tile()))[0]) !== null && _a !== void 0 ? _a : null);
     }
-    handles(action) {
+    /** Whether `unit` is a computer player's with something to put up, there or on the way: so nothing else is to use it. */
+    wants(unit) {
         var _a;
-        return ((0, isUnitAction_1.default)(action) &&
-            !(0, isHuman_1.default)(action.player(), __classPrivateFieldGet(this, _Founders_game, "f").clients) &&
-            ((_a = (0, unitTable_1.unitEntry)(action.value())) === null || _a === void 0 ? void 0 : _a.buildings) !== undefined);
+        return (!unit.destroyed() &&
+            !(0, isHuman_1.default)(unit.player(), __classPrivateFieldGet(this, _Founders_game, "f").clients) &&
+            ((_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.buildings) !== undefined &&
+            this.bestFor(unit) !== null);
+    }
+    handles(action) {
+        return (0, isUnitAction_1.default)(action) && this.wants(action.value());
     }
     attempt(action) {
         var _a;
@@ -82,7 +90,9 @@ class Founders extends Strategy_1.default {
         }
         const there = best.city.tile();
         if (there !== here) {
-            return (0, giveOrder_1.default)(unit, there, there.isNeighbourOf(here) ? Actions_1.Move : Actions_1.GoTo);
+            const isSent = (0, giveOrder_1.default)(unit, there, there.isNeighbourOf(here) ? Actions_1.Move : Actions_1.GoTo);
+            __classPrivateFieldGet(this, _Founders_blocked, "f").note(unit, best.city, unit.tile() === here);
+            return isSent;
         }
         (_a = unit
             .actions()
@@ -91,6 +101,6 @@ class Founders extends Strategy_1.default {
     }
 }
 exports.Founders = Founders;
-_Founders_game = new WeakMap();
+_Founders_blocked = new WeakMap(), _Founders_game = new WeakMap();
 exports.default = Founders;
 //# sourceMappingURL=Founders.js.map

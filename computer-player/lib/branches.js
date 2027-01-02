@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.branchesToCome = exports.paidFromAbroad = exports.branchesWorth = exports.branchWorth = void 0;
+exports.branchesToCome = exports.paidFromAbroad = exports.branchesWorth = exports.branchGain = exports.branchWorth = void 0;
 const corporations_1 = require("../../corporations/lib/corporations");
 const corporationTable_1 = require("../../corporations/corporationTable");
 const FoundedCorporation_1 = require("../../corporations/FoundedCorporation");
@@ -21,6 +21,21 @@ const branchWorth = (city, corporation, game, runs = (0, corporations_1.isRunBy)
         (runs ? corporation.headquarterCommerces.gold : 0) -
         (0, upkeep_1.branchCost)(city, corporation, game) / 100;
 exports.branchWorth = branchWorth;
+/**
+ * What `player` would be the better for a turn with a branch of `corporation` in `city`, theirs or another's: less what
+ *  those it'd drive out are worth to them. So nobody changes one for another and back.
+ */
+const branchGain = (player, city, corporation, game, runs = (0, corporations_1.isRunBy)(player, corporation, game)) => {
+    const worth = (each, isTheirs) => city.player() === player
+        ? (0, exports.branchWorth)(city, each, game, isTheirs)
+        : isTheirs
+            ? each.headquarterCommerces.gold
+            : 0;
+    return (0, corporations_1.corporationsIn)(city, game)
+        .filter((other) => (0, corporationTable_1.isRival)(corporation, other))
+        .reduce((gain, other) => gain - worth(other, (0, corporations_1.isRunBy)(player, other, game)), worth(corporation, runs));
+};
+exports.branchGain = branchGain;
 /** What all the branches in `player`'s cities are worth to them, or only those of corporations run from elsewhere. */
 const branchesWorth = (player, game, onlyForeign = false) => game.cities
     .getByPlayer(player)
@@ -50,7 +65,7 @@ const branchesToCome = (player, game) => {
     const cities = game.cities.getByPlayer(player);
     return runBy(player, game).reduce((total, corporation) => cities
         .filter((city) => !(0, corporations_1.corporationsIn)(city, game).includes(corporation))
-        .reduce((sum, city) => sum + Math.max(0, (0, exports.branchWorth)(city, corporation, game)), total), 0);
+        .reduce((sum, city) => sum + Math.max(0, (0, exports.branchGain)(player, city, corporation, game)), total), 0);
 };
 exports.branchesToCome = branchesToCome;
 exports.default = exports.branchesWorth;

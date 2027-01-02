@@ -211,7 +211,11 @@ export const getRules = (
                 };
               });
 
-          return wanted.find(({ have, wanted }) => have < wanted) ?? null;
+          return (
+            wanted
+              .filter(({ have, wanted }) => have < wanted)
+              .sort((one, other) => other.need - one.need)[0] ?? null
+          );
         }
       )
     ),
