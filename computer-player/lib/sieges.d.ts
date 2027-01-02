@@ -16,6 +16,8 @@ export declare const LINGER = 5;
 export declare const BATTERING = 15;
 /** How long they look elsewhere first, or wait in camp, once they've given a city up. */
 export declare const REST = 20;
+/** How many tiles off a city may be, by the way there is to go, and still be one to go for. */
+export declare const FARTHEST = 30;
 /** How much of itself a soldier has left, or it rests first. */
 export declare const FIT = 0.6;
 /** How likely all of them together are to take a city, before they set out for it or fall on it. */
@@ -33,6 +35,11 @@ export type Siege = {
   army: Set<Unit>;
   /** The turn the first of them got there. */
   arrived: number | null;
+  /** Where those on their way were, and since when nobody has gone any further. */
+  halted: {
+    at: string;
+    since: number;
+  };
   camp: City;
   /** The turn by which the last who followed them should be there. */
   expected: number | null;
@@ -60,8 +67,12 @@ export type Siege = {
   /** How many tiles it is from `camp` to `outside`, by the way they go. */
   way: number;
 };
-/** Everywhere that can be walked to from `start`, whoever is in the way. */
-export declare const walkableFrom: (start: Tile, game: Game) => Set<Tile>;
+/** Everywhere `player` can walk to from `start`, whoever is in the way: up to a city of somebody else's, but no further. */
+export declare const walkableFrom: (
+  start: Tile,
+  player: Player,
+  game: Game
+) => Set<Tile>;
 /**
  * Whether `UnitType` is one of those who take cities: it's meant for attacking, if for other things too, as Axemen are, and
  *  not first of all for holding a city. More than `Attacker` has, which is for who attacks by themselves.

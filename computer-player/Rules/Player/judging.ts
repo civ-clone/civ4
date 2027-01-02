@@ -242,7 +242,7 @@ export const getRules = (
 
         return (
           siege !== null &&
-          walkableFrom(siege.camp.tile(), game).has(city.tile())
+          walkableFrom(siege.camp.tile(), city.player(), game).has(city.tile())
         );
       }),
       new Effect(

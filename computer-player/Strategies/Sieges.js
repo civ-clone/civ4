@@ -53,7 +53,11 @@ class Sieges extends Strategy_1.default {
     attempt(action) {
         const unit = action.value(), player = unit.player(), game = __classPrivateFieldGet(this, _Sieges_game, "f");
         if (!(0, sieges_1.isForSiege)(unit, game)) {
-            return false;
+            // Too hurt to fight, and out by itself, it goes home to mend.
+            const siege = game.cities.getByTile(unit.tile()) === null && !(0, sieges_1.canGo)(unit, game)
+                ? (0, sieges_1.siegeOf)(player, game)
+                : null;
+            return siege !== null && (0, giveOrder_1.default)(unit, siege.camp.tile(), Actions_1.GoTo);
         }
         const siege = (0, sieges_1.siegeOf)(player, game);
         return (__classPrivateFieldGet(this, _Sieges_instances, "m", _Sieges_takesOn).call(this, unit, player) ||

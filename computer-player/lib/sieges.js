@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.wantsEngines = exports.isBatteryType = exports.soldiersOf = exports.soldiersWanted = exports.isOpen = exports.isHopeless = exports.isReady = exports.giveUp = exports.armyOf = exports.setOut = exports.isForSiege = exports.siegeOf = exports.outsideOf = exports.isFree = exports.canSetOut = exports.areEnough = exports.hasWalls = exports.isBattery = exports.gatheredAround = exports.isBeside = exports.gatheredOn = exports.foesOn = exports.holding = exports.canGo = exports.isSoldier = exports.isSoldierType = exports.walkableFrom = exports.FAIR_CHANCE = exports.EVEN = exports.LIKELY = exports.FIT = exports.REST = exports.BATTERING = exports.LINGER = exports.GATHERING = exports.FEWEST = void 0;
+exports.wantsEngines = exports.isBatteryType = exports.soldiersOf = exports.soldiersWanted = exports.isOpen = exports.isHopeless = exports.isReady = exports.giveUp = exports.armyOf = exports.setOut = exports.isForSiege = exports.siegeOf = exports.outsideOf = exports.isFree = exports.canSetOut = exports.areEnough = exports.hasWalls = exports.isBattery = exports.gatheredAround = exports.isBeside = exports.gatheredOn = exports.foesOn = exports.holding = exports.canGo = exports.isSoldier = exports.isSoldierType = exports.walkableFrom = exports.FAIR_CHANCE = exports.EVEN = exports.LIKELY = exports.FIT = exports.FARTHEST = exports.REST = exports.BATTERING = exports.LINGER = exports.GATHERING = exports.FEWEST = void 0;
 // The city a computer player is out to take, and who of its soldiers goes: which of its enemies' is nearest, where they
 //  gather for it, and when there are enough of them. Ours, not how the original has its armies go about it.
 const TerrainFeatures_1 = require("../../world/TerrainFeatures");
@@ -12,8 +12,9 @@ const City_1 = require("@civ-clone/core-city/City");
 const Types_1 = require("../../unit/Types");
 const Terrains_1 = require("../../world/Terrains");
 const Unit_1 = require("@civ-clone/core-unit/Unit");
-const apart_1 = require("../../world/lib/apart");
 const isBarbarian_1 = require("@civ-clone/base-civilization-barbarian/isBarbarian");
+const borders_1 = require("../../diplomacy/lib/borders");
+const TileOwner_1 = require("@civ-clone/core-territory/TileOwner");
 const seen_1 = require("@civ-clone/base-unit-seen/lib/seen");
 const assault_1 = require("./assault");
 const defence_1 = require("../../culture/lib/defence");
@@ -31,6 +32,8 @@ exports.LINGER = 5;
 exports.BATTERING = 15;
 /** How long they look elsewhere first, or wait in camp, once they've given a city up. */
 exports.REST = 20;
+/** How many tiles off a city may be, by the way there is to go, and still be one to go for. */
+exports.FARTHEST = 30;
 /** How much of itself a soldier has left, or it rests first. */
 exports.FIT = 0.6;
 /** How likely all of them together are to take a city, before they set out for it or fall on it. */
@@ -39,36 +42,71 @@ exports.LIKELY = 0.75;
 exports.EVEN = 0.5;
 /** The chance at which one of them goes on by itself with an assault that has begun. */
 exports.FAIR_CHANCE = 0.3;
-const far = (from, to) => {
-    const [a, b] = [from, to].map((at) => (at instanceof City_1.default ? at.tile() : at));
-    return (0, apart_1.apart)(a, b).distance;
-};
 // What's in hand and not a fact of the game, so it isn't saved: after a load they gather again. Having none is kept for
 //  the turn too, as each soldier and each city asks.
 const sieges = new WeakMap();
-const isWalkable = (tile) => tile.isLand() && !(tile.terrain() instanceof Terrains_1.Mountains);
-// By any of its tiles, the land there is to walk over from it, found once a turn.
+/** Whom `player` is fighting, the Barbarians among them. */
+const foesOf = (player, game) => [
+    ...(0, wars_1.atWarWith)(player, game),
+    ...game.players
+        .entries()
+        .filter((other) => other !== player && (0, isBarbarian_1.default)(other)),
+];
+/** And whom it means to. */
+const quarryOf = (player, game) => new Set([
+    ...foesOf(player, game),
+    ...(0, wars_1.plansOf)(player, game).map((plan) => plan.against()),
+]);
+/**
+ * Whether `player`'s soldiers can go on over `tile`, whoever's there now: on foot, and not through the land of anybody who
+ *  won't let them in, or a city that isn't theirs.
+ */
+const passable = (player, game) => {
+    const quarry = quarryOf(player, game), isLetIn = new Map();
+    return (tile) => {
+        if (!tile.isLand() || tile.terrain() instanceof Terrains_1.Mountains) {
+            return false;
+        }
+        const city = game.cities.getByTile(tile), holder = (0, TileOwner_1.holderOf)(tile);
+        if (city !== null && city.player() !== player) {
+            return false;
+        }
+        if (holder === null || holder === player || quarry.has(holder)) {
+            return true;
+        }
+        if (!isLetIn.has(holder)) {
+            isLetIn.set(holder, (0, enemies_1.areEnemies)(player, holder, game) ||
+                (0, borders_1.haveOpenBorders)(player, holder, game));
+        }
+        return isLetIn.get(holder);
+    };
+};
+// By any of its tiles, the land there is for a player to walk over from it, found once a turn.
 const walks = new WeakMap();
-/** Everywhere that can be walked to from `start`, whoever is in the way. */
-const walkableFrom = (start, game) => {
-    var _a;
+/** Everywhere `player` can walk to from `start`, whoever is in the way: up to a city of somebody else's, but no further. */
+const walkableFrom = (start, player, game) => {
     const turn = game.turn.value();
-    let known = walks.get(game.turn);
+    let known = walks.get(player);
     if (known === undefined || known.turn !== turn) {
         known = { turn, byTile: new Map() };
-        walks.set(game.turn, known);
+        walks.set(player, known);
     }
-    const reached = (_a = known.byTile.get(start)) !== null && _a !== void 0 ? _a : new Set([start]);
-    if (!known.byTile.has(start)) {
-        // A set is walked through to what's added as it goes.
-        reached.forEach((tile) => {
-            known.byTile.set(tile, reached);
-            tile
-                .getNeighbours()
-                .filter(isWalkable)
-                .forEach((next) => reached.add(next));
-        });
+    const found = known.byTile.get(start);
+    if (found !== undefined) {
+        return found;
     }
+    const reached = new Set([start]), isOpenTo = passable(player, game);
+    // A set is walked through to what's added as it goes.
+    reached.forEach((tile) => {
+        if (!isOpenTo(tile)) {
+            return;
+        }
+        known.byTile.set(tile, reached);
+        tile
+            .getNeighbours()
+            .filter((next) => isOpenTo(next) || game.cities.getByTile(next) !== null)
+            .forEach((next) => reached.add(next));
+    });
     return reached;
 };
 exports.walkableFrom = walkableFrom;
@@ -204,14 +242,21 @@ const isFree = (tile, player, game) => game.cities.getByTile(tile) === null &&
         .getByTile(tile)
         .every((unit) => unit.destroyed() || unit.player() === player);
 exports.isFree = isFree;
-/** How many tiles it is to everywhere that can be walked to from `start`, but through `around`. */
-const waysFrom = (start, around) => {
-    const ways = new Map([[start, 0]]);
+/** How many tiles `player`'s soldiers have to go to everywhere they can from the nearest of `starts`, and which that is. */
+const waysFrom = (starts, player, game) => {
+    const isOpenTo = passable(player, game), ways = new Map();
+    starts.forEach((from) => ways.set(from instanceof City_1.default ? from.tile() : from, { from, way: 0 }));
     // A map is walked through to what's added as it goes.
-    ways.forEach((way, tile) => tile
-        .getNeighbours()
-        .filter((next) => next !== around && !ways.has(next) && isWalkable(next))
-        .forEach((next) => ways.set(next, way + 1)));
+    ways.forEach(({ from, way }, tile) => {
+        if (way > 0 && !isOpenTo(tile)) {
+            return;
+        }
+        tile
+            .getNeighbours()
+            .filter((next) => !ways.has(next) &&
+            (isOpenTo(next) || game.cities.getByTile(next) !== null))
+            .forEach((next) => ways.set(next, { from, way: way + 1 }));
+    });
     return ways;
 };
 /**
@@ -219,41 +264,36 @@ const waysFrom = (start, around) => {
  *  as may be, by the way there is to go.
  */
 const outsideOf = (target, from, player, game) => {
-    const ways = waysFrom(from, target.tile()), worth = (tile) => (game.terrainFeatures
+    const ways = waysFrom([from], player, game), worth = (tile) => (game.terrainFeatures
         .getByTerrain(tile.terrain())
         .some((feature) => [TerrainFeatures_1.Hill, TerrainFeatures_1.Forest, TerrainFeatures_1.Jungle].some((Type) => feature instanceof Type))
         ? 2
-        : 0) - ways.get(tile), [best] = target
+        : 0) - ways.get(tile).way, [best] = target
         .tile()
         .getNeighbours()
         .filter((tile) => ways.has(tile) && (0, exports.isFree)(tile, player, game))
         .sort((a, b) => worth(b) - worth(a));
-    return best === undefined ? null : [best, ways.get(best)];
+    return best === undefined ? null : [best, ways.get(best).way];
 };
 exports.outsideOf = outsideOf;
-/** Whom `player` is fighting, the Barbarians among them. */
-const foesOf = (player, game) => [
-    ...(0, wars_1.atWarWith)(player, game),
-    ...game.players
-        .entries()
-        .filter((other) => other !== player && (0, isBarbarian_1.default)(other)),
-];
-/** The cities it could go for, each with the city of its own to gather in, nearest first. */
+/** The cities it could go for, each with the city of its own to gather in, nearest first by the way there is to go. */
 const targetsOf = (player, game) => {
-    const foes = new Set([
-        ...foesOf(player, game),
-        ...(0, wars_1.plansOf)(player, game).map((plan) => plan.against()),
-    ]), ours = game.cities.getByPlayer(player);
-    return [...foes]
+    const quarry = quarryOf(player, game);
+    if (quarry.size === 0) {
+        return [];
+    }
+    const ways = waysFrom(game.cities.getByPlayer(player), player, game);
+    return [...quarry]
         .flatMap((foe) => game.cities.getByPlayer(foe))
         .filter((city) => !city.destroyed() && (0, guards_1.knows)(player, city.tile(), game))
         .flatMap((city) => {
-        const [camp] = ours
-            .filter((own) => (0, exports.walkableFrom)(own.tile(), game).has(city.tile()))
-            .sort((a, b) => far(a, city) - far(b, city));
-        return camp === undefined ? [] : [[city, camp]];
+        const found = ways.get(city.tile());
+        return found === undefined || found.way > exports.FARTHEST
+            ? []
+            : [{ city, ...found }];
     })
-        .sort(([a, campA], [b, campB]) => far(a, campA) - far(b, campB));
+        .sort((a, b) => a.way - b.way)
+        .map(({ city, from }) => [city, from]);
 };
 /** The siege `player` is about, or null: looked at again each turn, and kept to while it can be. */
 const siegeOf = (player, game) => {
@@ -287,6 +327,7 @@ const siegeOf = (player, game) => {
         : {
             army: new Set(),
             arrived: null,
+            halted: { at: '', since: turn },
             camp,
             expected: null,
             judged: null,
@@ -318,7 +359,7 @@ const isForSiege = (unit, game) => {
     }
     const siege = (0, exports.siegeOf)(unit.player(), game);
     return (siege !== null &&
-        (0, exports.walkableFrom)(siege.camp.tile(), game).has(unit.tile()) &&
+        (0, exports.walkableFrom)(siege.camp.tile(), unit.player(), game).has(unit.tile()) &&
         (0, exports.canGo)(unit, game));
 };
 exports.isForSiege = isForSiege;
@@ -327,6 +368,7 @@ const setOut = (siege, [outside, way], player, game) => {
     siege.army = new Set((0, exports.gatheredOn)(siege.camp.tile(), player, game));
     siege.strong = siege.army.size;
     siege.arrived = null;
+    siege.halted = { at: '', since: game.turn.value() };
     siege.expected = null;
     siege.judged = null;
     siege.left = game.turn.value();
@@ -365,10 +407,15 @@ const isReady = (siege, isBattered, game) => {
 exports.isReady = isReady;
 /** Whether nothing will come of it: none of them is left, or too few on the way, they can't get there, or they're too few now that they have. */
 const isHopeless = (siege, game) => {
-    const turn = game.turn.value(), { arrived, expected, left, open, stormed, way } = siege, strong = (0, exports.armyOf)(siege, game).length;
+    const turn = game.turn.value(), { arrived, expected, left, open, stormed, way } = siege, army = (0, exports.armyOf)(siege, game), strong = army.length, at = army.map((unit) => `${unit.tile().x()},${unit.tile().y()}`).join(' ');
+    if (at !== siege.halted.at) {
+        siege.halted = { at, since: turn };
+    }
     return (strong === 0 ||
         (arrived === null
-            ? strong * 2 < siege.strong || turn - left > exports.LINGER * 2 + 2 * way
+            ? strong * 2 < siege.strong ||
+                turn - siege.halted.since > exports.LINGER ||
+                turn - left > exports.LINGER * 2 + 2 * way
             : open === null
                 ? // Whoever got there is gone again, and the rest can't.
                     turn - left > exports.LINGER * 2 + 2 * way + exports.BATTERING + behind(siege)
@@ -391,7 +438,7 @@ const soldiersWanted = (player, game) => {
 exports.soldiersWanted = soldiersWanted;
 /** The kinds of those it has that could walk there, hurt or not, or is training, one for each. */
 const kindsOf = (player, game) => {
-    const siege = (0, exports.siegeOf)(player, game), walks = siege && (0, exports.walkableFrom)(siege.camp.tile(), game), walksTo = (tile) => walks === null || walks.has(tile);
+    const siege = (0, exports.siegeOf)(player, game), walks = siege && (0, exports.walkableFrom)(siege.camp.tile(), player, game), walksTo = (tile) => walks === null || walks.has(tile);
     return [
         ...game.units
             .getByPlayer(player)

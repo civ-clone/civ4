@@ -33,6 +33,7 @@ import { Peace } from '@civ-clone/library-diplomacy/Declarations';
 import { areEnemies } from '../diplomacy/lib/enemies';
 import { cityDefence } from '../culture/lib/defence';
 import { expect } from 'chai';
+import { holderOf, tileOwners } from '@civ-clone/core-territory/TileOwner';
 import { plan } from '../diplomacy/lib/wars';
 import { play as shared } from './lib/play';
 import { register as registerDiplomacy } from '../diplomacy/registerRules';
@@ -438,7 +439,7 @@ describe('a siege a long way off', (): void => {
         y === 0 ||
         y === 12 ||
         x === 30 ||
-        (x % 2 === 1 && x < 10 && y !== (x % 4 === 1 ? 11 : 1))
+        (x % 2 === 1 && x < 10 && y !== (x % 4 === 1 ? 7 : 1))
           ? new Mountains()
           : new Grassland(),
       wide,
@@ -491,6 +492,90 @@ describe('a siege a long way off', (): void => {
     expect(back).to.be.above(0);
     expect(out[back] - out[back - 1]).to.be.at.least(REST);
     expect(areEnemies(player, rival, game)).to.equal(false);
+  });
+
+  it('should go for the city that is nearest to walk to, and none too far', async (): Promise<void> => {
+    // The one over the mountains is four tiles off, and many more to walk.
+    const { found, game, player, rival, theirs } = await play(
+        1,
+        (x, y) =>
+          x === 45 || (x === 4 && y < 12) ? new Mountains() : new Grassland(),
+        { rows: 13, columns: 50 },
+        [
+          [2, 3],
+          [6, 3],
+        ]
+      ),
+      near = found(rival, 2, 9);
+
+    expect(siegeOf(player, game)!.target === near).to.equal(true);
+    near.destroy();
+    game.turn.increment();
+    expect(siegeOf(player, game)!.target === theirs).to.equal(true);
+    theirs.destroy();
+    found(rival, 42, 3);
+    game.turn.increment();
+    expect(siegeOf(player, game)).to.equal(null);
+  });
+
+  it("should go through nobody else's land unless they let it", async (): Promise<void> => {
+    const { at, barbarians, found, game, player, rival } = await play(
+        1,
+        (x) => (x === 30 ? new Mountains() : new Grassland()),
+        wide,
+        [
+          [2, 3],
+          [8, 3],
+        ]
+      ),
+      camp = found(barbarians, 14, 3),
+      peace = new Peace(player, rival, game.rules),
+      theirs = game.cities.getByTile(at(8, 3))!;
+
+    game.interactions.register(peace);
+
+    for (let y = 0; y < 13; y++) {
+      if (holderOf(at(8, y)) === null) {
+        game.extension(tileOwners).claim(at(8, y), theirs);
+      }
+    }
+
+    expect(siegeOf(player, game)).to.equal(null);
+    expect(camp.destroyed()).to.equal(false);
+
+    // At war with them, it's the nearer that's in the way.
+    game.interactions.unregister(peace);
+    game.turn.increment();
+    expect(siegeOf(player, game)!.target === theirs).to.equal(true);
+  });
+
+  it('should turn back soon when none of them gets any further', async (): Promise<void> => {
+    const { barbarians, found, game, pass, place, player, rival } = await play(
+      1,
+      (x, y) =>
+        (x === 5 && y !== 3) || x === 30 ? new Mountains() : new Grassland(),
+      wide,
+      [
+        [2, 3],
+        [15, 9],
+      ]
+    );
+
+    game.interactions.register(new Peace(player, rival, game.rules));
+    found(barbarians, 24, 3);
+    place(Warrior, rival, 5, 3);
+    [1, 2, 3].forEach(() => place(Swordman, player, 2, 3));
+
+    let out = 0;
+
+    for (let turn = 0; turn < 20; turn++) {
+      await pass();
+      out += siegeOf(player, game)?.outside ? 1 : 0;
+    }
+
+    // Twenty tiles off, or they'd have waited for fifty turns.
+    expect(out).to.be.above(0);
+    expect(out).to.be.at.most(LINGER + 4);
   });
 
   it('should want none of a city they could not walk there from', async (): Promise<void> => {

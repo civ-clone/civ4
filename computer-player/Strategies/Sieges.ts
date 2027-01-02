@@ -23,6 +23,7 @@ import {
   holding,
   isBattery,
   isBeside,
+  canGo,
   isForSiege,
   isFree,
   isHopeless,
@@ -95,7 +96,13 @@ export class Sieges extends Strategy {
       game = this.#game;
 
     if (!isForSiege(unit, game)) {
-      return false;
+      // Too hurt to fight, and out by itself, it goes home to mend.
+      const siege =
+        game.cities.getByTile(unit.tile()) === null && !canGo(unit, game)
+          ? siegeOf(player, game)
+          : null;
+
+      return siege !== null && giveOrder(unit, siege.camp.tile(), GoTo);
     }
 
     const siege = siegeOf(player, game)!;
