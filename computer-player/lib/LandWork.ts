@@ -78,6 +78,8 @@ const called = (name: string): string =>
 
 /** The land work worth doing, for one game. */
 export class LandWork {
+  #best: Map<Tile, [when: string, best: [KnownImprovement, number] | null]> =
+    new Map();
   #game: Game;
   #land: CityLand<Weights>;
 
@@ -129,7 +131,11 @@ export class LandWork {
       : 0;
   }
 
-  /** The improvement most worth having on `tile`, of those `player` could begin there, and how much better that is. */
+  /**
+   * The improvement most worth having on `tile`, of those `player` could begin there, and how much better that is. Each of
+   *  their Workers looks over all of their land, so it's worked out once a turn for each tile, and again as what's on
+   *  it, whose it is to work, or what they know changes.
+   */
   best(tile: Tile, player: Player): [KnownImprovement, number] | null {
     const found = this.#land.cityFor(tile, player);
 
@@ -138,7 +144,37 @@ export class LandWork {
     }
 
     const [city, worked] = found,
-      weights = this.#land.weights(city),
+      when = [
+        this.#game.turn.value(),
+        player.id(),
+        city.id(),
+        worked,
+        this.#game.playerResearch.getByPlayer(player).complete().length,
+        growingOn(this.#game, tile)?.key,
+        ...this.#game.tileImprovements
+          .getByTile(tile)
+          .map((improvement) => improvement.id()),
+      ].join(),
+      known = this.#best.get(tile);
+
+    if (known !== undefined && known[0] === when) {
+      return known[1];
+    }
+
+    const best = this.bestFor(tile, player, city, worked);
+
+    this.#best.set(tile, [when, best]);
+
+    return best;
+  }
+
+  private bestFor(
+    tile: Tile,
+    player: Player,
+    city: City,
+    worked: boolean
+  ): [KnownImprovement, number] | null {
+    const weights = this.#land.weights(city),
       here =
         this.#game.tileImprovements
           .getByTile(tile)

@@ -25,6 +25,7 @@ import Client from '@civ-clone/core-client/Client';
 import Expansion from '@civ-clone/base-leader-personality/Rules/Player/Expansion';
 import { FishingBoats } from '../improvements/TileImprovements';
 import { Gold, Research as Bulbs } from '../city/Yields';
+import { LandWork } from '../computer-player/lib/LandWork';
 import { Library } from '../buildings/Buildings';
 import Player from '@civ-clone/core-player/Player';
 import PlayerAction from '@civ-clone/core-player/PlayerAction';
@@ -792,5 +793,41 @@ describe('beasts and barbarians', (): void => {
     game.rules.process(TurnStart, barbarians);
     expect(rates.get(Research).value()).to.equal(50);
     expect(city.tilesWorked().length).to.equal(worked.length);
+  });
+});
+
+describe('what land is worth working', (): void => {
+  it('should be worked out once a turn, and again as what’s on it or known changes', async (): Promise<void> => {
+    const { at, found, game, learn, player } = await play(),
+      work = new LandWork(game),
+      tile = at(2, 2),
+      names = (): string | null =>
+        work.best(tile, player)?.[0].improvement.name ?? null;
+
+    learn(player, 'Agriculture', 'Pottery');
+    found(player, 2, 3);
+
+    const first = work.best(tile, player),
+      known = names();
+
+    expect(first).to.not.equal(null);
+    expect(work.best(tile, player)).to.equal(first);
+
+    // The same again, but thought about afresh.
+    game.turn.increment();
+    expect(work.best(tile, player)).to.not.equal(first);
+    expect(names()).to.equal(known);
+
+    const built = new first![0].improvement(tile, game.rules);
+
+    game.tileImprovements.register(built);
+    expect(names()).to.not.equal(known);
+    game.tileImprovements.unregister(built);
+    expect(names()).to.equal(known);
+
+    const before = work.best(tile, player);
+
+    learn(player, 'AnimalHusbandry');
+    expect(work.best(tile, player)).to.not.equal(before);
   });
 });

@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.civicWorth = void 0;
+exports.civicWorth = exports.standingOf = void 0;
 const branches_1 = require("./branches");
 const Yields_1 = require("../../world/Yields");
 const Yields_2 = require("../../city/Yields");
@@ -15,18 +15,34 @@ const unitTable_1 = require("../../unit/unitTable");
 const upkeep_1 = require("../../civics/lib/upkeep");
 /** What a leader's favourite is worth over what it does for them. */
 const FAVOURITE = 4;
+/** How `player` stands, which takes asking every city what it makes: once, to weigh any number of civics by. */
+const standingOf = (player, game) => {
+    const cities = game.cities.getByPlayer(player), made = cities.map((city) => city.yields()), amounts = (Type) => made.map((yields) => (0, reduceYields_1.reduceYield)(yields, Type));
+    return {
+        cities,
+        production: amounts(Yields_1.Production),
+        commerce: amounts(Yields_1.Trade),
+        research: amounts(Yields_2.Research),
+        full: made.filter((yields) => (0, room_1.roomFor)(yields) <= 1).length,
+        warring: (0, civilizations_1.civilizations)(game.players.entries(), game.rules).some((other) => other !== player && (0, enemies_1.areEnemies)(player, other, game)),
+        soldiers: game.units
+            .getByPlayer(player)
+            .filter((unit) => { var _a; return (_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.militarySupport; }).length,
+        worked: cities
+            .flatMap((city) => city.tilesWorked().entries())
+            .flatMap((tile) => game.tileImprovements.getByTile(tile))
+            .map((improvement) => { var _a; return (_a = (0, improvementTable_1.knownImprovement)(improvement)) === null || _a === void 0 ? void 0 : _a.entry.key; }),
+        state: (0, religions_1.stateReligionOf)(player, game) !== null,
+    };
+};
+exports.standingOf = standingOf;
 /**
  * What `civic` would do for `player` a turn, in about as much as a point of commerce is worth: what the table says it
  *  gives, by what they have for it to work on, less what it costs. Hurrying is worth nothing, as they don't. Ours, not how the original's decide.
  */
-const civicWorth = (player, civic, game) => {
+const civicWorth = (player, civic, game, { cities, commerce, full, production, research, soldiers, state, warring, worked, } = (0, exports.standingOf)(player, game)) => {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1, _2, _3;
-    const cities = game.cities.getByPlayer(player), made = cities.map((city) => city.yields()), amounts = (Type) => made.map((yields) => (0, reduceYields_1.reduceYield)(yields, Type)), total = (values) => values.reduce((sum, value) => sum + value, 0), production = amounts(Yields_1.Production), commerce = amounts(Yields_1.Trade), full = made.filter((yields) => (0, room_1.roomFor)(yields) <= 1).length, warring = (0, civilizations_1.civilizations)(game.players.entries(), game.rules).some((other) => other !== player && (0, enemies_1.areEnemies)(player, other, game)), soldiers = game.units
-        .getByPlayer(player)
-        .filter((unit) => { var _a; return (_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.militarySupport; }).length, worked = cities
-        .flatMap((city) => city.tilesWorked().entries())
-        .flatMap((tile) => game.tileImprovements.getByTile(tile))
-        .map((improvement) => { var _a; return (_a = (0, improvementTable_1.knownImprovement)(improvement)) === null || _a === void 0 ? void 0 : _a.entry.key; }), state = (0, religions_1.stateReligionOf)(player, game) !== null, onState = (amount) => (state ? amount !== null && amount !== void 0 ? amount : 0 : 0);
+    const total = (values) => values.reduce((sum, value) => sum + value, 0), onState = (amount) => (state ? amount !== null && amount !== void 0 ? amount : 0 : 0);
     return ((((_d = (_c = (0, leaderTable_1.knownLeader)((_b = (_a = player.civilization()) === null || _a === void 0 ? void 0 : _a.leader()) !== null && _b !== void 0 ? _b : null)) === null || _c === void 0 ? void 0 : _c.entry) === null || _d === void 0 ? void 0 : _d.favoriteCivic) === civic.key
         ? FAVOURITE
         : 0) +
@@ -50,8 +66,7 @@ const civicWorth = (player, civic, game) => {
         (((_q = (_p = civic.capitalYieldModifiers) === null || _p === void 0 ? void 0 : _p.production) !== null && _q !== void 0 ? _q : 0) *
             (Math.max(0, ...production) + Math.max(0, ...commerce))) /
             100 +
-        (((_s = (_r = civic.commerceModifiers) === null || _r === void 0 ? void 0 : _r.research) !== null && _s !== void 0 ? _s : 0) * total(amounts(Yields_2.Research))) /
-            100 +
+        (((_s = (_r = civic.commerceModifiers) === null || _r === void 0 ? void 0 : _r.research) !== null && _s !== void 0 ? _s : 0) * total(research)) / 100 +
         ((_t = civic.improvementYieldChanges) !== null && _t !== void 0 ? _t : []).reduce((sum, { improvementType, improvementYields }) => sum +
             worked.filter((key) => key === improvementType).length *
                 total(Object.values(improvementYields)), 0) +

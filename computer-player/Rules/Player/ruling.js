@@ -47,14 +47,24 @@ exports.CITIES_FOR_WONDERS = 3;
 exports.WONDERS_ANYWAY = 120;
 /** The civics `player` would do best to take up now, if it's worth the Anarchy. */
 const civicsWanted = (player, game) => {
-    const now = (0, civics_1.civicsOf)(player, game), better = Object.values((0, revolution_1.civicsToAdopt)(player, game)
-        .map((civic) => ({
-        civic,
-        gain: (0, civicWorth_1.civicWorth)(player, civic, game) -
-            now
-                .filter(({ civicOptionType }) => civicOptionType === civic.civicOptionType)
-                .reduce((total, other) => total + (0, civicWorth_1.civicWorth)(player, other, game), 0),
-    }))
+    const now = (0, civics_1.civicsOf)(player, game), offered = (0, revolution_1.civicsToAdopt)(player, game);
+    if (offered.length === 0) {
+        return [];
+    }
+    const standing = (0, civicWorth_1.standingOf)(player, game), 
+    // What's in force is set beside each of those that could take its place.
+    given = new Map(now.map((civic) => [
+        civic.civicOptionType,
+        (0, civicWorth_1.civicWorth)(player, civic, game, standing),
+    ])), better = Object.values(offered
+        .map((civic) => {
+        var _a;
+        return ({
+            civic,
+            gain: (0, civicWorth_1.civicWorth)(player, civic, game, standing) -
+                ((_a = given.get(civic.civicOptionType)) !== null && _a !== void 0 ? _a : 0),
+        });
+    })
         .filter(({ gain }) => gain > 0)
         .sort((a, b) => a.gain - b.gain)
         // The last of each kind is the best of it.
