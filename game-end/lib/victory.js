@@ -66,9 +66,9 @@ const bestAtTheEnd = (turn, game) => {
             .sort(([, one], [, other]) => other - one)[0]) === null || _a === void 0 ? void 0 : _a[0]) !== null && _b !== void 0 ? _b : null;
 };
 exports.bestAtTheEnd = bestAtTheEnd;
-/** Whether everybody else with a city left serves `player`, and somebody does. */
+/** Whether everybody else who's left serves `player`, and somebody does. */
 const rulesAll = (player, game) => {
-    const others = (0, exports.contenders)(game).filter((other) => other !== player && game.cities.getByPlayer(other).length > 0);
+    const others = (0, exports.contenders)(game).filter((other) => other !== player);
     return (others.length > 0 &&
         others.every((other) => (0, vassals_1.masterOf)(other, game) === player));
 };

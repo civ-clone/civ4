@@ -28,7 +28,16 @@ export declare const promisePeace: (
   other: Player,
   game: Pick<Game, 'interactions' | 'rules' | 'turn'>
 ) => void;
-/** Whether `player` may declare war on `other`. Nobody does who serves somebody, nor on whoever serves them, or whoever serves somebody they've sworn peace with. */
+/**
+ * Whether it's for `player` to end a peace with `other`. It isn't for who serves somebody, nor with those on one side with
+ *  them, nor where anybody on either side has sworn peace with one on the other.
+ */
+export declare const mayBreakPeace: (
+  player: Player,
+  other: Player,
+  game: Pick<Game, 'extension' | 'interactions' | 'turn'>
+) => boolean;
+/** Whether `player` may declare war on `other`. */
 export declare const mayDeclareWar: (
   player: Player,
   other: Player,

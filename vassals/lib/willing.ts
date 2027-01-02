@@ -8,7 +8,7 @@ import {
 import {
   atWarWith,
   isPeaceSworn,
-  mayDeclareWar,
+  mayBreakPeace,
   planFor,
 } from '../../diplomacy/lib/wars';
 import { dominationNeeds, dominationOf } from '../../game-end/lib/victory';
@@ -102,7 +102,7 @@ export const wouldServe = (
       isTheirWar(other) && !isOurWar(other)
         ? atWar
           ? isPeaceSworn(player, other, game)
-          : !mayDeclareWar(player, other, game)
+          : !mayBreakPeace(player, other, game)
         : false
     )
   ) {

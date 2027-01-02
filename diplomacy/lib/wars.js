@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.willTalk = exports.peacePrice = exports.peaceWorth = exports.warWorth = exports.oddsAgainst = exports.plan = exports.endWar = exports.breakPeace = exports.goToWar = exports.mayDeclareWar = exports.promisePeace = exports.isPeaceSworn = exports.planFor = exports.plansOf = exports.enemiesOf = exports.atWarWith = void 0;
+exports.willTalk = exports.peacePrice = exports.peaceWorth = exports.warWorth = exports.oddsAgainst = exports.plan = exports.endWar = exports.breakPeace = exports.goToWar = exports.mayDeclareWar = exports.mayBreakPeace = exports.promisePeace = exports.isPeaceSworn = exports.planFor = exports.plansOf = exports.enemiesOf = exports.atWarWith = void 0;
 const vassals_1 = require("../../vassals/lib/vassals");
 const Declarations_1 = require("@civ-clone/library-diplomacy/Declarations");
 const attitude_1 = require("./attitude");
@@ -47,12 +47,19 @@ exports.isPeaceSworn = isPeaceSworn;
 /** Neither of the two goes to war with the other for as long as a peace is kept. */
 const promisePeace = (player, other, game) => (0, base_attitude_1.setRemembered)(game, player, other, attitude_1.PEACE_PROMISED, game.turn.value() + defines_1.defines.PEACE_TREATY_LENGTH);
 exports.promisePeace = promisePeace;
-/** Whether `player` may declare war on `other`. Nobody does who serves somebody, nor on whoever serves them, or whoever serves somebody they've sworn peace with. */
+/**
+ * Whether it's for `player` to end a peace with `other`. It isn't for who serves somebody, nor with those on one side with
+ *  them, nor where anybody on either side has sworn peace with one on the other.
+ */
+const mayBreakPeace = (player, other, game) => (0, vassals_1.masterOf)(player, game) === null &&
+    !(0, vassals_1.areOneSide)(player, other, game) &&
+    (0, vassals_1.sideOf)(player, game).every((one) => (0, vassals_1.sideOf)(other, game).every((each) => !(0, exports.isPeaceSworn)(one, each, game)));
+exports.mayBreakPeace = mayBreakPeace;
+/** Whether `player` may declare war on `other`. */
 const mayDeclareWar = (player, other, game) => player !== other &&
     (0, hasMet_1.hasMet)(player, other, game) &&
     !(0, enemies_1.areEnemies)(player, other, game) &&
-    (0, vassals_1.masterOf)(player, game) === null &&
-    (0, vassals_1.sideOf)(other, game).every((each) => each !== player && !(0, exports.isPeaceSworn)(player, each, game));
+    (0, exports.mayBreakPeace)(player, other, game);
 exports.mayDeclareWar = mayDeclareWar;
 /** `player` declares war on `other`, if it may. */
 const goToWar = (player, other, game) => {

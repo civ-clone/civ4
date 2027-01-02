@@ -95,7 +95,22 @@ export const promisePeace = (
     game.turn.value() + defines.PEACE_TREATY_LENGTH
   );
 
-/** Whether `player` may declare war on `other`. Nobody does who serves somebody, nor on whoever serves them, or whoever serves somebody they've sworn peace with. */
+/**
+ * Whether it's for `player` to end a peace with `other`. It isn't for who serves somebody, nor with those on one side with
+ *  them, nor where anybody on either side has sworn peace with one on the other.
+ */
+export const mayBreakPeace = (
+  player: Player,
+  other: Player,
+  game: Pick<Game, 'extension' | 'interactions' | 'turn'>
+): boolean =>
+  masterOf(player, game) === null &&
+  !areOneSide(player, other, game) &&
+  sideOf(player, game).every((one) =>
+    sideOf(other, game).every((each) => !isPeaceSworn(one, each, game))
+  );
+
+/** Whether `player` may declare war on `other`. */
 export const mayDeclareWar = (
   player: Player,
   other: Player,
@@ -104,10 +119,7 @@ export const mayDeclareWar = (
   player !== other &&
   hasMet(player, other, game) &&
   !areEnemies(player, other, game) &&
-  masterOf(player, game) === null &&
-  sideOf(other, game).every(
-    (each) => each !== player && !isPeaceSworn(player, each, game)
-  );
+  mayBreakPeace(player, other, game);
 
 /** `player` declares war on `other`, if it may. */
 export const goToWar = (player: Player, other: Player, game: Game): boolean => {

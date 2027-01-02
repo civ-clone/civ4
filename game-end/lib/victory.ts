@@ -108,11 +108,9 @@ export const bestAtTheEnd = (turn: number, game: VictoryGame): Player | null =>
         .map((player): [Player, number] => [player, runningScore(player, game)])
         .sort(([, one], [, other]) => other - one)[0]?.[0] ?? null;
 
-/** Whether everybody else with a city left serves `player`, and somebody does. */
+/** Whether everybody else who's left serves `player`, and somebody does. */
 export const rulesAll = (player: Player, game: Game): boolean => {
-  const others = contenders(game).filter(
-    (other) => other !== player && game.cities.getByPlayer(other).length > 0
-  );
+  const others = contenders(game).filter((other) => other !== player);
 
   return (
     others.length > 0 &&

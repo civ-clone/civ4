@@ -117,7 +117,7 @@ const getRules = (game) => {
         ].every((other) => other === null ||
             other === unit.player() ||
             (0, enemies_1.areEnemies)(unit.player(), other, game) ||
-            (0, wars_1.mayDeclareWar)(unit.player(), other, game));
+            (0, wars_1.mayBreakPeace)(unit.player(), other, game));
     });
     const visitCriteria = [
         Action_1.isNeighbouringTile,

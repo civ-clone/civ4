@@ -12,7 +12,7 @@ import actionRules, {
 import { alsoIf, unitOrders } from '@civ-clone/base-unit-orders';
 import { canDefend, canHurt } from '../../lib/battle';
 import { areEnemies } from '../../../diplomacy/lib/enemies';
-import { mayDeclareWar } from '../../../diplomacy/lib/wars';
+import { mayBreakPeace } from '../../../diplomacy/lib/wars';
 import { isCityTo } from '../../../improvements/lib/fort';
 import { isAnimal } from '../../lib/barbarians';
 import { isWild } from '../../lib/animals';
@@ -173,7 +173,7 @@ export const getRules = (game: Game): Action[] => {
         other === null ||
         other === unit.player() ||
         areEnemies(unit.player(), other, game) ||
-        mayDeclareWar(unit.player(), other, game)
+        mayBreakPeace(unit.player(), other, game)
     )
   );
 

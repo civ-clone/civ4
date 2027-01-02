@@ -55,7 +55,7 @@ const wouldServe = (player, master, game) => {
     if (others.some((other) => isTheirWar(other) && !isOurWar(other)
         ? atWar
             ? (0, wars_1.isPeaceSworn)(player, other, game)
-            : !(0, wars_1.mayDeclareWar)(player, other, game)
+            : !(0, wars_1.mayBreakPeace)(player, other, game)
         : false)) {
         return false;
     }

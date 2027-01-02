@@ -394,7 +394,7 @@ describe('vassals', (): void => {
   });
 
   it('should be as good as conquered, for whoever everybody else serves', async (): Promise<void> => {
-    const { game, join, master, weak } = await play();
+    const { found, game, join, master, place, weak } = await play();
 
     expect(rulesAll(master, game)).to.equal(false);
     serve(weak, master, game);
@@ -404,6 +404,12 @@ describe('vassals', (): void => {
     const third = join(4, 1, master, weak);
 
     expect(rulesAll(master, game)).to.equal(false);
+
+    // Somebody with units and no city stands in the way as much.
+    game.cities.getByPlayer(third).forEach((city) => city.destroy());
+    place(Axeman, third, 4, 1);
+    expect(rulesAll(master, game)).to.equal(false);
+    found(third, 4, 1);
     registerGameEnd(game);
     game.rules.process(End, game.turn);
     expect(game.gameResult.get()).to.equal(null);
@@ -444,6 +450,13 @@ describe('vassals', (): void => {
     );
     expect(isPeaceSworn(third, weak, game)).to.equal(false);
     expect(mayDeclareWar(third, weak, game)).to.equal(false);
+
+    // And so is anybody from them, where it's who serves them that has sworn it.
+    const fourth = join(4, 5, master, weak);
+
+    expect(mayDeclareWar(master, fourth, game)).to.equal(true);
+    promisePeace(weak, fourth, game);
+    expect(mayDeclareWar(master, fourth, game)).to.equal(false);
   });
 
   it('should count with whoever they serve', async (): Promise<void> => {
@@ -577,12 +590,16 @@ describe('computer players as vassals', (): void => {
   });
 
   it('should want protection from somebody stronger they think well of', async (): Promise<void> => {
-    const { begin, game, likes, master, place, weak } = await play();
+    const { begin, game, join, likes, master, place, weak } = await play();
 
     setRemembered(game, weak, master, 'DeclaredWar', 10);
     expect(wouldServe(weak, master, game)).to.equal(false);
     setRemembered(game, weak, master, 'DeclaredWar', 0);
     likes(weak, master);
+    expect(wouldServe(weak, master, game)).to.equal(true);
+
+    // Nor does it matter that they're fighting somebody yet to be met.
+    goToWar(master, join(7, 6, master), game);
     expect(wouldServe(weak, master, game)).to.equal(true);
     begin(weak);
     expect(masterOf(weak, game) === master).to.equal(true);
