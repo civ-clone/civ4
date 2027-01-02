@@ -130,13 +130,15 @@ const putOff = (council, game) => {
     // It waits that many turns, and sits on the next.
     council.setDue(game.turn.value() + voteInterval + 1);
 };
+/** Everybody who sits in a council has met everybody else there, those who've only just come with them. */
+const introduce = ({ members }, game) => members.forEach((player, index) => members
+    .slice(index + 1)
+    .forEach((other) => (0, makeContact_1.makeContact)(game.interactions, player, other, game.rules, game.turn)));
 /** Something else is to be voted on: who heads the council, every so often, and otherwise whatever they choose. */
 const open = (chamber, game) => {
-    const { council, members } = chamber, head = council.head();
+    const { council } = chamber, head = council.head();
     putOff(council, game);
-    members.forEach((player, index) => members
-        .slice(index + 1)
-        .forEach((other) => (0, makeContact_1.makeContact)(game.interactions, player, other, game.rules, game.turn)));
+    introduce(chamber, game);
     if (council.headDue() === 0) {
         council.setHeadDue(defines_1.defines.DIPLO_VOTE_SECRETARY_GENERAL_INTERVAL);
         putTo(new Motion_1.default(council.name(), (0, kinds_1.electionOf)(council.name()).key, game.turn.value()), chamber, game);
@@ -221,6 +223,7 @@ const sit = (game) => convene(game).forEach((council) => {
             return;
         }
         const chamber = now();
+        introduce(chamber, game);
         if (!(0, kinds_1.canBeDone)(motion, chamber, game)) {
             (0, voting_1.close)(motion, game);
             game.engine.emit('council:cancelled', motion, chamber.members);
@@ -260,7 +263,13 @@ const toldOf = (motion, player, chamber) => {
 };
 const askToVote = async (player, motion, council, game) => {
     const chamber = (0, chamber_1.chamberOf)(council, game);
-    if (chamber.members.includes(player) &&
+    if (!chamber.members.includes(player)) {
+        return;
+    }
+    introduce(chamber, game);
+    if (
+    // Somebody new there may never have met whom it's about, outside it: it's called off, then, when they next sit.
+    (0, kinds_1.canBeDone)(motion, chamber, game) &&
         (await (0, voting_1.askForVote)(motion, player, (0, exports.choicesFor)(player, motion, chamber, game), toldOf(motion, player, chamber), game))) {
         noteVote(player, motion, (0, voting_1.choiceOf)(motion, player, game), game);
     }
@@ -297,17 +306,31 @@ const heldIn = (council, game) => game
     .extension(Motion_1.resolutions)
     .filter((motion) => motion.council() === council.name())
     .map((motion) => motion.kind());
-/** Asks `player`, a person, for whatever their councils are waiting for. */
+/** What each person's page has been asked and hasn't answered. */
+const unanswered = new WeakMap();
+/**
+ * Asks `player`, a person, for whatever their councils are waiting for, unless they're being asked already. Settles once
+ *  they've answered it all, whoever had them asked.
+ */
 const askPerson = async (player, game) => {
+    const [client] = game.clients.getBy('player', player);
+    if (client === undefined) {
+        return;
+    }
     // One council's doesn't wait for another's.
-    await Promise.all(game
-        .extension(Council_1.councils)
-        .filter(exports.isSitting)
-        .flatMap((council) => (0, voting_1.motionsBefore)(council.name(), game).map((motion) => motion.kind() !== kinds_1.PROPOSE
-        ? askToVote(player, motion, council, game)
-        : motion.player() === player
-            ? askToPropose(player, motion, council, game)
-            : undefined)));
+    const answered = Promise.all([
+        unanswered.get(client),
+        ...game
+            .extension(Council_1.councils)
+            .filter(exports.isSitting)
+            .flatMap((council) => (0, voting_1.motionsBefore)(council.name(), game).map((motion) => motion.kind() !== kinds_1.PROPOSE
+            ? askToVote(player, motion, council, game)
+            : motion.player() === player
+                ? askToPropose(player, motion, council, game)
+                : undefined)),
+    ]);
+    unanswered.set(client, answered);
+    await answered;
 };
 exports.askPerson = askPerson;
 exports.default = exports.sit;
