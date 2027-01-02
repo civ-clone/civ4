@@ -10,6 +10,7 @@ const can_be_worked_1 = require("./Rules/City/can-be-worked");
 const can_found_city_1 = require("./Rules/Tile/can-found-city");
 const cost_1 = require("./Rules/City/cost");
 const growth_cost_1 = require("./Rules/City/growth-cost");
+const building_held_1 = require("./Rules/City/building-held");
 const cityRules_1 = require("@civ-clone/base-city-lifecycle/lib/cityRules");
 const city_tile_yield_1 = require("./Rules/Tile/city-tile-yield");
 const yield_1 = require("./Rules/City/yield");
@@ -79,7 +80,7 @@ const register = (game) => {
     // So that a saved game knows it.
     game.classes.register(CityWorks_1.default);
     (0, registerAvailableSpecialists_1.registerAvailableSpecialists)(game.availableSpecialists);
-    game.rules.register(...Object.values(shared).flat(), ...(0, can_be_worked_1.default)(game), ...(0, can_found_city_1.default)(game), ...(0, cost_1.default)(game), ...(0, growth_cost_1.default)(game), ...(0, city_tile_yield_1.default)(game), ...(0, yield_1.default)(game), ...(0, yield_modifier_1.default)(game), ...(0, feature_cleared_1.default)(game), ...(0, found_1.default)(game), ...(0, free_specialists_1.default)(game), ...(0, production_1.default)(game), ...(0, specialist_limit_1.default)(game), ...(0, turn_start_1.default)(game));
+    game.rules.register(...Object.values({ ...shared, buildingHeld: (0, building_held_1.default)(game) }).flat(), ...(0, can_be_worked_1.default)(game), ...(0, can_found_city_1.default)(game), ...(0, cost_1.default)(game), ...(0, growth_cost_1.default)(game), ...(0, city_tile_yield_1.default)(game), ...(0, yield_1.default)(game), ...(0, yield_modifier_1.default)(game), ...(0, feature_cleared_1.default)(game), ...(0, found_1.default)(game), ...(0, free_specialists_1.default)(game), ...(0, production_1.default)(game), ...(0, specialist_limit_1.default)(game), ...(0, turn_start_1.default)(game));
 };
 exports.register = register;
 (0, exports.register)(core_game_1.defaultGame);
