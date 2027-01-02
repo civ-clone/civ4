@@ -23,17 +23,8 @@ export const PATIENCE = 5;
 
 export const register = (game: Game): void => {
   const founding = new Founders(game),
-    // Neither has anything for somebody who could do better by founding something.
-    hurrying = new (class extends HurryWithGreatEngineers {
-      targetFor(unit: Unit) {
-        return founding.wants(unit) ? null : super.targetFor(unit);
-      }
-    })(game),
-    trading = new (class extends TradeWithGreatMerchants {
-      targetFor(unit: Unit) {
-        return founding.wants(unit) ? null : super.targetFor(unit);
-      }
-    })(game),
+    hurrying = new HurryWithGreatEngineers(game),
+    trading = new TradeWithGreatMerchants(game),
     isNeeded = (unit: Unit): boolean =>
       founding.wants(unit) || hurrying.wants(unit) || trading.wants(unit),
     settling = new SettleGreatPeople(game, {

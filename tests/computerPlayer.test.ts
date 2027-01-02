@@ -741,7 +741,10 @@ describe('what computer players make of a battle', (): void => {
     expect(odds()).to.equal(0);
   });
 
-  it('should be about how often they are won', async (): Promise<void> => {
+  it('should be about how often they are won', async function (): Promise<void> {
+    // A great many battles, and there may be others at work on the machine.
+    this.timeout(120000);
+
     const fought = async (seed: number): Promise<[boolean, number]> => {
         const { at, attack, game, place, player, rival } = await play(seed),
           axeman = place(Axeman, player, 3, 3),

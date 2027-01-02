@@ -13,17 +13,7 @@ const TradeWithGreatMerchants_1 = require("@civ-clone/base-strategy-great-person
 /** How many turns one waits for something better before settling: every turn in a city counts. */
 exports.PATIENCE = 5;
 const register = (game) => {
-    const founding = new Founders_1.default(game), 
-    // Neither has anything for somebody who could do better by founding something.
-    hurrying = new (class extends HurryWithGreatEngineers_1.default {
-        targetFor(unit) {
-            return founding.wants(unit) ? null : super.targetFor(unit);
-        }
-    })(game), trading = new (class extends TradeWithGreatMerchants_1.default {
-        targetFor(unit) {
-            return founding.wants(unit) ? null : super.targetFor(unit);
-        }
-    })(game), isNeeded = (unit) => founding.wants(unit) || hurrying.wants(unit) || trading.wants(unit), settling = new SettleGreatPeople_1.default(game, {
+    const founding = new Founders_1.default(game), hurrying = new HurryWithGreatEngineers_1.default(game), trading = new TradeWithGreatMerchants_1.default(game), isNeeded = (unit) => founding.wants(unit) || hurrying.wants(unit) || trading.wants(unit), settling = new SettleGreatPeople_1.default(game, {
         kinds: [
             Units_1.GreatArtist,
             Units_1.GreatEngineer,
