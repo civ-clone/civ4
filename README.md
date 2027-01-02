@@ -69,8 +69,9 @@ first, then Warlords', then the original game's, as the game does.
 - What's been done of a job is its workers', and goes with the last of them, where in the original it's the tile's. An
   order to go somewhere by rail stops a little short of a whole turn's moves.
 - What nuclear weapons do, to whom and who minds follows how the original goes about it, and so, roughly, does when a
-  computer player makes one and where it's sent. They don't warm the world yet, nor can they be forbidden by a vote, and
-  one can't be wasted where there's nobody. The Apostolic Palace has nothing yet to put to anybody.
+  computer player makes one and where it's sent. They can't be forbidden by a vote yet, and one can't be
+  wasted where there's nobody. How often the world warms, where and what comes of it follow how the original goes about
+  it, too. The Apostolic Palace has nothing yet to put to anybody.
 - When a computer player's spaceship leaves follows how the original goes about it: once it's sure to arrive, or while
   it might beat one that's on its way. Which of its parts they build first, and how much they want the Internet, is
   ours. Of two ships due at once the one whose player comes first arrives, where in the original it's either.

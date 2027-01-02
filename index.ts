@@ -15,6 +15,7 @@ import './great-people';
 import './happiness';
 import './health';
 import './improvements';
+import './nature';
 import './nuclear';
 import './player';
 import './power';
