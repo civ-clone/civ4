@@ -7,7 +7,7 @@ import { areEnemies } from '../../diplomacy/lib/enemies';
 import { canDefend } from './battle';
 import { hidesNationality } from './territory';
 import { isBarbarianUnit } from './barbarians';
-import { isGuest } from './guests';
+import { isGuest, isUnseen } from './guests';
 import { isSeenBy } from '@civ-clone/base-unit-seen/lib/seen';
 import { defines } from '../../tables/defines';
 import { tire } from '../../war-weariness/lib/tire';
@@ -65,9 +65,7 @@ const foundIn = (tile: Tile, by: Unit, game: CaptureGame): Unit[] =>
         .getByTile(tile)
         .filter(
           (other) =>
-            !other.destroyed() &&
-            unitEntry(other)?.invisible !== true &&
-            fights(by, other, game)
+            !other.destroyed() && !isUnseen(other) && fights(by, other, game)
         );
 
 /** Who `ship` carries. */

@@ -14,6 +14,7 @@ const defines_1 = require("../../tables/defines");
 const improvementTable_1 = require("../../improvements/improvementTable");
 const level_1 = require("../../difficulty/level");
 const resources_1 = require("../../network/lib/resources");
+const CitySabotage_1 = require("../../espionage/CitySabotage");
 const unitTable_1 = require("../../unit/unitTable");
 const anger_4 = require("../../war-weariness/lib/anger");
 const buildings_1 = require("../../buildings/lib/buildings");
@@ -53,6 +54,7 @@ const moodOf = (city, game) => {
             angryUpTo(index) - angryUpTo(index + 1),
             source,
         ]),
+        [-(0, CitySabotage_1.sufferedBy)(city, game).unhappy, 'stirred-up'],
         [(0, level_1.levelOf)(player, game.difficulty, game.clients).happyBonus, 'difficulty'],
         ...(0, traits_1.fromTraits)(player, ({ happiness }) => happiness).map(([source, amount]) => [amount, source]),
         ...(0, civics_1.fromCivics)(player, ({ happyPerMilitaryUnit }) => happyPerMilitaryUnit, game).map(([source, amount]) => [amount * guardsOf(city, game), source]),

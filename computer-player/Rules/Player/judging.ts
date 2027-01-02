@@ -54,6 +54,7 @@ import SeaWork from '../../lib/SeaWork';
 import { WorkBoat, Workers } from '../../../unit/Units';
 import Yield from '@civ-clone/core-yield/Yield';
 import { areEnemies } from '../../../diplomacy/lib/enemies';
+import { spiesWanted } from '../../lib/spies';
 import { isEnvoy, missionWorth, missionsFrom } from '../../lib/missions';
 import { buildingScore } from '../../lib/buildingWorth';
 import { hidesNationality } from '../../../unit/lib/territory';
@@ -68,6 +69,9 @@ import { isNuclear, isOfUseIn } from '../../lib/nuclear';
 import { internetScore } from '../../lib/internetWorth';
 import { knownBuilding } from '../../../buildings/buildingTable';
 import { oddsOf } from '../../lib/odds';
+
+/** How keen a player with something to spend on spies is on one. */
+const A_SPY = 6;
 
 /** How keen a player with no Workers is on some, beside other units. */
 const WORKERS = 8;
@@ -218,6 +222,25 @@ export const getRules = (
           );
         }
       )
+    ),
+    // A spy to spend what's been gathered against others.
+    new UnitsWanted(
+      'civ4-computer-player:city/units-wanted/spies',
+      new Criterion((_: City, offers: readonly UnitOffer[]): boolean =>
+        offers.some(({ unit }) => unitEntry(unit)?.spy === true)
+      ),
+      new Effect((city: City, offers: readonly UnitOffer[]): UnitWanted => {
+        const { unit } = offers.find(
+          (offer) => unitEntry(offer.unit)?.spy === true
+        )!;
+
+        return {
+          unit,
+          need: A_SPY,
+          have: countOf(city.player(), unit),
+          wanted: spiesWanted(city.player(), game),
+        };
+      })
     ),
     // Strength tells by far more than its own amount in a battle, so a few who are strong are worth more than many who aren't.
     new UnitWorth(

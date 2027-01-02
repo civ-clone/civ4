@@ -8,6 +8,12 @@ export declare const religionsToAdopt: (
   player: Player,
   game: Game
 ) => (FoundedReligion | null)[];
+/** Somebody else has `player`'s state take up `religion`, and hold to it: no Anarchy comes of it. */
+export declare const forceReligion: (
+  player: Player,
+  religion: FoundedReligion,
+  game: Game
+) => void;
 /** `player`'s state takes up `religion`, or none. Says whether it did. */
 export declare const adoptReligion: (
   player: Player,

@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.adoptReligion = exports.religionsToAdopt = exports.anarchyToConvert = void 0;
+exports.adoptReligion = exports.forceReligion = exports.religionsToAdopt = exports.anarchyToConvert = void 0;
 const religions_1 = require("./religions");
 const civics_1 = require("../../civics/lib/civics");
 const revolution_1 = require("../../civics/lib/revolution");
@@ -29,6 +29,16 @@ const religionsToAdopt = (player, game) => {
     ].filter((religion) => religion !== now);
 };
 exports.religionsToAdopt = religionsToAdopt;
+/** Somebody else has `player`'s state take up `religion`, and hold to it: no Anarchy comes of it. */
+const forceReligion = (player, religion, game) => {
+    game
+        .extension(PlayerReligion_1.playerReligions)
+        .forPlayer(player)
+        .change(religion, (0, revolution_1.turnsHeldTo)(player, defines_1.defines.MIN_CONVERSION_TURNS, game));
+    (0, revolution_1.resettle)(player, game);
+    game.engine.emit('player:religion-changed', player, religion, 0);
+};
+exports.forceReligion = forceReligion;
 /** `player`'s state takes up `religion`, or none. Says whether it did. */
 const adoptReligion = (player, religion, game) => {
     if (!(0, exports.religionsToAdopt)(player, game).includes(religion)) {

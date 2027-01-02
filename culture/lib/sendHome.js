@@ -43,6 +43,7 @@ const sendHome = (game) => {
         var _a, _b;
         const city = game.cities.getByTile(unit.tile()), holder = city !== null &&
             (0, guests_1.isGuest)(unit, game) &&
+            !(0, guests_1.isUnseen)(unit) &&
             (0, enemies_1.areEnemies)(unit.player(), city.player(), game)
             ? city.player()
             : (0, territory_1.landPartnerOn)(unit, unit.tile(), game);

@@ -13,6 +13,7 @@ require("./councils");
 require("./culture");
 require("./difficulty");
 require("./diplomacy");
+require("./espionage");
 require("./game-end");
 require("./game-year");
 require("./great-people");

@@ -4,8 +4,9 @@ Civilization IV's rules for civ-clone: Beyond the Sword, version 3.19. So far it
 the advances, the difficulty levels, the years, the world with its resources and improvements, units and their
 promotions, buildings and cities, their culture and borders, its civilizations and leaders, the civics they govern by,
 their religions, their great people and golden ages, the corporations they found, how a game begins and who's met in
-it, what their leaders think of each other, the councils they sit in, the barbarians, how people tire of war, score and
-the ways a game ends, and how computer players play it with `@civ-clone/simple-ai-client`. No app offers it yet.
+it, what their leaders think of each other, the councils they sit in, the spies they send, the barbarians, how people
+tire of war, score and the ways a game ends, and how computer players play it with `@civ-clone/simple-ai-client`. No
+app offers it yet.
 
 `tables` has the numbers of the game's own rules files, made by `tools/make-tables.py` from a player's own copy:
 
@@ -21,8 +22,8 @@ first, then Warlords', then the original game's, as the game does.
 
 ## Not yet
 
-- Air battles are to come: until then, aircraft go no further than a city, Fort or ship beside them. Spies' missions, a
-  Great Spy's too, wait for their own rules. A nuclear weapon that isn't going off goes no further than other aircraft.
+- Air battles are to come: until then, aircraft go no further than a city, Fort or ship beside them. A nuclear weapon
+  that isn't going off goes no further than other aircraft.
 - A unit upgrades on its player's own land but not aboard a ship, where in the original it can there too.
 - A submarine or stealth ship in a city that's taken is lost, where in the original one that nobody saw stays there.
 - Ships at sea can't stop somebody pillaging there.
@@ -75,6 +76,13 @@ first, then Warlords', then the original game's, as the game does.
   makes it of what the city is brought, for it and the others there to use. What computer players think
   a branch is worth, when they have a great person found one or put up a shrine, and where they send Missionaries and
   Executives are ours. They send them only where they can walk, so not across the sea.
+- Espionage points are gathered against each rival, spies go anywhere and carry out missions with them, and what each
+  mission costs, what it does, how likely a spy is to be caught and what comes of that follow how the original goes
+  about it. Nobody can destroy a part of somebody's spaceship, or pay to undo what a city has made when it has made
+  nothing. Seeing what somebody researches, or into their cities, takes as many points as there, and what's seen of a
+  city's land once stays seen. Which missions computer players go for, against whom and with how many spies are ours:
+  they leave their friends alone, and do no harm to anybody at peace but to take advances, gold or production, or
+  spread their culture. They never make a point of gathering more, nor use a Great Spy to.
 - The United Nations and the Apostolic Palace each have a council. When they sit, who has a vote and how many, what can
   be put to them, what it takes to carry it and what comes of that, and how computer players vote, follow how the
   original goes about it. They don't put a pact to anybody, as there are none yet. Anybody can be the one that trade is

@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.adoptCivics = exports.resettle = exports.civicsToAdopt = exports.anarchyToAdopt = exports.endAnarchy = exports.beginAnarchy = exports.turnsHeldTo = exports.anarchyForCities = void 0;
+exports.adoptCivics = exports.forceCivic = exports.resettle = exports.civicsToAdopt = exports.anarchyToAdopt = exports.endAnarchy = exports.beginAnarchy = exports.turnsHeldTo = exports.anarchyForCities = void 0;
 const goldenAge_1 = require("@civ-clone/base-golden-age/goldenAge");
 const civics_1 = require("./civics");
 const civics_2 = require("../../tables/civics");
@@ -98,6 +98,17 @@ const resettle = (player, game) => {
     game.cities.getByPlayer(player).forEach((city) => (0, settle_1.settle)(city, game));
 };
 exports.resettle = resettle;
+/** Somebody else has `player` take up the civic called `key`, and hold to it: no Anarchy comes of it, as it wasn't their idea. */
+const forceCivic = (player, key, game) => {
+    const next = withChanges(player, [key], game).map((civic) => civic.key);
+    game
+        .extension(PlayerCivics_1.playerCivics)
+        .forPlayer(player, next)
+        .change(next, 0, (0, exports.turnsHeldTo)(player, defines_1.defines.MIN_REVOLUTION_TURNS, game));
+    (0, exports.resettle)(player, game);
+    game.engine.emit('player:civics-changed', player, [key], 0);
+};
+exports.forceCivic = forceCivic;
 /**
  * `player` takes up each of `keys`, in the place of what they have of its kind: one revolution, however many they change.
  *  They have them at once, though there's nothing to be had of them while there's Anarchy. Says whether anything changed.

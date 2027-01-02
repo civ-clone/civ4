@@ -10,6 +10,7 @@ import './councils';
 import './culture';
 import './difficulty';
 import './diplomacy';
+import './espionage';
 import './game-end';
 import './game-year';
 import './great-people';

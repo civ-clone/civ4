@@ -18,7 +18,7 @@ import { holderOf } from '@civ-clone/core-territory/TileOwner';
 import isBarbarian from '@civ-clone/base-civilization-barbarian/isBarbarian';
 import { isAlive, unrestIn } from './cityCulture';
 import { knownUnit, unitEntry } from '../../unit/unitTable';
-import { isWelcome } from '../../unit/lib/guests';
+import { isUnseen, isWelcome } from '../../unit/lib/guests';
 import { turnOut } from './sendHome';
 import { spawnUnits } from '@civ-clone/base-player/lib/spawnUnits';
 
@@ -120,7 +120,8 @@ const goOver = (city: City, player: Player, game: Game): void => {
     isEnemy = (unit: Unit): boolean => areEnemies(unit.player(), player, game);
 
   others.filter(isEnemy).forEach((unit): void => {
-    if (!unit.destroyed()) {
+    // Nobody knows of a spy.
+    if (!unit.destroyed() && !isUnseen(unit)) {
       unit.destroy(player);
     }
   });

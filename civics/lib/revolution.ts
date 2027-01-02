@@ -163,6 +163,18 @@ export const resettle = (player: Player, game: Game): void => {
   game.cities.getByPlayer(player).forEach((city) => settle(city, game));
 };
 
+/** Somebody else has `player` take up the civic called `key`, and hold to it: no Anarchy comes of it, as it wasn't their idea. */
+export const forceCivic = (player: Player, key: string, game: Game): void => {
+  const next = withChanges(player, [key], game).map((civic) => civic.key);
+
+  game
+    .extension(playerCivics)
+    .forPlayer(player, next)
+    .change(next, 0, turnsHeldTo(player, defines.MIN_REVOLUTION_TURNS, game));
+  resettle(player, game);
+  game.engine.emit('player:civics-changed', player, [key], 0);
+};
+
 /**
  * `player` takes up each of `keys`, in the place of what they have of its kind: one revolution, however many they change.
  *  They have them at once, though there's nothing to be had of them while there's Anarchy. Says whether anything changed.

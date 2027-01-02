@@ -11,6 +11,7 @@ const terrainTable_1 = require("../../world/terrainTable");
 const freshWater_1 = require("../../world/lib/freshWater");
 const level_1 = require("../../difficulty/level");
 const resources_1 = require("../../network/lib/resources");
+const CitySabotage_1 = require("../../espionage/CitySabotage");
 const buildings_1 = require("../../buildings/lib/buildings");
 /** What keeps `city`'s people well, or makes them ill where it's below nothing. */
 const healthOf = (city, game) => {
@@ -38,6 +39,7 @@ const healthOf = (city, game) => {
                 : 0,
             'fresh-water',
         ],
+        [-(0, CitySabotage_1.sufferedBy)(city, game).ill, 'poisoned-water'],
         [grown(true), 'land'],
         [grown(false), 'land'],
         [isPowered ? defines_1.defines.POWER_HEALTH_CHANGE : 0, 'power'],

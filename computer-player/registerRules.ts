@@ -16,6 +16,7 @@ import NuclearWeapons from './Strategies/NuclearWeapons';
 import Refuge from './Strategies/Refuge';
 import SeaWorkers from './Strategies/SeaWorkers';
 import Sieges from './Strategies/Sieges';
+import Spies from './Strategies/Spies';
 import Strategy from '@civ-clone/core-strategy/Strategy';
 import Unit from '@civ-clone/core-unit/Unit';
 import { Game, defaultGame } from '@civ-clone/core-game';
@@ -42,6 +43,7 @@ export const register = (game: Game): void => {
           Refuge,
           SeaWorkers,
           Sieges,
+          Spies,
         ].some((Type) => strategy instanceof Type)
       ),
       new Effect(() => new High())
@@ -65,7 +67,8 @@ export const register = (game: Game): void => {
     new NuclearWeapons(game),
     new Refuge(game),
     new SeaWorkers(game),
-    new Sieges(game)
+    new Sieges(game),
+    new Spies(game)
   );
   registerGreatPeople(game);
   // Once all else is paid for: what's kept back isn't spent on it.

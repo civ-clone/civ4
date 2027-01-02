@@ -43,6 +43,20 @@ export const religionsToAdopt = (
   ].filter((religion) => religion !== now);
 };
 
+/** Somebody else has `player`'s state take up `religion`, and hold to it: no Anarchy comes of it. */
+export const forceReligion = (
+  player: Player,
+  religion: FoundedReligion,
+  game: Game
+): void => {
+  game
+    .extension(playerReligions)
+    .forPlayer(player)
+    .change(religion, turnsHeldTo(player, defines.MIN_CONVERSION_TURNS, game));
+  resettle(player, game);
+  game.engine.emit('player:religion-changed', player, religion, 0);
+};
+
 /** `player`'s state takes up `religion`, or none. Says whether it did. */
 export const adoptReligion = (
   player: Player,

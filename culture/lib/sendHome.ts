@@ -6,7 +6,7 @@ import { Air, Land } from '../../unit/Types';
 import { apart } from '../../world/lib/apart';
 import { areEnemies } from '../../diplomacy/lib/enemies';
 import { isByWater } from '../../world/lib/isByWater';
-import { isGuest } from '../../unit/lib/guests';
+import { isGuest, isUnseen } from '../../unit/lib/guests';
 import { landPartnerOn } from '../../unit/lib/territory';
 import { withdrawal } from '@civ-clone/base-territory/withdraw';
 
@@ -67,6 +67,7 @@ export const sendHome = (game: SendHomeGame): void => {
         holder =
           city !== null &&
           isGuest(unit, game) &&
+          !isUnseen(unit) &&
           areEnemies(unit.player(), city.player(), game)
             ? city.player()
             : landPartnerOn(unit, unit.tile(), game);
