@@ -14,6 +14,7 @@ import {
   SpaceshipStasisChamber,
   SpaceshipThrusters,
 } from '@civ-clone/base-spaceship/lib/Parts';
+import { yearOf } from '../game-year/lib/calendar';
 import { canFly, chanceOf, flightTurns, shipFor } from '../projects/lib/ship';
 import { internetScore } from '../computer-player/lib/internetWorth';
 import { isPart, partTable, projectTable } from '../projects/projectTable';
@@ -206,6 +207,28 @@ describe('projects', (): void => {
     expect((told[0] as unknown[])[0]).to.equal(ApolloProgramme);
     expect((told[0] as unknown[])[1] === player).to.equal(true);
     expect((told[0] as unknown[])[2] === capital).to.equal(true);
+  });
+
+  it('should be told of as a ship leaves', async (): Promise<void> => {
+    const { capital, finish, fly, game, learn, player } = await play(),
+      told: unknown[][] = [];
+
+    game.engine.on('player:spaceship:launched' as any, (...args: unknown[]) =>
+      told.push(args)
+    );
+    learn(player, 'Rocketry', ...spaceAdvances);
+    finish(capital, ApolloProgramme);
+
+    const ship = fly(player, ...needed),
+      turns = flightTurns(ship);
+
+    ship.launch();
+    ship.launch();
+
+    expect(told.length).to.equal(1);
+    expect(told[0]![0] === player).to.equal(true);
+    expect(told[0]![1]).to.equal(yearOf(game.turn.value() + turns));
+    expect(told[0]![2]).to.equal(turns);
   });
 
   it('should be cheaper for computer players, by the level', async (): Promise<void> => {

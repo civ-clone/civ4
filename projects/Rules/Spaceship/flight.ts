@@ -4,22 +4,39 @@ import Effect from '@civ-clone/core-rule/Effect';
 import FlightTime from '@civ-clone/core-spaceship/Rules/FlightTime';
 import FlightTurns from '@civ-clone/core-spaceship/Rules/FlightTurns';
 import { Game } from '@civ-clone/core-game';
+import Launch from '@civ-clone/core-spaceship/Rules/Launch';
 import Launchable from '@civ-clone/core-spaceship/Rules/Launchable';
 import Spaceship from '@civ-clone/core-spaceship/Spaceship';
 import { yearOf } from '../../../game-year/lib/calendar';
 
 /** When a ship can go, how long it takes, and how likely it is to arrive. */
 export const getRules = ({
+  engine,
   turn,
-}: Pick<Game, 'turn'>): (
+}: Pick<Game, 'engine' | 'turn'>): (
   | ChanceOfSuccess
   | FlightTime
   | FlightTurns
+  | Launch
   | Launchable
 )[] => [
   new Launchable(
     'civ4-projects:spaceship/launchable',
     new Effect((spaceship: Spaceship): boolean => canFly(spaceship))
+  ),
+  // Told with the year it's due in, as Civilization II's is, and how many turns that is.
+  new Launch(
+    'civ4-projects:spaceship/launch/tell',
+    new Effect((spaceship: Spaceship): void => {
+      const turns = flightTurns(spaceship);
+
+      engine.emit(
+        'player:spaceship:launched',
+        spaceship.player(),
+        yearOf(turn.value() + turns),
+        turns
+      );
+    })
   ),
   new ChanceOfSuccess(
     'civ4-projects:spaceship/chance-of-success',
