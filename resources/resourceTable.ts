@@ -1,3 +1,4 @@
+import byClass from '../lib/byClass';
 import * as resources from './Resources';
 import { BonusEntry, bonuses } from '../tables/bonuses';
 import Advance from '@civ-clone/core-science/Advance';
@@ -39,6 +40,8 @@ export const resourceTable: KnownResource[] = bonuses.map((entry) => ({
   obsoleteWith: advanceIf(entry.techObsolete),
 }));
 
+const resourceOf = byClass(resourceTable, ({ resource }) => resource);
+
 /** What's known of `feature`, or nothing of one that isn't a resource. */
 export const knownResource = (feature: TerrainFeature): KnownResource | null =>
-  resourceTable.find(({ resource }) => feature instanceof resource) ?? null;
+  resourceOf(feature);
