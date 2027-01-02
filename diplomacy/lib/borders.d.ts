@@ -6,4 +6,9 @@ export declare const haveOpenBorders: (
   other: Player,
   game: Pick<Game, 'extension' | 'interactions'>
 ) => boolean;
+/** Whether `player` has learnt how borders are opened: one of the two has to have. */
+export declare const knowsOpenBorders: (
+  player: Player,
+  { playerResearch }: Pick<Game, 'playerResearch'>
+) => boolean;
 export default haveOpenBorders;

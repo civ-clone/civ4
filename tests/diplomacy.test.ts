@@ -1,0 +1,679 @@
+import { Agreement, agreements } from '@civ-clone/core-agreement/Agreement';
+import {
+  TURNS,
+  WAR_SUCCESS,
+  attitudeLevel,
+  attitudeOf,
+  attitudeReasons,
+  levelFor,
+} from '../diplomacy/lib/attitude';
+import {
+  enemiesOf,
+  endWar,
+  goToWar,
+  mayDeclareWar,
+  oddsAgainst,
+  plan,
+  planFor,
+  warWorth,
+  willTalk,
+} from '../diplomacy/lib/wars';
+import { remember, remembered } from '@civ-clone/base-attitude';
+import { temperOf, usualLeader } from '../diplomacy/lib/leaders';
+import { Aztec } from '../civilizations/Civilizations';
+import BattleFought from '@civ-clone/base-unit-action-attack/Rules/BattleFought';
+import Captured from '@civ-clone/core-city/Rules/Captured';
+import City from '@civ-clone/core-city/City';
+import Client from '@civ-clone/core-client/Client';
+import Contact from '@civ-clone/base-diplomacy-interaction-contact/Contact';
+import Defeated from '@civ-clone/core-player/Rules/Defeated';
+import { Game } from '@civ-clone/core-game';
+import { Gold } from '../city/Yields';
+import { Peace } from '@civ-clone/library-diplomacy/Declarations';
+import PlayerWorld from '@civ-clone/core-player-world/PlayerWorld';
+import Player from '@civ-clone/core-player/Player';
+import { Galley, Privateer, Swordman, Warrior } from '../unit/Units';
+import { Grassland } from '../world/Terrains';
+import Terrain from '@civ-clone/core-terrain/Terrain';
+import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
+import { areEnemies } from '../diplomacy/lib/enemies';
+import { breakOff } from '@civ-clone/core-agreement/agreeing';
+import { expect } from 'chai';
+import { foundedReligions } from '@civ-clone/core-religion/FoundedReligion';
+import { foundReligion } from '../religion/lib/found';
+import { haveOpenBorders } from '../diplomacy/lib/borders';
+import { leaderTable } from '../civilizations/leaderTable';
+import { reload } from './lib/reload';
+import { play as shared } from './lib/play';
+import { playerReligions } from '../religion/PlayerReligion';
+import { tileOwners } from '@civ-clone/core-territory/TileOwner';
+import { register } from '../diplomacy/registerRules';
+import { religionCalled } from '../religion/religionTable';
+
+/** The player and the rival have met and are at peace, each with a city, and are led by those named, if any. */
+const play = async (
+  { leaders = [] as string[], seed = 1 } = {},
+  terrain?: () => Terrain
+) => {
+  const played = await shared(seed, terrain),
+    { found, game, player, rival } = played;
+
+  register(game);
+  [player, rival].forEach((each, index) => {
+    const known = leaderTable.find(
+      ({ entry }) => entry?.key === leaders[index]
+    );
+
+    if (known) {
+      each.civilization().setLeader(new (known.leader as any)());
+    }
+  });
+  game.interactions.register(
+    new Contact(player, rival, game.rules),
+    new Peace(player, rival, game.rules)
+  );
+
+  // A computer player's turns set off nothing by luck, unless a test says so.
+  const luck = (value: number): void => {
+    (game as any).rng = Object.assign(() => value, game.rng);
+  };
+
+  luck(0.999);
+
+  const more: Player[] = [];
+
+  return {
+    ...played,
+    luck,
+    /** Somebody else joins, with a city, and knows everybody. */
+    join: (): Player => {
+      const joined = new Player(game.rules),
+        others = [player, rival, ...more];
+
+      joined.setCivilization(new Aztec());
+      game.players.register(joined);
+
+      const known = new PlayerWorld(joined, played.world, game.rules);
+
+      known.register(...played.world.entries());
+      game.playerWorlds.register(known);
+      found(joined, 4, more.length * 3 + 1);
+      game.interactions.register(
+        ...others.flatMap((each) => [
+          new Contact(joined, each, game.rules),
+          new Peace(joined, each, game.rules),
+        ])
+      );
+      more.push(joined);
+
+      return joined;
+    },
+    home: found(player, 2, 3),
+    theirs: found(rival, 6, 3),
+    begin: (by: Player, turns = 1): void => {
+      for (let turn = 0; turn < turns; turn++) {
+        game.rules.process(TurnStart, by);
+        game.turn.increment();
+      }
+    },
+    why: (cause: string, by = player, toward = rival): number =>
+      attitudeReasons(by, toward, game).find((each) => each.cause === cause)
+        ?.value ?? 0,
+  };
+};
+
+/** Has the rule called `id` alone see to `args`, if it would. */
+const alone = (game: Game, Type: any, id: string, ...args: any[]): void =>
+  (game.rules.get(Type) as any[])
+    .filter((rule) => rule.id() === `civ4-diplomacy:${id}`)
+    .filter((rule) => rule.validate(...args))
+    .forEach((rule) => rule.process(...args));
+
+describe('what computer players’ leaders think of each other', (): void => {
+  it('should be called by how far it is either way', (): void => {
+    expect([-10, -9, -3, -2, 0, 2, 3, 9, 10].map(levelFor)).to.eql([
+      'Furious',
+      'Annoyed',
+      'Annoyed',
+      'Cautious',
+      'Cautious',
+      'Cautious',
+      'Pleased',
+      'Pleased',
+      'Friendly',
+    ]);
+  });
+
+  it('should begin with who they are, as the table has it', async (): Promise<void> => {
+    const { game, player, rival, why } = await play({
+      leaders: ['Montezuma', 'Gandhi'],
+    });
+
+    expect(temperOf(player).key).to.equal('Montezuma');
+    expect(why('leader')).to.equal(
+      -1 + why('leader', rival, player) - (temperOf(rival).baseAttitude ?? 0)
+    );
+    // One's as peaceable as they come, and the other isn't at all.
+    expect(why('alike')).to.be.lessThan(-4);
+    expect(attitudeOf(player, rival, game)).to.equal(
+      attitudeReasons(player, rival, game).reduce(
+        (total, { value }) => total + value,
+        0
+      )
+    );
+  });
+
+  it('should be the middle of them all for a leader the tables don’t have', async (): Promise<void> => {
+    const { player } = await play();
+
+    expect(temperOf(player)).to.equal(usualLeader);
+    expect(usualLeader.memoryAttitudePercents?.DeclaredWar).to.equal(-300);
+    expect(usualLeader.maxWarRand).to.equal(200);
+  });
+
+  it('should count turns of peace, and of war afresh once there’s one', async (): Promise<void> => {
+    const { begin, game, player, rival, why } = await play();
+
+    begin(player, 3);
+    expect(remembered(game, player, rival, TURNS.peace)).to.equal(3);
+    expect(why('war')).to.equal(0);
+
+    goToWar(rival, player, game);
+    expect(remembered(game, player, rival, TURNS.peace)).to.equal(0);
+    expect(why('war')).to.equal(-3);
+    begin(player, 10);
+    // Another for each five turns of it.
+    expect(why('war')).to.equal(-5);
+  });
+
+  it('should count nobody they haven’t met', async (): Promise<void> => {
+    const { begin, game, player, rival } = await play();
+
+    game.interactions.unregister(...game.interactions.entries());
+    begin(player, 2);
+    expect(remembered(game, player, rival, TURNS.war)).to.equal(0);
+  });
+
+  it('should be for those of their religion and against those of another', async (): Promise<void> => {
+    const { begin, game, player, rival, why } = await play(),
+      [buddhism, judaism] = ['Buddhism', 'Judaism'].map(
+        (name) => religionCalled(name)!
+      ),
+      convert = (by: Player, to: typeof buddhism): void =>
+        game
+          .extension(playerReligions)
+          .forPlayer(by)
+          .change(game.extension(foundedReligions).byReligion(to.religion), 0);
+
+    foundReligion(player, buddhism, game);
+    foundReligion(rival, judaism, game);
+    convert(player, buddhism);
+    expect(why('same-religion')).to.equal(0);
+    expect(why('other-religion')).to.equal(0);
+    convert(rival, judaism);
+    // One for its being another's, and one more as it began with them.
+    expect(why('other-religion')).to.equal(-2);
+    convert(rival, buddhism);
+    expect(why('same-religion')).to.equal(2);
+    begin(player, 10);
+    expect(why('same-religion')).to.equal(3);
+    convert(rival, judaism);
+    begin(player, 4);
+    // It wears off as it came.
+    expect(remembered(game, player, rival, TURNS.sameReligion)).to.equal(6);
+  });
+
+  it('should remember who declared war, and so should the victim’s friends', async (): Promise<void> => {
+    const { game, join, player, rival, why } = await play(),
+      [friend, other] = [join(), join()],
+      holds = (by: Player) =>
+        remembered(game, by, player, 'DeclaredWarOnFriend');
+
+    remember(game, friend, rival, 'GiveHelp', 5);
+    remember(game, other, rival, 'DeclaredWar', 1);
+    goToWar(player, rival, game);
+    expect(remembered(game, rival, player, 'DeclaredWar')).to.equal(1);
+    expect(why('DeclaredWar', rival, player)).to.equal(-3);
+    expect(why('DeclaredWar')).to.equal(0);
+    expect(holds(friend)).to.equal(1);
+    expect(holds(other)).to.equal(0);
+  });
+
+  it('should be for those who fight the same enemy', async (): Promise<void> => {
+    const { begin, game, join, player, rival, why } = await play(),
+      enemy = join();
+
+    begin(player, 20);
+    goToWar(player, enemy, game);
+    expect(why('war-together')).to.equal(0);
+    goToWar(rival, enemy, game);
+    expect(why('war-together')).to.equal(1);
+    begin(player, 8);
+    expect(why('war-together')).to.equal(2);
+    goToWar(rival, player, game);
+    expect(why('war-together')).to.equal(0);
+  });
+
+  it('should be against those whose land is beside theirs, and more for what’s lost to them', async (): Promise<void> => {
+    const { game, home, player, rival, theirs, why } = await play({
+        leaders: ['Montezuma', 'JuliusCaesar'],
+      }),
+      beside = why('close-borders');
+
+    // Four tenths of four, for being on the same land, and the rest by the tile.
+    expect(beside).to.be.lessThan(0);
+    home
+      .tiles()
+      .entries()
+      .filter((tile) => tile !== home.tile())
+      .forEach((tile) =>
+        game.extension(tileOwners).unregister(
+          ...game
+            .extension(tileOwners)
+            .entries()
+            .filter((owner) => owner.tile() === tile)
+        )
+      );
+    home
+      .tiles()
+      .entries()
+      .filter((tile) => tile !== home.tile())
+      .forEach((tile) => game.extension(tileOwners).claim(tile, theirs));
+    expect(why('close-borders')).to.equal(-4);
+    // They've as much respect for each other's ways as the one with less.
+    expect(why('warmongers')).to.equal(
+      Math.min(
+        ...[player, rival].map((each) => temperOf(each).warmongerRespect ?? 0)
+      )
+    );
+  });
+
+  it('should fade by chance, each thing at its own pace', async (): Promise<void> => {
+    const { begin, game, luck, player, rival } = await play(),
+      left = (cause: string) => remembered(game, player, rival, cause);
+
+    remember(game, player, rival, 'GiveHelp', 2);
+    remember(game, player, rival, 'DeclaredWar', 1);
+    begin(player);
+    expect(left('GiveHelp')).to.equal(2);
+    luck(0);
+    // Nothing else is to come of that luck.
+    game.clients.register(new Client(player));
+    begin(player);
+    expect(left('GiveHelp')).to.equal(1);
+    // The table gives no time to forget this in.
+    expect(left('DeclaredWar')).to.equal(1);
+  });
+
+  it('should weigh who has the better of a war, by what’s won in it', async (): Promise<void> => {
+    const { at, game, home, place, player, rival, why } = await play(),
+      success = (by: Player, over: Player) =>
+        remembered(game, by, over, WAR_SUCCESS);
+
+    goToWar(rival, player, game);
+
+    const ours = place(Swordman, player, 4, 3),
+      warrior = place(Warrior, rival, 5, 3);
+
+    alone(game, BattleFought, 'unit/battle-fought/war-success', ours, warrior, {
+      unit: () => ours,
+    } as any);
+    expect(success(player, rival)).to.equal(4);
+    alone(game, BattleFought, 'unit/battle-fought/war-success', ours, warrior, {
+      unit: () => warrior,
+    } as any);
+    expect(success(player, rival)).to.equal(7);
+    expect(why('lost-war')).to.equal(0);
+    expect(why('lost-war', rival, player)).to.equal(-1);
+
+    // Nobody knows whose a Privateer is.
+    alone(
+      game,
+      BattleFought,
+      'unit/battle-fought/war-success',
+      place(Privateer, player, 8, 3),
+      place(Galley, rival, 8, 4),
+      { unit: () => null } as any
+    );
+    expect(success(player, rival)).to.equal(7);
+
+    game.rules.process(Captured, home, rival, player, null as any);
+    expect(success(rival, player)).to.equal(10);
+    expect(at(4, 3)).to.equal(ours.tile());
+  });
+
+  it('should hold a city razed against whoever did it', async (): Promise<void> => {
+    const { game, home, player, rival } = await play();
+
+    goToWar(rival, player, game);
+    foundReligion(player, religionCalled('Buddhism')!, game);
+    game
+      .extension(playerReligions)
+      .forPlayer(player)
+      .change(game.extension(foundedReligions).entries()[0], 0);
+
+    const raze = (): void =>
+      alone(
+        game,
+        Captured,
+        'city/captured/razed',
+        home,
+        rival,
+        player,
+        null as any
+      );
+
+    // It's only been taken.
+    raze();
+    expect(remembered(game, player, rival, 'RazedCity')).to.equal(0);
+    (home as any).destroyed = () => true;
+    raze();
+    expect(remembered(game, player, rival, 'RazedCity')).to.equal(1);
+    // Where their religion began, too.
+    expect(remembered(game, player, rival, 'RazedHolyCity')).to.equal(1);
+  });
+
+  it('should hold nothing for or against anybody who’s gone', async (): Promise<void> => {
+    const { begin, game, player, rival } = await play();
+
+    begin(player, 2);
+    plan(player, rival, 'total', game);
+    game.rules.process(Defeated, rival, null as any);
+    expect(remembered(game, player, rival, TURNS.peace)).to.equal(0);
+    expect(planFor(player, rival, game)).to.equal(null);
+  });
+});
+
+describe('wars computer players choose', (): void => {
+  /** The player feels badly enough about the rival to fight, and is stronger. */
+  const setUp = async (options = {}) => {
+    const played = await play(options),
+      { game, place, player, rival } = played;
+
+    remember(game, player, rival, 'DeclaredWar', 4);
+    [1, 2, 3, 4, 5].forEach(() => place(Swordman, player, 2, 3));
+    expect(oddsAgainst(player, rival, game)).to.be.lessThan(0.6);
+
+    return played;
+  };
+
+  /** Luck that lets each thing through, but for what a leader's nerve is worth. */
+  const daring = (game: any): void => {
+    // Above a quarter, and less than one in any number of turns but that there'd be: the shared dice are read in order.
+    const rolls = [0.3, 0.3, 0, 0.99];
+    let next = 0;
+
+    game.rng = Object.assign(() => rolls[next++] ?? 0.99, game.rng);
+  };
+
+  it('should be planned for a while, and then declared', async (): Promise<void> => {
+    const { begin, game, luck, player, rival } = await setUp();
+
+    plan(player, rival, 'total', game);
+    begin(player, 9);
+    expect(areEnemies(player, rival, game)).to.equal(false);
+    begin(player, 2);
+    expect(areEnemies(player, rival, game)).to.equal(true);
+    expect(enemiesOf(player, game).includes(rival)).to.equal(true);
+    // What it's fighting for it still is.
+    expect(planFor(player, rival, game)?.aim()).to.equal('total');
+    luck(0.999);
+  });
+
+  it('should be with somebody near, disliked and no stronger', async (): Promise<void> => {
+    const { game, home, player, rival } = await setUp();
+
+    daring(game);
+    alone(game, TurnStart, 'player/turn-start/wars', player);
+    expect(planFor(player, rival, game)?.aim()).to.equal('total');
+    expect(warWorth(player, rival, game)).to.be.greaterThan(0);
+    expect(home.player()).to.equal(player);
+  });
+
+  it('should not be with a friend, nor with anybody much stronger', async (): Promise<void> => {
+    const wars = async (
+      change: (played: Awaited<ReturnType<typeof setUp>>) => void
+    ) => {
+      const played = await setUp(),
+        { game, player, rival } = played;
+
+      change(played);
+      daring(game);
+      alone(game, TurnStart, 'player/turn-start/wars', player);
+
+      return planFor(player, rival, game) !== null;
+    };
+
+    expect(await wars(() => {})).to.equal(true);
+    expect(
+      await wars(({ game, player, rival }) =>
+        remember(game, player, rival, 'GiveHelp', 40)
+      )
+    ).to.equal(false);
+    expect(
+      await wars(({ place, rival }) =>
+        Array.from({ length: 12 }, () => place(Swordman, rival, 6, 3))
+      )
+    ).to.equal(false);
+    // Nor while it can barely pay for what it has.
+    expect(
+      await wars(
+        ({ game, player }) =>
+          game.playerTradeRates.getByPlayer(player) &&
+          Array.from(
+            { length: 60 },
+            () =>
+              new (Warrior as any)(
+                null,
+                player,
+                game.cities.getByPlayer(player)[0].tile(),
+                game.rules
+              )
+          )
+      )
+    ).to.equal(false);
+    // One a person has is theirs to choose.
+    expect(
+      await wars(({ game, player }) =>
+        game.clients.register(new Client(player))
+      )
+    ).to.equal(false);
+  });
+
+  it('should be thought better of if they’ve become friends meanwhile', async (): Promise<void> => {
+    const { begin, game, player, rival } = await setUp();
+
+    plan(player, rival, 'limited', game);
+    remember(game, player, rival, 'GiveHelp', 40);
+    begin(player, 7);
+    expect(areEnemies(player, rival, game)).to.equal(false);
+    expect(planFor(player, rival, game)).to.equal(null);
+  });
+
+  it('should be thought better of if they’ve grown too strong meanwhile', async (): Promise<void> => {
+    const { begin, game, place, player, rival } = await setUp();
+
+    plan(player, rival, 'limited', game);
+    Array.from({ length: 12 }, () => place(Swordman, rival, 6, 3));
+    begin(player, 7);
+    expect(areEnemies(player, rival, game)).to.equal(false);
+    expect(planFor(player, rival, game)).to.equal(null);
+  });
+
+  it('should be worth more the less they’re liked', async (): Promise<void> => {
+    const { game, player, rival } = await play(),
+      before = warWorth(player, rival, game);
+
+    expect(attitudeLevel(player, rival, game)).to.equal('Pleased');
+    remember(game, player, rival, 'DeclaredWar', 6);
+    expect(attitudeLevel(player, rival, game)).to.equal('Furious');
+    expect(warWorth(player, rival, game)).to.equal(before * 8);
+  });
+
+  it('should be talked about sooner by whoever’s losing', async (): Promise<void> => {
+    const { begin, game, player, rival } = await play();
+
+    goToWar(rival, player, game);
+    begin(player, 4);
+    expect(willTalk(player, rival, game)).to.equal(false);
+    remember(game, rival, player, WAR_SUCCESS, 40);
+    expect(willTalk(player, rival, game)).to.equal(true);
+  });
+
+  it('should go on where whoever needs peace more can’t pay for it', async (): Promise<void> => {
+    const { begin, game, luck, place, player, rival } = await play();
+
+    [1, 2, 3, 4, 5, 6].forEach(() => place(Swordman, player, 2, 3));
+    goToWar(rival, player, game);
+    Array.from({ length: 20 }, () =>
+      [player, rival].forEach((each) => begin(each))
+    );
+    [player, rival].forEach((each) =>
+      game.playerTreasuries.getByPlayerAndType(each, Gold).set(0)
+    );
+    luck(0);
+    alone(game, TurnStart, 'player/turn-start/wars', player);
+    expect(areEnemies(player, rival, game)).to.equal(true);
+  });
+
+  it('should not be declared again for ten turns after a peace', async (): Promise<void> => {
+    const { game, player, rival } = await play();
+
+    expect(mayDeclareWar(player, rival, game)).to.equal(true);
+    goToWar(player, rival, game);
+    expect(mayDeclareWar(player, rival, game)).to.equal(false);
+    endWar(player, rival, game);
+    expect(areEnemies(player, rival, game)).to.equal(false);
+    expect(mayDeclareWar(rival, player, game)).to.equal(false);
+    Array.from({ length: 10 }, () => game.turn.increment());
+    expect(mayDeclareWar(rival, player, game)).to.equal(true);
+  });
+
+  it('should end once both will talk, with whoever needs it more paying', async (): Promise<void> => {
+    const { begin, game, luck, place, player, rival } = await play(),
+      gold = (each: Player) =>
+        game.playerTreasuries.getByPlayerAndType(each, Gold);
+
+    [1, 2, 3, 4, 5, 6].forEach(() => place(Swordman, player, 2, 3));
+    goToWar(rival, player, game);
+    [player, rival].forEach((each) => gold(each).set(1000));
+    luck(0);
+    begin(player);
+    // Nobody's ready to hear of it yet.
+    expect(willTalk(player, rival, game)).to.equal(false);
+    expect(areEnemies(player, rival, game)).to.equal(true);
+    luck(0.999);
+    Array.from({ length: 20 }, () =>
+      [player, rival].forEach((each) => begin(each))
+    );
+    expect(willTalk(player, rival, game)).to.equal(true);
+
+    const before = gold(rival).value() + gold(player).value();
+
+    luck(0);
+    alone(game, TurnStart, 'player/turn-start/wars', player);
+    expect(areEnemies(player, rival, game)).to.equal(false);
+    expect(gold(rival).value() + gold(player).value()).to.equal(before);
+    expect(gold(player).value()).to.be.greaterThan(gold(rival).value());
+  });
+});
+
+describe('open borders between computer players', (): void => {
+  const setUp = async () => {
+    const played = await play(),
+      { game, learn, player } = played;
+
+    learn(player, 'Writing');
+
+    return {
+      ...played,
+      meet: (): void =>
+        alone(game, TurnStart, 'player/turn-start/open-borders', player),
+    };
+  };
+
+  it('should open once one of them has Writing, and both would', async (): Promise<void> => {
+    const { begin, game, luck, meet, player, rival, why } = await setUp();
+
+    luck(0);
+    meet();
+    expect(haveOpenBorders(player, rival, game)).to.equal(true);
+    expect(game.extension(agreements).length).to.equal(1);
+    luck(0.999);
+    begin(player, 25);
+    expect(why('open-borders')).to.equal(1);
+    // It goes on for as long as they both like.
+    expect(haveOpenBorders(player, rival, game)).to.equal(true);
+  });
+
+  it('should stay closed without it, or where a person has to be asked', async (): Promise<void> => {
+    const without = await play();
+
+    without.luck(0);
+    without.begin(without.player);
+    expect(
+      haveOpenBorders(without.player, without.rival, without.game)
+    ).to.equal(false);
+
+    const { game, luck, meet, player, rival } = await setUp();
+
+    game.clients.register(new Client(rival));
+    luck(0);
+    meet();
+    expect(haveOpenBorders(player, rival, game)).to.equal(false);
+  });
+
+  it('should close to somebody they mean to fight, who’ll remember it', async (): Promise<void> => {
+    const { game, luck, meet, player, rival } = await setUp();
+
+    luck(0);
+    meet();
+    plan(player, rival, 'total', game);
+    meet();
+    // Not until the ten turns they agreed are up.
+    expect(haveOpenBorders(player, rival, game)).to.equal(true);
+    Array.from({ length: 10 }, () => game.turn.increment());
+    meet();
+    expect(haveOpenBorders(player, rival, game)).to.equal(false);
+    expect(remembered(game, rival, player, 'CancelledOpenBorders')).to.equal(1);
+    expect(remembered(game, player, rival, 'CancelledOpenBorders')).to.equal(0);
+  });
+
+  it('should end when there’s a war, which nobody broke them off for', async (): Promise<void> => {
+    const { game, luck, meet, player, rival } = await setUp();
+
+    luck(0);
+    meet();
+    goToWar(rival, player, game);
+    expect(haveOpenBorders(player, rival, game)).to.equal(false);
+    expect(remembered(game, player, rival, 'CancelledOpenBorders')).to.equal(0);
+  });
+});
+
+describe('a game saved and loaded', (): void => {
+  it('should have everybody feel, and mean to do, as they did', async (): Promise<void> => {
+    const { begin, game, player, rival } = await play(
+      {},
+      () => new Grassland()
+    );
+
+    begin(player, 3);
+    remember(game, player, rival, 'DeclaredWar', 2);
+    plan(player, rival, 'limited', game);
+
+    const loaded = reload(game, register),
+      [ours, theirs] = [player, rival].map(
+        (each) =>
+          loaded.players.entries().find((other) => other.id() === each.id())!
+      );
+
+    expect(remembered(loaded, ours, theirs, TURNS.peace)).to.equal(3);
+    expect(attitudeReasons(ours, theirs, loaded)).to.eql(
+      attitudeReasons(player, rival, game)
+    );
+    expect(planFor(ours, theirs, loaded)?.aim()).to.equal('limited');
+    expect(planFor(ours, theirs, loaded)?.value()).to.equal(
+      planFor(player, rival, game)?.value()
+    );
+  });
+});

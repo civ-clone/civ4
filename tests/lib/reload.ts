@@ -1,3 +1,5 @@
+import Contact from '@civ-clone/base-diplomacy-interaction-contact/Contact';
+import { Peace } from '@civ-clone/library-diplomacy/Declarations';
 import { Game, defaultGame } from '@civ-clone/core-game';
 import { Gold } from '../../city/Yields';
 import { Grassland } from '../../world/Terrains';
@@ -22,15 +24,20 @@ const known = (each: Game): Game => {
         ...all.filter((entry: unknown) => !registry.includes(entry))
       );
     });
-  each.classes.register(Gold, Grassland, Road, TileOwner);
+  each.classes.register(Contact, Gold, Grassland, Peace, Road, TileOwner);
   registerClasses(each);
 
   return each;
 };
 
-/** `game`, saved and loaded again. */
-export const reload = (game: Game): Game => {
+/** `game`, saved and loaded again, by one with the rules of `also` besides. */
+export const reload = (
+  game: Game,
+  also: (game: Game) => void = () => {}
+): Game => {
   const loaded = withRules(new Game());
+
+  also(loaded);
 
   [game, loaded].forEach((each) =>
     each.engine.registerPlugins({ '@civ-clone/civ4': '0.1.0' } as any)
