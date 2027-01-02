@@ -54,6 +54,7 @@ import SeaWork from '../../lib/SeaWork';
 import { WorkBoat, Workers } from '../../../unit/Units';
 import Yield from '@civ-clone/core-yield/Yield';
 import { areEnemies } from '../../../diplomacy/lib/enemies';
+import { isEnvoy, missionWorth, missionsFrom } from '../../lib/missions';
 import { buildingScore } from '../../lib/buildingWorth';
 import { hidesNationality } from '../../../unit/lib/territory';
 import {
@@ -76,6 +77,15 @@ const ESCORT = 20;
 
 /** And soldiers for a siege, with none yet. */
 const SOLDIERS = 12;
+
+/** The most of each kind of Missionary and Executive to have at once. */
+const MOST_ENVOYS = 2;
+
+const isEnvoyType = (UnitType: typeof Unit): boolean => {
+  const entry = unitEntry(UnitType);
+
+  return entry !== null && isEnvoy(entry);
+};
 
 /** And a nuclear weapon, once it has thought of it: one time of asking in so many. */
 const NUCLEAR_WEAPONS = 12,
@@ -177,6 +187,37 @@ export const getRules = (
           wanted: settling.workersWanted(player),
         };
       })
+    ),
+    // Somebody for a city to send with its religion or its corporation, while there's anywhere that could do with them.
+    new UnitsWanted(
+      'civ4-computer-player:city/units-wanted/envoys',
+      new Criterion((city: City, offers: readonly UnitOffer[]): boolean =>
+        offers.some(({ unit }) => isEnvoyType(unit))
+      ),
+      new Effect(
+        (city: City, offers: readonly UnitOffer[]): UnitWanted | null => {
+          const player = city.player(),
+            wanted = offers
+              .filter(({ unit }) => isEnvoyType(unit))
+              .map(({ unit }) => {
+                const entry = unitEntry(unit)!,
+                  missions = missionsFrom(city.tile(), player, entry, game);
+
+                return {
+                  unit,
+                  need: missionWorth(player, entry, missions, game),
+                  have: countOf(player, unit),
+                  wanted: Math.min(MOST_ENVOYS, missions.length),
+                };
+              });
+
+          return (
+            wanted
+              .filter(({ have, wanted }) => have < wanted)
+              .sort((one, other) => other.need - one.need)[0] ?? null
+          );
+        }
+      )
     ),
     // Strength tells by far more than its own amount in a battle, so a few who are strong are worth more than many who aren't.
     new UnitWorth(

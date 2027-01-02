@@ -5,6 +5,7 @@ import { Game } from '@civ-clone/core-game';
 import { Palace } from '../../buildings/Buildings';
 import World from '@civ-clone/core-world/World';
 import { apart } from '../../world/lib/apart';
+import { branchesCost } from '../../corporations/lib/upkeep';
 import { capitalOf } from '@civ-clone/base-city-improvement-rules/lib/capitalChanged';
 import { defines } from '../../tables/defines';
 import { inDisorder } from '../../city/lib/inDisorder';
@@ -118,6 +119,16 @@ const coloniesIn = (
   );
 };
 
+/** In percent, how much of what `city` would cost by itself it does, for what's been built there. */
+export const maintenancePercent = (city: City, game: Game): number =>
+  Math.max(
+    0,
+    workingIn(city, game).reduce(
+      (total, { entry }) => total + (entry.maintenanceModifier ?? 0),
+      100
+    )
+  );
+
 /** What `city` costs its player a turn, in hundredths of a gold: nothing while it does nothing, or is celebrating. */
 export const maintenanceOf = (city: City, game: Game): number => {
   if (isCelebrating(city, game) || inDisorder(city, [], game)) {
@@ -130,14 +141,9 @@ export const maintenanceOf = (city: City, game: Game): number => {
   return times(
     distance +
       numbersIn(city, size, game) +
-      coloniesIn(city, size, distance, game),
-    Math.max(
-      0,
-      workingIn(city, game).reduce(
-        (total, { entry }) => total + (entry.maintenanceModifier ?? 0),
-        100
-      )
-    )
+      coloniesIn(city, size, distance, game) +
+      branchesCost(city, game),
+    maintenancePercent(city, game)
   );
 };
 

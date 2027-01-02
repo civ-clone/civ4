@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.construct = exports.buildingsFor = void 0;
+exports.construct = exports.buildingsFor = exports.buildable = void 0;
 const buildingTable_1 = require("../../buildings/buildingTable");
 const Build_1 = require("@civ-clone/core-city-build/Rules/Build");
 const buildRulesFor_1 = require("@civ-clone/core-city-build/lib/buildRulesFor");
@@ -9,17 +9,21 @@ const unitTable_1 = require("../../unit/unitTable");
 const mayStand = (city, { building }, { rules }) => (0, buildRulesFor_1.buildRulesFor)(rules.get(Build_1.default), building)
     .filter((rule) => rule.validate(city, building))
     .every((rule) => rule.process(city, building).validate());
-/** What `unit` could put up in the city it's in, if that's its player's. Not a corporation's headquarters yet. */
-const buildingsFor = (unit, game) => {
+/** What `unit` could put up in `city`, which is its player's, were it there. */
+const buildable = (unit, city, game) => {
     var _a, _b;
+    return Object.keys((_b = (_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.buildings) !== null && _b !== void 0 ? _b : {})
+        .map(buildingTable_1.buildingCalled)
+        .filter((known) => mayStand(city, known, game))
+        .map(({ building }) => building);
+};
+exports.buildable = buildable;
+/** What `unit` could put up in the city it's in, if that's its player's. */
+const buildingsFor = (unit, game) => {
     const city = game.cities.getByTile(unit.tile());
     return city === null || city.destroyed() || city.player() !== unit.player()
         ? []
-        : Object.keys((_b = (_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.buildings) !== null && _b !== void 0 ? _b : {})
-            .map(buildingTable_1.buildingCalled)
-            .filter((known) => known.entry.foundsCorporation === undefined &&
-            mayStand(city, known, game))
-            .map(({ building }) => building);
+        : (0, exports.buildable)(unit, city, game);
 };
 exports.buildingsFor = buildingsFor;
 /** `unit` puts up `building`, and is used up by it. */

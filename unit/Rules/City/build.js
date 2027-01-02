@@ -1,6 +1,8 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getRules = void 0;
+const corporationTable_1 = require("../../../corporations/corporationTable");
+const corporations_1 = require("../../../corporations/lib/corporations");
 const buildingTable_1 = require("../../../buildings/buildingTable");
 const buildings_1 = require("../../../buildings/lib/buildings");
 const civics_1 = require("../../../civics/lib/civics");
@@ -22,6 +24,9 @@ const getRules = (game) => {
         rule('site', (known, city) => (0, training_1.isTrainingGround)(known, city, game)),
         rule('religion', ({ entry }, city) => entry.prereqReligion === undefined ||
             (0, religions_1.hasReligion)(city, entry.prereqReligion, game)),
+        // Wherever theirs has a branch that's doing something.
+        rule('corporation', ({ entry }, city) => entry.prereqCorporation === undefined ||
+            (0, corporations_1.isActiveIn)(city, (0, corporationTable_1.corporationCalled)(entry.prereqCorporation), game)),
         rule('building', ({ entry }, city) => {
             if (entry.prereqBuilding === undefined) {
                 return true;

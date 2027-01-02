@@ -17,7 +17,18 @@ const mayStand = (
     .filter((rule: Build) => rule.validate(city, building as never))
     .every((rule: Build) => rule.process(city, building as never).validate());
 
-/** What `unit` could put up in the city it's in, if that's its player's. Not a corporation's headquarters yet. */
+/** What `unit` could put up in `city`, which is its player's, were it there. */
+export const buildable = (
+  unit: Unit,
+  city: City,
+  game: Pick<Game, 'rules'>
+): (typeof CityImprovement)[] =>
+  Object.keys(unitEntry(unit)?.buildings ?? {})
+    .map(buildingCalled)
+    .filter((known) => mayStand(city, known, game))
+    .map(({ building }) => building);
+
+/** What `unit` could put up in the city it's in, if that's its player's. */
 export const buildingsFor = (
   unit: Unit,
   game: Pick<Game, 'cities' | 'rules'>
@@ -26,14 +37,7 @@ export const buildingsFor = (
 
   return city === null || city.destroyed() || city.player() !== unit.player()
     ? []
-    : Object.keys(unitEntry(unit)?.buildings ?? {})
-        .map(buildingCalled)
-        .filter(
-          (known) =>
-            known.entry.foundsCorporation === undefined &&
-            mayStand(city, known, game)
-        )
-        .map(({ building }) => building);
+    : buildable(unit, city, game);
 };
 
 /** `unit` puts up `building`, and is used up by it. */

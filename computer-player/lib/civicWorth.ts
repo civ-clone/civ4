@@ -1,3 +1,9 @@
+import {
+  branchesToCome,
+  branchesWorth,
+  paidForBranches,
+  paidFromAbroad,
+} from './branches';
 import { Production, Trade } from '../../world/Yields';
 import { CivicEntry } from '../../tables/civics';
 import { Game } from '@civ-clone/core-game';
@@ -96,6 +102,17 @@ export const civicWorth = (
       100 +
     (civic.nonStateReligionHappiness ?? 0) * full -
     (civic.goldPerMilitaryUnit ?? 0) * soldiers -
+    (civic.noCorporations
+      ? branchesWorth(player, game) +
+        paidFromAbroad(player, game) +
+        // Those take a while, and a good many Executives.
+        branchesToCome(player, game) / 2
+      : civic.noForeignCorporations
+      ? branchesWorth(player, game, true)
+      : 0) -
+    ((civic.corporationMaintenanceModifier ?? 0) *
+      paidForBranches(player, game)) /
+      100 -
     upkeepOf(player, civic, game)
   );
 };

@@ -10,6 +10,8 @@ import StrategyPriority from '@civ-clone/core-strategy/Rules/Priority';
 import { RESERVE, RESERVE_PER_CITY } from './Rules/Player/ruling';
 import UpgradeUnits from '@civ-clone/base-unit-action-upgrade/Strategies/UpgradeUnits';
 import registerGreatPeople from './greatPeople';
+import Envoys from './Strategies/Envoys';
+import Founders from './Strategies/Founders';
 import NuclearWeapons from './Strategies/NuclearWeapons';
 import Refuge from './Strategies/Refuge';
 import SeaWorkers from './Strategies/SeaWorkers';
@@ -32,9 +34,15 @@ export const register = (game: Game): void => {
     new StrategyPriority(
       'civ4-computer-player:strategy/priority/errands-first',
       new Criterion((action: PlayerAction, strategy: Strategy): boolean =>
-        [Escorts, NuclearWeapons, Refuge, SeaWorkers, Sieges].some(
-          (Type) => strategy instanceof Type
-        )
+        [
+          Envoys,
+          Escorts,
+          Founders,
+          NuclearWeapons,
+          Refuge,
+          SeaWorkers,
+          Sieges,
+        ].some((Type) => strategy instanceof Type)
       ),
       new Effect(() => new High())
     ),
@@ -52,6 +60,7 @@ export const register = (game: Game): void => {
     ...ruling(game)
   );
   game.strategies.register(
+    new Envoys(game),
     new Escorts(game),
     new NuclearWeapons(game),
     new Refuge(game),

@@ -6,6 +6,8 @@ const Build_1 = require("@civ-clone/core-city-build/Rules/Build");
 const buildingTable_1 = require("../../buildingTable");
 const buildings_1 = require("../../lib/buildings");
 const religions_1 = require("../../../religion/lib/religions");
+const corporationTable_1 = require("../../../corporations/corporationTable");
+const found_1 = require("../../../corporations/lib/found");
 const onTile_1 = require("../../../world/lib/onTile");
 const Criterion_1 = require("@civ-clone/core-rule/Criterion");
 const Effect_1 = require("@civ-clone/core-rule/Effect");
@@ -88,6 +90,12 @@ const getRules = (game) => [
             ...(entry.holyCity !== undefined
                 ? [
                     rule('holy-city', (city) => (0, religions_1.isHolyCity)(city, (0, religionTable_1.religionCalled)(entry.holyCity), game)),
+                ]
+                : []),
+            // A corporation's are its headquarters, where there's something for it to work with.
+            ...(entry.foundsCorporation !== undefined
+                ? [
+                    rule('corporation', (city) => (0, found_1.mayBeFoundedIn)(city, (0, corporationTable_1.corporationCalled)(entry.foundsCorporation), game)),
                 ]
                 : []),
             ...(entry.governmentCenter

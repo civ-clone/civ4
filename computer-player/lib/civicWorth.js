@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.civicWorth = void 0;
+const branches_1 = require("./branches");
 const Yields_1 = require("../../world/Yields");
 const Yields_2 = require("../../city/Yields");
 const civilizations_1 = require("@civ-clone/base-game-end/lib/civilizations");
@@ -19,7 +20,7 @@ const FAVOURITE = 4;
  *  gives, by what they have for it to work on, less what it costs. Hurrying is worth nothing, as they don't. Ours, not how the original's decide.
  */
 const civicWorth = (player, civic, game) => {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1, _2;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1, _2, _3;
     const cities = game.cities.getByPlayer(player), made = cities.map((city) => city.yields()), amounts = (Type) => made.map((yields) => (0, reduceYields_1.reduceYield)(yields, Type)), total = (values) => values.reduce((sum, value) => sum + value, 0), production = amounts(Yields_1.Production), commerce = amounts(Yields_1.Trade), full = made.filter((yields) => (0, room_1.roomFor)(yields) <= 1).length, warring = (0, civilizations_1.civilizations)(game.players.entries(), game.rules).some((other) => other !== player && (0, enemies_1.areEnemies)(player, other, game)), soldiers = game.units
         .getByPlayer(player)
         .filter((unit) => { var _a; return (_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.militarySupport; }).length, worked = cities
@@ -69,6 +70,17 @@ const civicWorth = (player, civic, game) => {
             100 +
         ((_1 = civic.nonStateReligionHappiness) !== null && _1 !== void 0 ? _1 : 0) * full -
         ((_2 = civic.goldPerMilitaryUnit) !== null && _2 !== void 0 ? _2 : 0) * soldiers -
+        (civic.noCorporations
+            ? (0, branches_1.branchesWorth)(player, game) +
+                (0, branches_1.paidFromAbroad)(player, game) +
+                // Those take a while, and a good many Executives.
+                (0, branches_1.branchesToCome)(player, game) / 2
+            : civic.noForeignCorporations
+                ? (0, branches_1.branchesWorth)(player, game, true)
+                : 0) -
+        (((_3 = civic.corporationMaintenanceModifier) !== null && _3 !== void 0 ? _3 : 0) *
+            (0, branches_1.paidForBranches)(player, game)) /
+            100 -
         (0, upkeep_1.upkeepOf)(player, civic, game));
 };
 exports.civicWorth = civicWorth;

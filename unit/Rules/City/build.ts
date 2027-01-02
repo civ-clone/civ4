@@ -1,3 +1,5 @@
+import { corporationCalled } from '../../../corporations/corporationTable';
+import { isActiveIn } from '../../../corporations/lib/corporations';
 import { buildingCalled } from '../../../buildings/buildingTable';
 import { buildingsIn } from '../../../buildings/lib/buildings';
 import { hasCivic } from '../../../civics/lib/civics';
@@ -47,6 +49,13 @@ export const getRules = (game: Game): Build[] => {
       ({ entry }, city) =>
         entry.prereqReligion === undefined ||
         hasReligion(city, entry.prereqReligion, game)
+    ),
+    // Wherever theirs has a branch that's doing something.
+    rule(
+      'corporation',
+      ({ entry }, city) =>
+        entry.prereqCorporation === undefined ||
+        isActiveIn(city, corporationCalled(entry.prereqCorporation), game)
     ),
     rule('building', ({ entry }, city) => {
       if (entry.prereqBuilding === undefined) {
