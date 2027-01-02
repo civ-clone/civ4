@@ -1000,18 +1000,8 @@ describe('an attack on somebody at peace', (): void => {
   });
 
   it('should wait on their land and in their cities, too', async (): Promise<void> => {
-    const {
-        at,
-        attacker,
-        begin,
-        found,
-        game,
-        offered,
-        place,
-        player,
-        rival,
-        theirs,
-      } = await setUp(),
+    const { at, attacker, found, game, offered, place, player, rival, theirs } =
+        await setUp(),
       besieger = place(Swordman, player, 5, 5);
 
     found(rival, 6, 5);
@@ -1021,11 +1011,9 @@ describe('an attack on somebody at peace', (): void => {
     expect(offered(besieger, 6, 5)).not.to.include('SneakCaptureCity');
     expect(offered(attacker, 4, 4)).not.to.include('SneakMove');
     expect(offered(attacker, 4, 4)).to.include('AbortMove');
-    begin(player, 10);
-    // The first was sent home meanwhile, off what's theirs.
-    expect(offered(place(Swordman, player, 5, 5), 6, 5)).to.include(
-      'SneakCaptureCity'
-    );
+    // Ten turns on, with everything where it was.
+    setRemembered(game, player, rival, TURNS.peace, 10);
+    expect(offered(besieger, 6, 5)).to.include('SneakCaptureCity');
     expect(offered(attacker, 4, 4)).to.include('SneakMove');
   });
 });
