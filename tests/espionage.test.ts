@@ -20,7 +20,7 @@ import {
   Colosseum,
   SecurityBureau,
 } from '../buildings/Buildings';
-import { Espionage, Gold } from '../city/Yields';
+import { Espionage, Food, Gold } from '../city/Yields';
 import {
   Galleon,
   Galley,
@@ -82,6 +82,7 @@ import { play as playOn } from './lib/play';
 import { playerReligions } from '../religion/PlayerReligion';
 import { foundedReligions } from '@civ-clone/core-religion/FoundedReligion';
 import { register as registerDiplomacy } from '../diplomacy/registerRules';
+import { register as registerPlayer } from '../player/registerRules';
 import { religionCalled } from '../religion/religionTable';
 import { reload } from './lib/reload';
 import { remembered } from '@civ-clone/base-attitude';
@@ -178,12 +179,17 @@ describe('espionage points', (): void => {
     expect(pointsAgainst(player, rival, game)).to.equal(7);
 
     new Courthouse(home, game.rules);
-    expect(
-      home
-        .yields()
-        .filter((each) => each instanceof Espionage)
-        .reduce((total, each) => total + each.value(), 0)
-    ).to.be.greaterThan(0);
+
+    const made = home
+      .yields()
+      .filter((each) => each instanceof Espionage)
+      .reduce((total, each) => total + each.value(), 0);
+
+    expect(made).to.be.greaterThan(0);
+    // As a real turn has it: cities bring in what they make, and then it's gathered.
+    registerPlayer(game);
+    start(player);
+    expect(pointsAgainst(player, rival, game)).to.equal(7 + Math.floor(made));
   });
 
   it('should go by what their player makes of each rival', async (): Promise<void> => {
@@ -874,7 +880,7 @@ describe('missions', (): void => {
       network = game.extension(spyNetworks).forPlayer(player),
       before = network.made();
 
-    game.rules.process(ProcessYield, new Espionage(5), home, []);
+    game.rules.process(ProcessYield, new Food(0), home, [new Espionage(5)]);
     expect(network.made() - before).to.equal(5);
     carryOut(spy, 'Counterespionage', null, game);
 
