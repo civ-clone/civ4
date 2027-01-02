@@ -6,8 +6,10 @@ import {
   withdrawal,
 } from '../../unit/lib/battle';
 import { CombatGame } from '../../unit/lib/modifiers';
+import { Game } from '@civ-clone/core-game';
 import Unit from '@civ-clone/core-unit/Unit';
 import { defines } from '../../tables/defines';
+import strength from '@civ-clone/core-unit/strength';
 
 /**
  * How likely `attacker` is to win or get away, if it takes `hitsToWin` rounds won to beat `defender` and
@@ -87,5 +89,16 @@ export const oddsOf = (
 
   return odds + (1 - odds) * (withdrawal(attacker, game) / 100);
 };
+
+/** How likely `unit` is to beat whoever of `others` is hardest for it to. */
+export const chanceAgainst = (unit: Unit, others: Unit[], game: Game): number =>
+  Math.min(
+    1,
+    ...others.map((other) => {
+      const [attack, defence] = strength(unit, other, game.rules);
+
+      return oddsOf(unit, other, attack.value(), defence.value(), game);
+    })
+  );
 
 export default oddsOf;

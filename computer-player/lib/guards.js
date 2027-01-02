@@ -7,12 +7,17 @@ const Types_1 = require("../../unit/Types");
 const Units_1 = require("../../unit/Units");
 const enemies_1 = require("../../diplomacy/lib/enemies");
 const seen_1 = require("@civ-clone/base-unit-seen/lib/seen");
+const unitTable_1 = require("../../unit/unitTable");
 /** How many guards a city has before it sends anybody away to found another: one to stay and one to go with them. */
 exports.GUARDS_TO_SETTLE = 2;
-/** Whether `unit` can hold a tile on land. */
-const isGuard = (unit) => unit instanceof Types_1.Land &&
-    unit.hasTrait(Fortifies_1.default) &&
-    unit.defence().value() > 0;
+/** Whether `unit` can hold a tile on land: those who explore are no match for anybody who'd come for it. */
+const isGuard = (unit) => {
+    var _a;
+    return unit instanceof Types_1.Land &&
+        unit.hasTrait(Fortifies_1.default) &&
+        ((_a = (0, unitTable_1.unitEntry)(unit)) === null || _a === void 0 ? void 0 : _a.combatType) !== 'Recon' &&
+        unit.defence().value() > 0;
+};
 exports.isGuard = isGuard;
 /** `player`'s guards on `tile`. */
 const guardsOn = (tile, player, { units }) => units

@@ -39,10 +39,12 @@ import Fortifies from '@civ-clone/base-unit-trait-fortifies/Fortifies';
 import { hasTrait } from '@civ-clone/core-unit/traits';
 import { GUARDS_TO_SETTLE, guardsOn } from '../../lib/guards';
 import {
+  isBatteryType,
   isSoldierType,
   siegeOf,
   soldiersOf,
   soldiersWanted,
+  wantsEngines,
   walkableFrom,
 } from '../../lib/sieges';
 import UnitWorth, {
@@ -253,9 +255,14 @@ export const getRules = (
                 Attack as unknown as typeof Yield,
                 unitEntry(unit)?.combat ?? 0
               ) / cost,
-            [best] = offers
+            soldiers = offers
               .filter(({ unit }) => isSoldierType(unit, game))
-              .sort((a, b) => worth(b) - worth(a));
+              .sort((a, b) => worth(b) - worth(a)),
+            // Worth less in a fight than others for what they cost, but it's they who get the others past walls.
+            engine = wantsEngines(city.player(), game)
+              ? soldiers.find(({ unit }) => isBatteryType(unit))
+              : undefined,
+            best = engine ?? soldiers[0];
 
           return best === undefined
             ? null

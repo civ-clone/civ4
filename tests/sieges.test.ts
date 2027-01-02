@@ -2,6 +2,7 @@ import {
   Archer,
   Catapult,
   Galley,
+  Gunship,
   HorseArcher,
   Infantry,
   Longbowman,
@@ -12,6 +13,9 @@ import {
 } from '../unit/Units';
 import { BombardCity } from '../unit/BombardCity';
 import { CityWalls } from '../buildings/Buildings';
+import { Hill } from '../world/TerrainFeatures';
+import { assaultOdds } from '../computer-player/lib/assault';
+import { chanceAgainst } from '../computer-player/lib/odds';
 import { Grassland, Mountains, Ocean } from '../world/Terrains';
 import City from '@civ-clone/core-city/City';
 import Contact from '@civ-clone/base-diplomacy-interaction-contact/Contact';
@@ -31,7 +35,9 @@ import { play as shared } from './lib/play';
 import { register as registerDiplomacy } from '../diplomacy/registerRules';
 import { register } from '../computer-player/registerRules';
 import {
+  FAIR_CHANCE,
   FEWEST,
+  GATHERING,
   LINGER,
   REST,
   canGo,
@@ -704,6 +710,176 @@ describe('an army at the gates', (): void => {
         army.every((unit) => unit.tile().x() === 2 && unit.tile().y() === 3)
       ).to.equal(true);
     }
+  });
+});
+
+describe('how an assault is judged', (): void => {
+  const grass = () => new Grassland(),
+    wide = { rows: 13, columns: 40 },
+    ways: [[number, number], [number, number]] = [
+      [2, 3],
+      [7, 3],
+    ],
+    isLost = (city: City, to: Player): boolean =>
+      city.destroyed() || city.player() === to;
+
+  it('should count what each wears down for the next, and fall on it all the same', async (): Promise<void> => {
+    const { at, game, pass, place, player, rival, theirs } = await play(
+      1,
+      grass,
+      wide,
+      ways
+    );
+
+    game.terrainFeatures.register(new Hill(at(7, 3).terrain()));
+    new CityWalls(theirs, game.rules);
+
+    const archer = place(Archer, rival, 7, 3),
+      army = Array.from({ length: 14 }, () => place(Swordman, player, 2, 3)),
+      odds = (soldiers: Unit[]): number =>
+        assaultOdds(soldiers, [archer], theirs, 0, game);
+
+    // None has a fair chance by itself, and all of them are sure of it.
+    expect(chanceAgainst(army[0], [archer], game)).to.be.below(FAIR_CHANCE);
+    expect(odds(army.slice(0, 1))).to.be.below(FAIR_CHANCE);
+    expect(odds(army)).to.equal(1);
+
+    for (let turn = 0; turn < 15 && !isLost(theirs, player); turn++) {
+      await pass();
+    }
+
+    expect(isLost(theirs, player)).to.equal(true);
+    expect(army.filter((unit) => !unit.destroyed()).length).to.be.at.least(8);
+  });
+
+  it('should see what siege engines do, and take nothing of the luck of the game', async (): Promise<void> => {
+    const { game, luck, place, player, rival, theirs } = await play(
+        1,
+        grass,
+        wide,
+        ways
+      ),
+      archers = [1, 2, 3].map(() => place(Archer, rival, 7, 3)),
+      swordsmen = [1, 2, 3].map(() => place(Swordman, player, 6, 3)),
+      catapults = [1, 2, 3].map(() => place(Catapult, player, 6, 3)),
+      odds = (soldiers: Unit[], worn = 0): number =>
+        assaultOdds(soldiers, archers, theirs, worn, game);
+
+    new CityWalls(theirs, game.rules);
+    expect(odds([...swordsmen, ...catapults])).to.be.above(
+      odds(swordsmen) + 0.25
+    );
+    // They never finish anybody off.
+    expect(odds(catapults)).to.equal(0);
+    expect(odds(swordsmen, 1)).to.be.above(odds(swordsmen));
+
+    luck(0);
+    const before = odds(swordsmen);
+
+    luck(0.999);
+    expect(odds(swordsmen)).to.equal(before);
+    expect(archers.every((unit) => unit.damage() === 0)).to.equal(true);
+  });
+
+  it('should leave what it is no match for, and take another city', async (): Promise<void> => {
+    const { found, game, pass, place, player, rival, theirs } = await play(
+        1,
+        grass,
+        wide,
+        ways
+      ),
+      other = found(rival, 9, 9),
+      army = [1, 2, 3, 4].map(() => place(Swordman, player, 2, 3));
+
+    [1, 2, 3, 4].forEach(() => place(Infantry, rival, 7, 3));
+    await pass();
+    expect(siegeOf(player, game)!.target === theirs).to.equal(true);
+    await pass();
+    // More than it asked for at first, as these weren't enough.
+    expect(soldiersWanted(player, game)).to.be.above(soldiersOf(player, game));
+
+    for (
+      let turn = 0;
+      turn < GATHERING + 20 && !isLost(other, player);
+      turn++
+    ) {
+      await pass();
+    }
+
+    expect(isLost(other, player)).to.equal(true);
+    expect(theirs.player() === rival).to.equal(true);
+    expect(army.some((unit) => unit.destroyed())).to.equal(false);
+  });
+
+  it('should train what brings walls down, and then those who go in', async (): Promise<void> => {
+    const { game, home, place, player, rival, theirs } = await play(
+        1,
+        grass,
+        wide,
+        ways
+      ),
+      trains = (): string[] =>
+        game.rules
+          .process(UnitsWanted, home, [
+            { cost: 40, unit: Swordman },
+            { cost: 50, unit: Catapult },
+            { cost: 1, unit: Gunship },
+          ] as any)
+          .filter((wanted) => wanted !== null)
+          .map((wanted) => wanted!.unit.name);
+
+    place(Archer, rival, 7, 3);
+    game.turn.increment();
+    expect(trains()).to.include('Swordman');
+    expect(trains()).not.to.include('Catapult');
+
+    new CityWalls(theirs, game.rules);
+    expect(trains()).to.include('Catapult');
+    place(Catapult, player, 2, 3);
+    place(Catapult, player, 2, 3);
+    expect(trains()).to.include('Swordman');
+    // They'd take no city.
+    expect(trains()).not.to.include('Gunship');
+  });
+
+  it('should leave no city to those who only explore', async (): Promise<void> => {
+    const { found, game, place, player } = await play(1, grass, wide, ways);
+
+    found(player, 2, 9);
+    place(Scout, player, 2, 9);
+
+    const army = [1, 2, 3].map(() => place(Swordman, player, 2, 9));
+
+    expect(army.filter((unit) => canGo(unit, game)).length).to.equal(2);
+  });
+
+  it('should turn back when few of them are left on the way', async (): Promise<void> => {
+    const { game, pass, place, player, rival } = await play(1, grass, wide, [
+        [2, 3],
+        [14, 3],
+      ]),
+      army = [1, 2, 3, 4, 5].map(() => place(Swordman, player, 2, 3));
+
+    place(Archer, rival, 14, 3);
+    await pass();
+    await pass();
+    expect(siegeOf(player, game)!.outside === null).to.equal(false);
+    army.slice(1).forEach((unit) => unit.destroy());
+    army[0].setBusy();
+    army[0].setActive(true);
+    await pass();
+    expect(siegeOf(player, game)!.outside).to.equal(null);
+  });
+
+  it('should send nobody by themselves who cannot take it', async (): Promise<void> => {
+    const { pass, place, player } = await play(1, grass, wide, ways),
+      gunships = [1, 2, 3, 4].map(() => place(Gunship, player, 2, 3));
+
+    for (let turn = 0; turn < 10; turn++) {
+      await pass();
+    }
+
+    expect(new Set(gunships.map(where))).to.eql(new Set(['2,3']));
   });
 });
 

@@ -1,4 +1,5 @@
 import { CombatGame } from '../../unit/lib/modifiers';
+import { Game } from '@civ-clone/core-game';
 import Unit from '@civ-clone/core-unit/Unit';
 /**
  * How likely `attacker` is to win or get away, if it takes `hitsToWin` rounds won to beat `defender` and
@@ -16,5 +17,11 @@ export declare const oddsOf: (
   attack: number,
   defence: number,
   game: CombatGame
+) => number;
+/** How likely `unit` is to beat whoever of `others` is hardest for it to. */
+export declare const chanceAgainst: (
+  unit: Unit,
+  others: Unit[],
+  game: Game
 ) => number;
 export default oddsOf;

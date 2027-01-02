@@ -16,19 +16,19 @@ import { apart } from '../../world/lib/apart';
 import isBarbarian from '@civ-clone/base-civilization-barbarian/isBarbarian';
 import { isSeenBy } from '@civ-clone/base-unit-seen/lib/seen';
 import { isAttackerBy } from '@civ-clone/base-strategy-ai/Rules/Attacker';
-import { oddsOf } from './odds';
+import { assaultOdds } from './assault';
+import { cityDefence } from '../../culture/lib/defence';
 import { unitEntry } from '../../unit/unitTable';
-import strength from '@civ-clone/core-unit/strength';
 
 /** The fewest who go for a city that's held. */
 export const FEWEST = 3;
 
-/** How many turns they wait for more, once there are as many of them as of those who hold it and one more. */
-export const PATIENCE = 12;
+/** How many turns they gather for a city before they look for another to go for. */
+export const GATHERING = 30;
 
 /**
  * And how many outside the city, once the walls are down and all of them are there, before they fall on it with no more
- *  than a fair chance. After twice as many they go back for more.
+ *  than an even chance. After twice as many they go back for more.
  */
 export const LINGER = 5;
 
@@ -41,7 +41,13 @@ export const REST = 20;
 /** How much of itself a soldier has left, or it rests first. */
 export const FIT = 0.6;
 
-/** The chance at which one of them goes on with an assault that has begun. */
+/** How likely all of them together are to take a city, before they set out for it or fall on it. */
+export const LIKELY = 0.75;
+
+/** And once they've waited there, or the assault has begun. */
+export const EVEN = 0.5;
+
+/** The chance at which one of them goes on by itself with an assault that has begun. */
 export const FAIR_CHANCE = 0.3;
 
 /**
@@ -72,6 +78,8 @@ export type Siege = {
   target: City;
   /** The turn before which they don't set out again. */
   waits: number;
+  /** How many of them set out. */
+  strong: number;
   /** How many tiles it is from `camp` to `outside`, by the way they go. */
   way: number;
 };
@@ -189,17 +197,6 @@ export const foesOn = (tile: Tile, player: Player, game: Game): Unit[] => {
     : [];
 };
 
-/** How likely `unit` is to beat whoever of `others` is hardest for it to. */
-export const chanceAgainst = (unit: Unit, others: Unit[], game: Game): number =>
-  Math.min(
-    1,
-    ...others.map((other) => {
-      const [attack, defence] = strength(unit, other, game.rules);
-
-      return oddsOf(unit, other, attack.value(), defence.value(), game);
-    })
-  );
-
 /** The soldiers of `player`'s on `tile` that could go on from it. */
 export const gatheredOn = (tile: Tile, player: Player, game: Game): Unit[] => {
   const isInCity = game.cities.getByTile(tile) !== null,
@@ -234,43 +231,36 @@ export const gatheredAround = (
 
 /** Whether `unit` can bring walls down. */
 export const isBattery = (unit: Unit): boolean =>
-  (unitEntry(unit.constructor as typeof Unit)?.bombardRate ?? 0) > 0;
+  isBatteryType(unit.constructor as typeof Unit);
 
-/** Whether `unit` is there to wear down all who hold a city, whatever becomes of it. */
-export const isSiegeEngine = (unit: Unit): boolean =>
-  unitEntry(unit.constructor as typeof Unit)?.combatType === 'Siege';
+/** What a city may still add to its defence, in percent, once its walls have been brought down far enough. */
+const LOW_WALLS = 10;
+
+/** Whether `target`'s walls still add much to its defence. */
+export const hasWalls = (target: City, game: Game): boolean =>
+  cityDefence(target, true, game) > LOW_WALLS;
 
 /**
- * Whether `soldiers` of `player`'s are enough to take `siege`'s city: one of them is likely to win for each who holds it.
- *  Or, once they've waited long enough, more of them than hold it have a fair chance: before they set out with what
- *  brings walls down, nobody can tell, as it's the walls that make it hard.
+ * Whether `soldiers` of `player`'s are as likely as `chance` to take `target` between them: with its walls down first, if
+ *  `isBattered` and there's somebody with them to do it.
  */
 export const areEnough = (
   soldiers: Unit[],
-  { outside, target }: Siege,
+  target: City,
   player: Player,
   game: Game,
-  isPatient: boolean
-): boolean => {
-  const others = holding(target.tile(), player, game);
-
-  if (others.length === 0) {
-    return soldiers.length > 0;
-  }
-
-  const chances = soldiers.map((unit) => chanceAgainst(unit, others, game));
-
-  return (
-    chances.reduce((total, chance) => total + chance, 0) >= others.length ||
-    (isPatient &&
-      soldiers.filter(
-        (unit, index) =>
-          isSiegeEngine(unit) ||
-          chances[index]! >= FAIR_CHANCE ||
-          (outside === null && soldiers.some(isBattery))
-      ).length > others.length)
-  );
-};
+  chance: number,
+  isBattered = false
+): boolean =>
+  assaultOdds(
+    soldiers,
+    holding(target.tile(), player, game),
+    target,
+    isBattered && hasWalls(target, game) && soldiers.some(isBattery)
+      ? 1 - LOW_WALLS / cityDefence(target, true, game)
+      : 0,
+    game
+  ) >= chance;
 
 /** Whether those gathered in camp are enough to set out. Each of them asks, and it's no small sum: no fewer than were too few this turn will do. */
 export const canSetOut = (
@@ -279,7 +269,7 @@ export const canSetOut = (
   game: Game
 ): boolean => {
   const turn = game.turn.value(),
-    { judged, since, target, waits } = siege,
+    { judged, target, waits } = siege,
     soldiers = gatheredOn(siege.camp.tile(), player, game);
 
   if (
@@ -292,13 +282,7 @@ export const canSetOut = (
     return false;
   }
 
-  const isEnough = areEnough(
-    soldiers,
-    siege,
-    player,
-    game,
-    turn - since >= PATIENCE
-  );
+  const isEnough = areEnough(soldiers, target, player, game, LIKELY, true);
 
   siege.judged = isEnough ? null : { turn, soldiers: soldiers.length };
 
@@ -405,11 +389,22 @@ export const siegeOf = (player: Player, game: Game): Siege | null => {
     targets = targetsOf(player, game),
     isRested = ([city]: [City, City]): boolean =>
       turn - (givenUp.get(city) ?? -Infinity) >= REST,
-    kept = targets.find(([city]) => city === known?.target),
-    chosen =
-      kept !== undefined && (isRested(kept) || known!.outside !== null)
-        ? kept
-        : targets.find(isRested) ?? kept ?? targets[0];
+    kept = targets.find(([city]) => city === known?.target);
+
+  // They've gathered long enough for what they're no match for.
+  if (
+    kept !== undefined &&
+    known!.outside === null &&
+    turn - known!.since >= GATHERING
+  ) {
+    givenUp.set(known!.target, turn);
+    known!.since = turn;
+  }
+
+  const chosen =
+    kept !== undefined && (isRested(kept) || known!.outside !== null)
+      ? kept
+      : targets.find(isRested) ?? kept ?? targets[0];
 
   if (chosen === undefined) {
     sieges.set(player, { siege: null, turn, givenUp });
@@ -433,6 +428,7 @@ export const siegeOf = (player: Player, game: Game): Siege | null => {
             outside: null,
             since: turn,
             stormed: null,
+            strong: 0,
             target,
             waits: turn,
             way: 0,
@@ -440,6 +436,12 @@ export const siegeOf = (player: Player, game: Game): Siege | null => {
 
   // Founded or taken since, or the last one lost: it's nothing to those who are on their way.
   siege.camp = camp;
+
+  // Only once there's a war can they be too few for it.
+  if (!isOpen(siege, player, game)) {
+    siege.since = turn;
+  }
+
   sieges.set(player, { siege, turn, givenUp });
 
   return siege;
@@ -453,6 +455,7 @@ export const setOut = (
   game: Game
 ): void => {
   siege.army = new Set(gatheredOn(siege.camp.tile(), player, game));
+  siege.strong = siege.army.size;
   siege.arrived = null;
   siege.expected = null;
   siege.judged = null;
@@ -500,15 +503,16 @@ export const isReady = (
   );
 };
 
-/** Whether nothing will come of it: none of them is left, they can't get there, or they're too few now that they have. */
+/** Whether nothing will come of it: none of them is left, or too few on the way, they can't get there, or they're too few now that they have. */
 export const isHopeless = (siege: Siege, game: Game): boolean => {
   const turn = game.turn.value(),
-    { arrived, expected, left, open, stormed, way } = siege;
+    { arrived, expected, left, open, stormed, way } = siege,
+    strong = armyOf(siege, game).length;
 
   return (
-    armyOf(siege, game).length === 0 ||
+    strong === 0 ||
     (arrived === null
-      ? turn - left > LINGER * 2 + 2 * way
+      ? strong * 2 < siege.strong || turn - left > LINGER * 2 + 2 * way
       : open !== null &&
         turn - Math.max(open, stormed ?? open, expected ?? open) > LINGER * 2)
   );
@@ -526,33 +530,40 @@ export const isSoldierType = (
   UnitType: typeof Unit,
   { rules }: Pick<Game, 'rules'>
 ): boolean => {
-  const { combat = 0, domain } = unitEntry(UnitType) ?? {};
+  const { combat = 0, domain, noCapture } = unitEntry(UnitType) ?? {};
 
   return (
     domain === 'Land' &&
+    noCapture !== true &&
     combat > 0 &&
     isAttackerBy(rules, UnitType, combat, combat)
   );
 };
 
-/** How many soldiers `player` wants for the siege it's about: as many again as hold the city, and some over. */
+/** How many soldiers `player` wants for the siege it's about: as many again as hold the city, and some over, or more where those weren't enough. */
 export const soldiersWanted = (player: Player, game: Game): number => {
   const siege = siegeOf(player, game);
 
-  return siege === null
-    ? 0
-    : FEWEST +
-        Math.ceil(holding(siege.target.tile(), player, game).length * 1.5);
+  if (siege === null) {
+    return 0;
+  }
+
+  const others = holding(siege.target.tile(), player, game).length;
+
+  return Math.max(
+    FEWEST + Math.ceil(others * 1.5),
+    Math.min((siege.judged?.soldiers ?? 0) + 2, FEWEST + others * 4)
+  );
 };
 
-/** And how many it has that could walk there, hurt or not, or is training. */
-export const soldiersOf = (player: Player, game: Game): number => {
+/** The kinds of those it has that could walk there, hurt or not, or is training, one for each. */
+const kindsOf = (player: Player, game: Game): (typeof Unit)[] => {
   const siege = siegeOf(player, game),
     walks = siege && walkableFrom(siege.camp.tile(), game),
     walksTo = (tile: Tile): boolean => walks === null || walks.has(tile);
 
-  return (
-    game.units
+  return [
+    ...game.units
       .getByPlayer(player)
       .filter(
         (unit) =>
@@ -560,19 +571,41 @@ export const soldiersOf = (player: Player, game: Game): number => {
           walksTo(unit.tile()) &&
           (game.cities.getByTile(unit.tile()) === null ||
             keeperOf(unit.tile(), player, game) !== unit)
-      ).length +
-    game.cities.getByPlayer(player).filter((city) => {
-      const Item = game.cityBuilds
-        .getByCity(city)
-        .building()
-        ?.item() as unknown;
+      )
+      .map((unit) => unit.constructor as typeof Unit),
+    ...game.cities
+      .getByPlayer(player)
+      .filter((city) => walksTo(city.tile()))
+      .map((city) => game.cityBuilds.getByCity(city).building()?.item())
+      .filter(
+        (Item: unknown): Item is typeof Unit =>
+          typeof Item === 'function' &&
+          Object.prototype.isPrototypeOf.call(Unit, Item) &&
+          isSoldierType(Item as typeof Unit, game)
+      ),
+  ];
+};
 
-      return (
-        typeof Item === 'function' &&
-        Object.prototype.isPrototypeOf.call(Unit, Item) &&
-        isSoldierType(Item as typeof Unit, game) &&
-        walksTo(city.tile())
-      );
-    }).length
+/** And how many it has. */
+export const soldiersOf = (player: Player, game: Game): number =>
+  kindsOf(player, game).length;
+
+/** Whether `UnitType` brings walls down. */
+export const isBatteryType = (UnitType: typeof Unit): boolean =>
+  (unitEntry(UnitType)?.bombardRate ?? 0) > 0;
+
+/** How many siege engines there are to be for each of the soldiers it wants. */
+const ENGINES = 1 / 4;
+
+/** Whether those it has are short of what brings walls down, and what wears down many at once. */
+export const wantsEngines = (player: Player, game: Game): boolean => {
+  const siege = siegeOf(player, game);
+
+  return (
+    siege !== null &&
+    (hasWalls(siege.target, game) ||
+      holding(siege.target.tile(), player, game).length > 1) &&
+    kindsOf(player, game).filter(isBatteryType).length <
+      Math.ceil(soldiersWanted(player, game) * ENGINES)
   );
 };

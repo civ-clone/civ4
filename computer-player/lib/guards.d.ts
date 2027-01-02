@@ -5,7 +5,7 @@ import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
 /** How many guards a city has before it sends anybody away to found another: one to stay and one to go with them. */
 export declare const GUARDS_TO_SETTLE = 2;
-/** Whether `unit` can hold a tile on land. */
+/** Whether `unit` can hold a tile on land: those who explore are no match for anybody who'd come for it. */
 export declare const isGuard: (unit: Unit) => boolean;
 /** `player`'s guards on `tile`. */
 export declare const guardsOn: (

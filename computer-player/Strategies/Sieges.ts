@@ -7,18 +7,20 @@ import {
   SneakAttack,
 } from '../../unit/Actions';
 import {
+  EVEN,
   FAIR_CHANCE,
   FEWEST,
+  LIKELY,
   LINGER,
   Siege,
   areEnough,
   canGo,
   canSetOut,
-  chanceAgainst,
   foesOn,
   gatheredAround,
   gatheredOn,
   giveUp,
+  hasWalls,
   holding,
   isBattery,
   isBeside,
@@ -26,7 +28,6 @@ import {
   isHopeless,
   isOpen,
   isReady,
-  isSiegeEngine,
   isSoldier,
   outsideOf,
   setOut,
@@ -41,16 +42,15 @@ import PlayerAction from '@civ-clone/core-player/PlayerAction';
 import Strategy from '@civ-clone/core-strategy/Strategy';
 import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
-import { cityDefence } from '../../culture/lib/defence';
+import { chanceAgainst } from '../lib/odds';
 import giveOrder from '@civ-clone/base-strategy-ai/lib/Unit/giveOrder';
+import { inOrder } from '../lib/assault';
 import isComputer from '../../diplomacy/lib/isComputer';
 import isUnitAction from '@civ-clone/base-strategy-ai/Strategies/lib/isUnitAction';
+import { takesCities } from '../../unit/lib/capture';
 
 /** The chance at which a soldier takes on somebody it comes across. */
 export const GOOD_CHANCE = 0.65;
-
-/** What a city may still add to its defence, in percent, once its walls have been brought down far enough. */
-const LOW_WALLS = 10;
 
 /** Attacks whoever's on `tile`, unless that would break a peace: a sneak attack is an attack too. */
 const attack = (unit: Unit, tile: Tile): boolean =>
@@ -62,10 +62,6 @@ const ready = (target: City, player: Player, game: Game): Unit[] =>
   gatheredAround(target, player, game).filter(
     (unit) => unit.active() && unit.moves().value() > 0
   );
-
-/** Whether `target`'s walls still add much to its defence. */
-const hasWalls = (target: City, game: Game): boolean =>
-  cityDefence(target, true, game) > LOW_WALLS;
 
 /** Goes on to `tile`, and waits there or wherever it gets to. */
 const march = (unit: Unit, tile: Tile): boolean =>
@@ -260,10 +256,10 @@ export class Sieges extends Strategy {
     if (
       areEnough(
         ready(target, player, game),
-        siege,
+        target,
         player,
         game,
-        siege.open !== null && turn - siege.open >= LINGER
+        siege.open !== null && turn - siege.open >= LINGER ? EVEN : LIKELY
       ) &&
       this.#assault(siege, player)
     ) {
@@ -291,36 +287,48 @@ export class Sieges extends Strategy {
       });
   }
 
-  /** All who are ready fall on the city in turn, while they've a fair chance: those who wear down whoever holds it first. Whether any did. */
+  /**
+   * All who are ready fall on the city in turn, while they're still as likely as not to take it between them, or the next of
+   *  them has a fair chance. Whether any did.
+   */
   #assault({ target }: Siege, player: Player): boolean {
     const game = this.#game,
       tile = target.tile(),
       spent = new Set<Unit>();
+    let hasBegun = false;
 
-    for (;;) {
+    while (target.player() !== player) {
       const others = holding(tile, player, game),
-        [next] = ready(target, player, game)
-          .filter((unit) => !spent.has(unit))
-          .map((unit) => ({
-            unit,
-            chance: chanceAgainst(unit, others, game),
-            first: isSiegeEngine(unit) ? 1 : 0,
-          }))
-          .filter(({ chance, first }) => first === 1 || chance >= FAIR_CHANCE)
-          .sort((a, b) => b.first - a.first || b.chance - a.chance);
+        left = ready(target, player, game).filter((unit) => !spent.has(unit)),
+        [next] = inOrder(
+          others.length > 0 ? left : left.filter(takesCities),
+          others,
+          game
+        );
 
-      if (next === undefined || target.player() === player) {
-        return spent.size > 0;
+      if (
+        next === undefined ||
+        !(
+          next.isFirst ||
+          next.chance >= FAIR_CHANCE ||
+          areEnough(left, target, player, game, EVEN)
+        )
+      ) {
+        break;
       }
 
       spent.add(next.unit);
 
-      if (others.length > 0) {
-        attack(next.unit, tile);
-      } else {
-        giveOrder(next.unit, tile, CaptureCity);
+      if (
+        others.length > 0
+          ? attack(next.unit, tile)
+          : giveOrder(next.unit, tile, CaptureCity)
+      ) {
+        hasBegun = true;
       }
     }
+
+    return hasBegun;
   }
 }
 

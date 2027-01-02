@@ -9,14 +9,14 @@ import { isCityTo } from '../../improvements/lib/fort';
 import { unitEntry } from '../unitTable';
 
 /**
- * How much damage `attacker`'s shot takes the units around its target to, and adds to each: one that starts further
- *  gone is left as it is. Nothing of one that its kind can't hurt so.
+ * What `attacker`'s shot does to one of the units around its target: the damage it adds, and the most it takes them to.
+ *  Null for one that its kind can't hurt so.
  */
-export const collateralDamage = (
+export const shellOn = (
   attacker: Unit,
   target: Unit,
   game: Pick<CombatGame, 'unitImprovements'>
-): number => {
+): { damage: number; most: number } | null => {
   const entry = unitEntry(attacker),
     theirs = unitEntry(target),
     strength = Math.floor(
@@ -29,12 +29,14 @@ export const collateralDamage = (
     strength === 0 ||
     theirs?.unitCombatCollateralImmunes?.[entry?.combatType ?? '']
   ) {
-    return target.damage();
+    return null;
   }
 
   const factor = Math.floor((strength + their + 1) / 2),
-    ratio = (strength + factor) / (their + factor),
-    damage = Math.floor(
+    ratio = (strength + factor) / (their + factor);
+
+  return {
+    damage: Math.floor(
       (Math.floor(defines.COLLATERAL_COMBAT_DAMAGE * ratio) *
         (100 + promoted(attacker, 'collateralDamageChange', game)) *
         Math.max(
@@ -42,12 +44,25 @@ export const collateralDamage = (
           100 - promoted(target, 'collateralDamageProtection', game)
         )) /
         10000
-    );
+    ),
+    most: Math.min(limit, Math.floor(limit * ratio)),
+  };
+};
 
-  return Math.max(
-    target.damage(),
-    Math.min(target.damage() + damage, limit, Math.floor(limit * ratio))
-  );
+/** How much damage `attacker`'s shot takes the units around its target to: one that starts further gone is left as it is. */
+export const collateralDamage = (
+  attacker: Unit,
+  target: Unit,
+  game: Pick<CombatGame, 'unitImprovements'>
+): number => {
+  const shell = shellOn(attacker, target, game);
+
+  return shell === null
+    ? target.damage()
+    : Math.max(
+        target.damage(),
+        Math.min(target.damage() + shell.damage, shell.most)
+      );
 };
 
 /**

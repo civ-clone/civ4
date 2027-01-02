@@ -5,11 +5,11 @@ import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
 /** The fewest who go for a city that's held. */
 export declare const FEWEST = 3;
-/** How many turns they wait for more, once there are as many of them as of those who hold it and one more. */
-export declare const PATIENCE = 12;
+/** How many turns they gather for a city before they look for another to go for. */
+export declare const GATHERING = 30;
 /**
  * And how many outside the city, once the walls are down and all of them are there, before they fall on it with no more
- *  than a fair chance. After twice as many they go back for more.
+ *  than an even chance. After twice as many they go back for more.
  */
 export declare const LINGER = 5;
 /** How many turns they wait there for the walls to come down, and for the slowest to get there with what brings them down. */
@@ -18,7 +18,11 @@ export declare const BATTERING = 15;
 export declare const REST = 20;
 /** How much of itself a soldier has left, or it rests first. */
 export declare const FIT = 0.6;
-/** The chance at which one of them goes on with an assault that has begun. */
+/** How likely all of them together are to take a city, before they set out for it or fall on it. */
+export declare const LIKELY = 0.75;
+/** And once they've waited there, or the assault has begun. */
+export declare const EVEN = 0.5;
+/** The chance at which one of them goes on by itself with an assault that has begun. */
 export declare const FAIR_CHANCE = 0.3;
 /**
  * Who's going for which city: gathering in `camp`, one of their own, until they're enough, and then to `outside`, next to
@@ -51,6 +55,8 @@ export type Siege = {
   target: City;
   /** The turn before which they don't set out again. */
   waits: number;
+  /** How many of them set out. */
+  strong: number;
   /** How many tiles it is from `camp` to `outside`, by the way they go. */
   way: number;
 };
@@ -71,12 +77,6 @@ export declare const holding: (
 ) => Unit[];
 /** Whoever `player` can see on `tile` and is free to attack: nobody, if anybody there is at peace with them. */
 export declare const foesOn: (tile: Tile, player: Player, game: Game) => Unit[];
-/** How likely `unit` is to beat whoever of `others` is hardest for it to. */
-export declare const chanceAgainst: (
-  unit: Unit,
-  others: Unit[],
-  game: Game
-) => number;
 /** The soldiers of `player`'s on `tile` that could go on from it. */
 export declare const gatheredOn: (
   tile: Tile,
@@ -97,19 +97,19 @@ export declare const gatheredAround: (
 ) => Unit[];
 /** Whether `unit` can bring walls down. */
 export declare const isBattery: (unit: Unit) => boolean;
-/** Whether `unit` is there to wear down all who hold a city, whatever becomes of it. */
-export declare const isSiegeEngine: (unit: Unit) => boolean;
+/** Whether `target`'s walls still add much to its defence. */
+export declare const hasWalls: (target: City, game: Game) => boolean;
 /**
- * Whether `soldiers` of `player`'s are enough to take `siege`'s city: one of them is likely to win for each who holds it.
- *  Or, once they've waited long enough, more of them than hold it have a fair chance: before they set out with what
- *  brings walls down, nobody can tell, as it's the walls that make it hard.
+ * Whether `soldiers` of `player`'s are as likely as `chance` to take `target` between them: with its walls down first, if
+ *  `isBattered` and there's somebody with them to do it.
  */
 export declare const areEnough: (
   soldiers: Unit[],
-  { outside, target }: Siege,
+  target: City,
   player: Player,
   game: Game,
-  isPatient: boolean
+  chance: number,
+  isBattered?: boolean
 ) => boolean;
 /** Whether those gathered in camp are enough to set out. Each of them asks, and it's no small sum: no fewer than were too few this turn will do. */
 export declare const canSetOut: (
@@ -152,7 +152,7 @@ export declare const isReady: (
   isBattered: boolean,
   game: Game
 ) => boolean;
-/** Whether nothing will come of it: none of them is left, they can't get there, or they're too few now that they have. */
+/** Whether nothing will come of it: none of them is left, or too few on the way, they can't get there, or they're too few now that they have. */
 export declare const isHopeless: (siege: Siege, game: Game) => boolean;
 /** Whether `player` is already at war with who holds `siege`'s city, rather than only getting ready to be. */
 export declare const isOpen: (
@@ -165,7 +165,11 @@ export declare const isSoldierType: (
   UnitType: typeof Unit,
   { rules }: Pick<Game, 'rules'>
 ) => boolean;
-/** How many soldiers `player` wants for the siege it's about: as many again as hold the city, and some over. */
+/** How many soldiers `player` wants for the siege it's about: as many again as hold the city, and some over, or more where those weren't enough. */
 export declare const soldiersWanted: (player: Player, game: Game) => number;
-/** And how many it has that could walk there, hurt or not, or is training. */
+/** And how many it has. */
 export declare const soldiersOf: (player: Player, game: Game) => number;
+/** Whether `UnitType` brings walls down. */
+export declare const isBatteryType: (UnitType: typeof Unit) => boolean;
+/** Whether those it has are short of what brings walls down, and what wears down many at once. */
+export declare const wantsEngines: (player: Player, game: Game) => boolean;

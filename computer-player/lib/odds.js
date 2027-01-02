@@ -1,8 +1,9 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.oddsOf = exports.winning = void 0;
+exports.chanceAgainst = exports.oddsOf = exports.winning = void 0;
 const battle_1 = require("../../unit/lib/battle");
 const defines_1 = require("../../tables/defines");
+const strength_1 = require("@civ-clone/core-unit/strength");
 /**
  * How likely `attacker` is to win or get away, if it takes `hitsToWin` rounds won to beat `defender` and
  *  `hitsToLose` lost to be beaten, each round won `chance` of the time.
@@ -40,5 +41,11 @@ const oddsOf = (attacker, defender, attack, defence, game) => {
     return odds + (1 - odds) * ((0, battle_1.withdrawal)(attacker, game) / 100);
 };
 exports.oddsOf = oddsOf;
+/** How likely `unit` is to beat whoever of `others` is hardest for it to. */
+const chanceAgainst = (unit, others, game) => Math.min(1, ...others.map((other) => {
+    const [attack, defence] = (0, strength_1.default)(unit, other, game.rules);
+    return (0, exports.oddsOf)(unit, other, attack.value(), defence.value(), game);
+}));
+exports.chanceAgainst = chanceAgainst;
 exports.default = exports.oddsOf;
 //# sourceMappingURL=odds.js.map

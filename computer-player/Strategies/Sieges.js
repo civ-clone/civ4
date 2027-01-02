@@ -17,21 +17,19 @@ const Actions_1 = require("../../unit/Actions");
 const sieges_1 = require("../lib/sieges");
 const BombardCity_1 = require("../../unit/BombardCity");
 const Strategy_1 = require("@civ-clone/core-strategy/Strategy");
-const defence_1 = require("../../culture/lib/defence");
+const odds_1 = require("../lib/odds");
 const giveOrder_1 = require("@civ-clone/base-strategy-ai/lib/Unit/giveOrder");
+const assault_1 = require("../lib/assault");
 const isComputer_1 = require("../../diplomacy/lib/isComputer");
 const isUnitAction_1 = require("@civ-clone/base-strategy-ai/Strategies/lib/isUnitAction");
+const capture_1 = require("../../unit/lib/capture");
 /** The chance at which a soldier takes on somebody it comes across. */
 exports.GOOD_CHANCE = 0.65;
-/** What a city may still add to its defence, in percent, once its walls have been brought down far enough. */
-const LOW_WALLS = 10;
 /** Attacks whoever's on `tile`, unless that would break a peace: a sneak attack is an attack too. */
 const attack = (unit, tile) => !unit.actions(tile).some((action) => action instanceof Actions_1.SneakAttack) &&
     (0, giveOrder_1.default)(unit, tile, Actions_1.Attack);
 /** Those beside `target` who can still fall on it this turn. */
 const ready = (target, player, game) => (0, sieges_1.gatheredAround)(target, player, game).filter((unit) => unit.active() && unit.moves().value() > 0);
-/** Whether `target`'s walls still add much to its defence. */
-const hasWalls = (target, game) => (0, defence_1.cityDefence)(target, true, game) > LOW_WALLS;
 /** Goes on to `tile`, and waits there or wherever it gets to. */
 const march = (unit, tile) => (unit.tile() !== tile &&
     (0, giveOrder_1.default)(unit, tile, tile.isNeighbourOf(unit.tile()) ? Actions_1.Move : Actions_1.GoTo)) ||
@@ -79,7 +77,7 @@ _Sieges_game = new WeakMap(), _Sieges_instances = new WeakSet(), _Sieges_takesOn
         .filter(({ others }) => others.length > 0)
         .map(({ others, tile }) => ({
         tile,
-        chance: (0, sieges_1.chanceAgainst)(unit, others, game),
+        chance: (0, odds_1.chanceAgainst)(unit, others, game),
     }))
         .filter(({ chance }) => chance >= exports.GOOD_CHANCE)
         .sort((a, b) => b.chance - a.chance);
@@ -147,17 +145,17 @@ _Sieges_game = new WeakMap(), _Sieges_instances = new WeakSet(), _Sieges_takesOn
     (_a = siege.arrived) !== null && _a !== void 0 ? _a : (siege.arrived = turn);
     if (siege.open === null) {
         __classPrivateFieldGet(this, _Sieges_instances, "m", _Sieges_batter).call(this, target, player);
-        if ((0, sieges_1.isReady)(siege, !hasWalls(target, game), game)) {
+        if ((0, sieges_1.isReady)(siege, !(0, sieges_1.hasWalls)(target, game), game)) {
             siege.open = turn;
         }
     }
     // While what brings them down is at it, or still on its way, nobody falls on them.
-    if (siege.open === null && hasWalls(target, game)) {
+    if (siege.open === null && (0, sieges_1.hasWalls)(target, game)) {
         if ([...siege.army].some((unit) => !unit.destroyed() && (0, sieges_1.isBattery)(unit))) {
             return;
         }
     }
-    if ((0, sieges_1.areEnough)(ready(target, player, game), siege, player, game, siege.open !== null && turn - siege.open >= sieges_1.LINGER) &&
+    if ((0, sieges_1.areEnough)(ready(target, player, game), target, player, game, siege.open !== null && turn - siege.open >= sieges_1.LINGER ? sieges_1.EVEN : sieges_1.LIKELY) &&
         __classPrivateFieldGet(this, _Sieges_instances, "m", _Sieges_assault).call(this, siege, player)) {
         siege.stormed = turn;
         return;
@@ -169,34 +167,30 @@ _Sieges_game = new WeakMap(), _Sieges_instances = new WeakSet(), _Sieges_takesOn
     ready(target, player, game)
         .filter(sieges_1.isBattery)
         .forEach((unit) => {
-        if (hasWalls(target, game) &&
+        if ((0, sieges_1.hasWalls)(target, game) &&
             (0, sieges_1.holding)(target.tile(), player, game).length > 0) {
             (0, giveOrder_1.default)(unit, target.tile(), BombardCity_1.BombardCity);
         }
     });
 }, _Sieges_assault = function _Sieges_assault({ target }, player) {
     const game = __classPrivateFieldGet(this, _Sieges_game, "f"), tile = target.tile(), spent = new Set();
-    for (;;) {
-        const others = (0, sieges_1.holding)(tile, player, game), [next] = ready(target, player, game)
-            .filter((unit) => !spent.has(unit))
-            .map((unit) => ({
-            unit,
-            chance: (0, sieges_1.chanceAgainst)(unit, others, game),
-            first: (0, sieges_1.isSiegeEngine)(unit) ? 1 : 0,
-        }))
-            .filter(({ chance, first }) => first === 1 || chance >= sieges_1.FAIR_CHANCE)
-            .sort((a, b) => b.first - a.first || b.chance - a.chance);
-        if (next === undefined || target.player() === player) {
-            return spent.size > 0;
+    let hasBegun = false;
+    while (target.player() !== player) {
+        const others = (0, sieges_1.holding)(tile, player, game), left = ready(target, player, game).filter((unit) => !spent.has(unit)), [next] = (0, assault_1.inOrder)(others.length > 0 ? left : left.filter(capture_1.takesCities), others, game);
+        if (next === undefined ||
+            !(next.isFirst ||
+                next.chance >= sieges_1.FAIR_CHANCE ||
+                (0, sieges_1.areEnough)(left, target, player, game, sieges_1.EVEN))) {
+            break;
         }
         spent.add(next.unit);
-        if (others.length > 0) {
-            attack(next.unit, tile);
-        }
-        else {
-            (0, giveOrder_1.default)(next.unit, tile, Actions_1.CaptureCity);
+        if (others.length > 0
+            ? attack(next.unit, tile)
+            : (0, giveOrder_1.default)(next.unit, tile, Actions_1.CaptureCity)) {
+            hasBegun = true;
         }
     }
+    return hasBegun;
 };
 /** Calls those of `player`'s soldiers that are resting in its cities and can be spared to the siege there is, if there is one. */
 const callOut = (player, game) => {

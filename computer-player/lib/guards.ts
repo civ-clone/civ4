@@ -9,14 +9,16 @@ import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
 import { areEnemies } from '../../diplomacy/lib/enemies';
 import { isSeenBy } from '@civ-clone/base-unit-seen/lib/seen';
+import { unitEntry } from '../../unit/unitTable';
 
 /** How many guards a city has before it sends anybody away to found another: one to stay and one to go with them. */
 export const GUARDS_TO_SETTLE = 2;
 
-/** Whether `unit` can hold a tile on land. */
+/** Whether `unit` can hold a tile on land: those who explore are no match for anybody who'd come for it. */
 export const isGuard = (unit: Unit): boolean =>
   unit instanceof Land &&
   unit.hasTrait(Fortifies) &&
+  unitEntry(unit)?.combatType !== 'Recon' &&
   unit.defence().value() > 0;
 
 /** `player`'s guards on `tile`. */
