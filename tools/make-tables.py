@@ -24,7 +24,7 @@ def pascal(s):
     s=unicodedata.normalize('NFKD',s).encode('ascii','ignore').decode().replace("'",'').replace('.','')
     return ''.join(w[:1].upper()+w[1:] for w in re.split(r'[^A-Za-z0-9]+',s) if w)
 # Described by a sentence of the game's, so called by its id instead.
-PROSE={'hurries','votes','voteSources','goodies','espionage','builds','victories','upkeeps','cultureLevels'}
+PROSE={'hurries','votes','voteSources','goodies','espionage','builds','victories','upkeeps','cultureLevels','eventTriggers','events'}
 rows={n:table(game,n) for n in TABLES}; key={}
 for n,t in rows.items():
     used=set(); prose=n in PROSE
@@ -79,6 +79,11 @@ for n,t in rows.items():
         for k,v in x.items():
             if n=='routes' and k=='iValue': r['rank']=v; continue
             if k in DROP or k in('Type','_name','_key') or v==-1 and k in('iMinAreaSize','iMaxGlobalInstances','iMaxTeamInstances','iMaxPlayerInstances','iNukeRange','iPlayer'): continue
+            if n in('eventTriggers','events'):
+                # What's said of one is the game's: only that the rest of the world hears of it is kept.
+                if k=='WorldNewsTexts': r['isNews']=True; continue
+                if re.search(r'Text|Popup|PythonHelp|UnitName',k) or v==-1 and k in('iMaxOurLandmass','iPlotType','iMaxNumReligions'): continue
+                k=re.sub('^Python(.*?)(Check)?$',lambda m:'Own'+m[1],k)
             if k=='iMaxLatitude' and v==90 or k=='iNukeRange' and v==-1: continue
             c={'Combat':'combatType','bPrereqBonuses':'needsBonusNearby','Invisible':'invisibleAs','SeeInvisible':'seesInvisibleAs','iPower':'powerRating'}.get(k) or camel(k)
             assert c not in r,(n,c); r[c]=True if k[0]=='b' and v==1 else tidy(k,v)
