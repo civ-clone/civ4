@@ -20,6 +20,10 @@ export declare const routesForAll: (game: Extended) => number;
 export declare const isTradeFree: (game: Extended) => boolean;
 /** Whether nobody may make nuclear weapons. */
 export declare const areNuclearWeaponsBanned: (game: Extended) => boolean;
-/** Whether the councils have had `player` win: it's the last thing any of them decides. */
-export declare const isChosenToWin: (player: Player, game: Extended) => boolean;
+/** Whether the council called `name` has had `player` win: it's the last thing it decides. */
+export declare const isChosenToWin: (
+  player: Player,
+  name: string,
+  game: Extended
+) => boolean;
 export {};

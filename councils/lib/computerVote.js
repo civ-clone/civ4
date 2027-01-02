@@ -34,22 +34,21 @@ const likesTooWell = (player, other, what, game) => {
         feels(player, other, game) > attitude_1.attitudeLevels.indexOf(most));
 };
 const ofCivics = (player, forced, game) => {
-    const own = (0, civics_1.civicsOf)(player, game), worth = (civic) => (0, civicWorth_1.civicWorth)(player, civic, game), unwanted = forced
+    const own = (0, civics_1.civicsOf)(player, game), worth = (civic) => (0, civicWorth_1.civicWorth)(player, civic, game), 
+    // How much better the best of its kind they could have is, next to what it's worth itself: 0.2 for a fifth. Upkeep can
+    //  make one worth less than nothing.
+    better = Math.max(0, ...forced
         .filter((civic) => !own.includes(civic))
-        .map((civic) => ({
-        best: Math.max(...civics_2.civics
+        .map((civic) => {
+        const value = worth(civic), best = Math.max(value, ...civics_2.civics
             .filter((other) => other.civicOptionType === civic.civicOptionType &&
             (0, civics_1.mayChoose)(player, other, game))
-            .map(worth)),
-        worth: worth(civic),
-    }))
-        .find(({ best, worth }) => best > worth * 1.2);
-    return unwanted === undefined
+            .map(worth));
+        return best === value ? 0 : (best - value) / Math.abs(value);
+    }));
+    return better <= 0.2
         ? { favours: true }
-        : {
-            defies: unwanted.best > unwanted.worth * (1.4 + game.rng() * 1.2),
-            favours: false,
-        };
+        : { defies: better > 0.4 + game.rng() * 1.2, favours: false };
 };
 const ofNuclearWeapons = (player, game) => {
     var _a;

@@ -40,9 +40,14 @@ exports.isTradeFree = isTradeFree;
 /** Whether nobody may make nuclear weapons. */
 const areNuclearWeaponsBanned = (game) => inForce(game).some(({ noNukes }) => noNukes);
 exports.areNuclearWeaponsBanned = areNuclearWeaponsBanned;
-/** Whether the councils have had `player` win: it's the last thing any of them decides. */
-const isChosenToWin = (player, game) => game
+/** Whether the council called `name` has had `player` win: it's the last thing it decides. */
+const isChosenToWin = (player, name, game) => game
     .extension(Motion_1.resolutions)
-    .some((motion) => { var _a; return ((_a = byKey.get(motion.kind())) === null || _a === void 0 ? void 0 : _a.victory) === true && motion.player() === player; });
+    .some((motion) => {
+    var _a;
+    return motion.council() === name &&
+        ((_a = byKey.get(motion.kind())) === null || _a === void 0 ? void 0 : _a.victory) === true &&
+        motion.player() === player;
+});
 exports.isChosenToWin = isChosenToWin;
 //# sourceMappingURL=inForce.js.map

@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.askPerson = exports.choicesFor = exports.sit = exports.isSitting = void 0;
+exports.askPerson = exports.choicesFor = exports.sit = exports.found = exports.isSitting = void 0;
 const Council_1 = require("@civ-clone/base-council/Council");
 const chamber_1 = require("./chamber");
 const kinds_1 = require("./kinds");
@@ -62,7 +62,7 @@ const defy = (player, { council, religion }, game) => {
     });
     council.castOut(player);
 };
-const countVotes = (motion, { members, needed, possible, votesOf }, game) => {
+const countVotes = (motion, { candidates, members, needed, possible, votesOf }, game) => {
     var _a, _b;
     const entry = (0, inForce_1.voteCalled)(motion.kind()), worth = (voter) => votesOf(voter, entry), votes = members.map((voter) => {
         var _a;
@@ -72,7 +72,11 @@ const countVotes = (motion, { members, needed, possible, votesOf }, game) => {
             votes: worth(voter),
         });
     }), totals = (0, voting_1.count)(motion, worth, game), [winner, most] = (_a = [...totals]
-        .filter((total) => total[0] instanceof Player_1.default && total[1] > 0)
+        .filter((total) => 
+    // Who stood may be out of the game since, or have no vote left.
+    total[0] instanceof Player_1.default &&
+        candidates.includes(total[0]) &&
+        total[1] > 0)
         .sort(([, one], [, other]) => other - one)[0]) !== null && _a !== void 0 ? _a : [null, 0], enough = ((0, kinds_1.isForSomebody)(entry) ? most : (_b = totals.get('yes')) !== null && _b !== void 0 ? _b : 0) >= needed(entry) &&
         // Nothing is carried by nobody.
         votes.some(({ choice }) => choice === 'yes' || choice instanceof Player_1.default), defiedBy = enough
@@ -159,19 +163,31 @@ const open = (chamber, game) => {
 };
 const holds = (motion, game) => (0, inForce_1.isLasting)((0, inForce_1.voteCalled)(motion.kind())) &&
     game.extension(Motion_1.resolutions).some((held) => held.kind() === motion.kind());
-/** What the council called `name` is founded on: its builder's religion, where it's the Apostolic Palace. */
-const basisOf = (name, seat, game) => {
+/**
+ * The council called `name` is founded, if it hasn't been, as the building it meets in is built in `seat`: for good on its
+ *  builder's religion, where it's the Apostolic Palace. With none to found that on, it waits for its owner to have one.
+ */
+const found = (name, seat, game) => {
     var _a, _b;
-    return buildingTable_1.buildingTable.some(({ entry }) => entry.diploVoteType === name && entry.stateReligion)
+    const all = game.extension(Council_1.councils), needsReligion = buildingTable_1.buildingTable.some(({ entry }) => entry.diploVoteType === name && entry.stateReligion), basis = needsReligion
         ? (_b = (_a = (0, religions_1.stateReligionOf)(seat.player(), game)) === null || _a === void 0 ? void 0 : _a.entry.key) !== null && _b !== void 0 ? _b : null
         : null;
+    if ((needsReligion && basis === null) ||
+        all.some((council) => council.name() === name)) {
+        return null;
+    }
+    const council = new Council_1.default(name, game.turn.value(), basis);
+    all.register(council);
+    game.engine.emit('council:founded', council, seat);
+    return council;
 };
+exports.found = found;
 /** The councils there are: one for each building that has one, for good once it has stood. */
 const convene = (game) => voteSources_1.voteSources
     .map(({ key }) => {
     var _a;
     const all = game.extension(Council_1.councils), seat = (0, chamber_1.seatOf)(key, game);
-    let council = (_a = all.entries().find((council) => council.name() === key)) !== null && _a !== void 0 ? _a : null;
+    const council = (_a = all.entries().find((council) => council.name() === key)) !== null && _a !== void 0 ? _a : null;
     if (seat === null) {
         if (council !== null && (0, exports.isSitting)(council)) {
             council.setDue(NEVER);
@@ -180,11 +196,9 @@ const convene = (game) => voteSources_1.voteSources
         return null;
     }
     if (council === null) {
-        council = new Council_1.default(key, game.turn.value(), basisOf(key, seat, game));
-        all.register(council);
-        game.engine.emit('council:founded', council, seat);
+        return (0, exports.found)(key, seat, game);
     }
-    else if (!(0, exports.isSitting)(council)) {
+    if (!(0, exports.isSitting)(council)) {
         council.setDue(game.turn.value());
     }
     return council;
@@ -285,16 +299,15 @@ const heldIn = (council, game) => game
     .map((motion) => motion.kind());
 /** Asks `player`, a person, for whatever their councils are waiting for. */
 const askPerson = async (player, game) => {
-    for (const council of game.extension(Council_1.councils).filter(exports.isSitting)) {
-        for (const motion of (0, voting_1.motionsBefore)(council.name(), game)) {
-            if (motion.kind() !== kinds_1.PROPOSE) {
-                await askToVote(player, motion, council, game);
-            }
-            else if (motion.player() === player) {
-                await askToPropose(player, motion, council, game);
-            }
-        }
-    }
+    // One council's doesn't wait for another's.
+    await Promise.all(game
+        .extension(Council_1.councils)
+        .filter(exports.isSitting)
+        .flatMap((council) => (0, voting_1.motionsBefore)(council.name(), game).map((motion) => motion.kind() !== kinds_1.PROPOSE
+        ? askToVote(player, motion, council, game)
+        : motion.player() === player
+            ? askToPropose(player, motion, council, game)
+            : undefined)));
 };
 exports.askPerson = askPerson;
 exports.default = exports.sit;

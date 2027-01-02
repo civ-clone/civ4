@@ -36,6 +36,11 @@ import { Production } from '../world/Yields';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
 import { TURNS, WAR_SUCCESS, attitudeLevel } from '../diplomacy/lib/attitude';
 import { areEnemies } from '../diplomacy/lib/enemies';
+import { civicCalled } from '../civics/lib/civics';
+import { civicWorth } from '../computer-player/lib/civicWorth';
+import { buildingWorth } from '../computer-player/lib/buildingWorth';
+import { knownBuilding } from '../buildings/buildingTable';
+import { cultureOnTiles } from '../culture/CultureOnTile';
 import { chamberOf } from '../councils/lib/chamber';
 import { cityStrains } from '@civ-clone/base-city-strain/CityStrain';
 import { religionsIn } from '../religion/lib/religions';
@@ -244,7 +249,7 @@ describe('councils', (): void => {
     remember(game, fourth, person, 'DeclaredWar', 4);
     game.cityImprovements.unregister(seat);
     pass();
-    expect(game.extension(councils).length).to.equal(0);
+    expect(before()).to.eql([]);
     expect(hasMet(rival, third, game)).to.equal(false);
 
     game.cityImprovements.register(seat);
@@ -521,6 +526,61 @@ describe('councils', (): void => {
     expect(civicsNow()).not.to.include('Emancipation');
   });
 
+  it('should have them do so who have never changed a civic', async (): Promise<void> => {
+    const { begin, decide, game, person, quiet } = await play(),
+      all = game.extension(playerCivics);
+
+    quiet();
+    all.unregister(all.getByPlayer(person)!);
+    decide('Emancipation');
+    await begin();
+    expect(all.getByPlayer(person)!.civics()).to.include('Emancipation');
+  });
+
+  it('should choose nobody who is out of the game', async (): Promise<void> => {
+    const { cities, council, decide, game, quiet, rival } = await play();
+
+    quiet();
+    cities[1].destroy();
+    game.players.unregister(rival);
+
+    const outcome = decide('SecretaryGeneral', {}, rival, rival, rival, rival)!;
+
+    expect([outcome.passed, outcome.winner]).to.eql([false, null]);
+    expect(council().head()).to.equal(null);
+  });
+
+  it('should take no answer that comes too late', async (): Promise<void> => {
+    const { begin, client, council, game, pass, person, quiet } = await play();
+
+    let answer: (choice: any) => void = () => {};
+
+    quiet(person);
+    council().setDue(0);
+    pass();
+    client.says = (key, choices) =>
+      new Promise((resolve) => {
+        answer = () => resolve(choices[0]);
+      });
+    await begin();
+    pass(2);
+    answer(null);
+    await begin();
+    expect(game.extension(motions).length).to.equal(0);
+  });
+
+  it('should have a city go to those whose culture is most felt there, whoever has held it', async (): Promise<void> => {
+    const { cities, council, game, may, person, quiet, rival, third } =
+        await play(),
+      [, , city] = cities;
+
+    quiet(person);
+    council().castOut(third);
+    expect(may()).not.to.include('UnAssignCity');
+    game.extension(cultureOnTiles).set(city.tile(), rival, 9999);
+    expect(may()).to.include('UnAssignCity');
+  });
+
   it('should have cities trade with more, and with those whose borders are closed', async (): Promise<void> => {
     const { cities, decide, at, fourth, game, person, quiet, rival, third } =
         await play(),
@@ -651,7 +711,7 @@ describe('councils', (): void => {
     decide('Victory', {}, rival, rival, rival, rival);
     registerGameEnd(game);
     game.rules.process(End, game.turn);
-    expect(game.gameResult.get()!.reason()).to.equal('diplomatic');
+    expect(game.gameResult.get()!.reason()).to.equal('diplomacy');
     expect(game.gameResult.get()!.winner() === rival).to.equal(true);
 
     // Not where somebody could have it alone.
@@ -805,6 +865,75 @@ describe('councils', (): void => {
       game.cityImprovements.unregister(seat);
       pass();
       expect(made()).to.equal(had);
+    });
+
+    it('should have whoever it chooses win by faith', async (): Promise<void> => {
+      const { game, rival } = await playHoly();
+
+      game
+        .extension(resolutions)
+        .register(new Motion('Pope', 'ReligiousVictory', 1, { player: rival }));
+      registerGameEnd(game);
+      game.rules.process(End, game.turn);
+      expect(game.gameResult.get()!.reason()).to.equal('faith');
+      expect(game.gameResult.get()!.winner() === rival).to.equal(true);
+    });
+
+    it('should be worth more to build, the more there are of its religion', async (): Promise<void> => {
+      const { cities, faith, game, person, rival } = await playHoly(),
+        worth = (Building: any, entry = {}): number => {
+          const known = knownBuilding(Building)!;
+
+          return buildingWorth(
+            cities[0],
+            { ...known, entry: { ...known.entry, ...entry } },
+            cities[0].yields(),
+            game
+          );
+        },
+        // What it's worth for the council that meets there, and nothing else.
+        seat = (Building: any): number =>
+          worth(Building) - worth(Building, { diploVoteType: undefined });
+
+      expect(seat(UnitedNations)).to.equal(10);
+      // Two of four.
+      expect(seat(ApostolicPalace)).to.equal(10);
+      game
+        .extension(playerReligions)
+        .forPlayer(rival)
+        .change(null as any, 0);
+      expect(seat(ApostolicPalace)).to.equal(5);
+      game.players
+        .entries()
+        .forEach((player) =>
+          game.extension(playerReligions).forPlayer(player).change(faith, 0)
+        );
+      expect(seat(ApostolicPalace)).to.equal(20);
+      expect(person === rival).to.equal(false);
+    });
+
+    it('should be of the religion it was built with, whatever its builder turns to', async (): Promise<void> => {
+      const { cities, council, game, person, seat } = await playHoly(),
+        own = game.extension(playerReligions).forPlayer(person);
+
+      expect(game.extension(councils).length).to.equal(0);
+      game.cityImprovements.unregister(seat);
+      new ApostolicPalace(cities[0], game.rules);
+      own.change(null as any, 0);
+      sit(game);
+      expect(council().basis()).to.equal('Buddhism');
+    });
+
+    it('should wait for a religion, where its owner has none', async (): Promise<void> => {
+      const { council, faith, game, pass, person } = await playHoly(),
+        own = game.extension(playerReligions).forPlayer(person);
+
+      own.change(null as any, 0);
+      pass();
+      expect(game.extension(councils).length).to.equal(0);
+      own.change(faith, 0);
+      pass();
+      expect(council().basis()).to.equal('Buddhism');
     });
 
     it('should have its members open their borders', async (): Promise<void> => {
@@ -1038,6 +1167,19 @@ describe('councils', (): void => {
       expect(thinks(rival, 'NoNukes')).to.equal('no');
     });
 
+    it('should not mind a civic that is no worse than what they could have, whatever it costs them', async (): Promise<void> => {
+      const { cities, game, grow, luck, rival, thinks } = await play();
+
+      grow(40, ...cities.filter((city) => city.player() === rival));
+      luck(0);
+
+      const worth = civicWorth(rival, civicCalled('Emancipation')!, game);
+
+      // It has an upkeep, and does nothing for them.
+      expect(worth).to.be.below(0);
+      expect(thinks(rival, 'Emancipation')).to.equal('yes');
+    });
+
     it('should be for a way to govern that suits them', async (): Promise<void> => {
       const { game, learn, luck, quiet, rival, thinks } = await play();
 
@@ -1054,7 +1196,7 @@ describe('councils', (): void => {
         'FreeReligion',
       ].map((kind) => thinks(rival, kind));
 
-      // There's always something they'd sooner have.
+      // There's something they'd sooner have, by a little or by a lot.
       expect(thoughts).to.include('never');
       game
         .extension(playerCivics)

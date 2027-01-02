@@ -11,7 +11,8 @@ import { VoteEntry, votes } from '../../tables/votes';
 import { areEnemies } from '../../diplomacy/lib/enemies';
 import { civilizations } from '@civ-clone/base-game-end/lib/civilizations';
 import { hasMet } from '../../diplomacy/lib/hasMet';
-import { mostCulturedIn } from '../../culture/lib/cityCulture';
+import { cultureOnTiles } from '../../culture/CultureOnTile';
+import Tile from '@civ-clone/core-world/Tile';
 import { openBordersBetween } from '../../diplomacy/Rules/Player/openBorders';
 
 /** Not a motion, but whoever heads a council being asked for one. */
@@ -152,6 +153,17 @@ export const mayBePut = (
   );
 };
 
+/** Whose culture is most felt on `tile`, however far off their cities are. */
+const mostFeltAt = (tile: Tile, game: Pick<Game, 'extension'>): Player | null =>
+  game
+    .extension(cultureOnTiles)
+    .getByTile(tile)
+    .reduce<[Player | null, number]>(
+      (most, entry) =>
+        entry.value() > most[1] ? [entry.player(), entry.value()] : most,
+      [null, 0]
+    )[0];
+
 /** Everything that whoever heads the council could put to it now. */
 export const motionsFor = (chamber: Chamber, game: Game): Motion[] => {
   const name = chamber.council.name(),
@@ -166,7 +178,7 @@ export const motionsFor = (chamber: Chamber, game: Game): Motion[] => {
               .filter((city: City) => !city.destroyed())
               .map((city: City) => ({
                 city,
-                other: mostCulturedIn(city, game),
+                other: mostFeltAt(city.tile(), game),
                 player,
               }))
               .filter(

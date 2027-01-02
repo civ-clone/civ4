@@ -141,7 +141,7 @@ const defy = (
 
 const countVotes = (
   motion: Motion,
-  { members, needed, possible, votesOf }: Chamber,
+  { candidates, members, needed, possible, votesOf }: Chamber,
   game: Game
 ): Outcome => {
   const entry = voteCalled(motion.kind()),
@@ -155,7 +155,10 @@ const countVotes = (
     [winner, most] = [...totals]
       .filter(
         (total): total is [Player, number] =>
-          total[0] instanceof Player && total[1] > 0
+          // Who stood may be out of the game since, or have no vote left.
+          total[0] instanceof Player &&
+          candidates.includes(total[0]) &&
+          total[1] > 0
       )
       .sort(([, one], [, other]) => other - one)[0] ?? [null, 0],
     enough =
@@ -300,13 +303,33 @@ const holds = (motion: Motion, game: Game): boolean =>
   isLasting(voteCalled(motion.kind())) &&
   game.extension(resolutions).some((held) => held.kind() === motion.kind());
 
-/** What the council called `name` is founded on: its builder's religion, where it's the Apostolic Palace. */
-const basisOf = (name: string, seat: City, game: Game): string | null =>
-  buildingTable.some(
-    ({ entry }) => entry.diploVoteType === name && entry.stateReligion
-  )
-    ? stateReligionOf(seat.player(), game)?.entry.key ?? null
-    : null;
+/**
+ * The council called `name` is founded, if it hasn't been, as the building it meets in is built in `seat`: for good on its
+ *  builder's religion, where it's the Apostolic Palace. With none to found that on, it waits for its owner to have one.
+ */
+export const found = (name: string, seat: City, game: Game): Council | null => {
+  const all = game.extension(councils),
+    needsReligion = buildingTable.some(
+      ({ entry }) => entry.diploVoteType === name && entry.stateReligion
+    ),
+    basis = needsReligion
+      ? stateReligionOf(seat.player(), game)?.entry.key ?? null
+      : null;
+
+  if (
+    (needsReligion && basis === null) ||
+    all.some((council) => council.name() === name)
+  ) {
+    return null;
+  }
+
+  const council = new Council(name, game.turn.value(), basis);
+
+  all.register(council);
+  game.engine.emit('council:founded', council, seat);
+
+  return council;
+};
 
 /** The councils there are: one for each building that has one, for good once it has stood. */
 const convene = (game: Game): Council[] =>
@@ -314,7 +337,7 @@ const convene = (game: Game): Council[] =>
     .map(({ key }): Council | null => {
       const all = game.extension(councils),
         seat = seatOf(key, game);
-      let council =
+      const council =
         all.entries().find((council) => council.name() === key) ?? null;
 
       if (seat === null) {
@@ -327,10 +350,10 @@ const convene = (game: Game): Council[] =>
       }
 
       if (council === null) {
-        council = new Council(key, game.turn.value(), basisOf(key, seat, game));
-        all.register(council);
-        game.engine.emit('council:founded', council, seat);
-      } else if (!isSitting(council)) {
+        return found(key, seat, game);
+      }
+
+      if (!isSitting(council)) {
         council.setDue(game.turn.value());
       }
 
@@ -494,15 +517,21 @@ const heldIn = (council: Council, game: Game): string[] =>
 
 /** Asks `player`, a person, for whatever their councils are waiting for. */
 export const askPerson = async (player: Player, game: Game): Promise<void> => {
-  for (const council of game.extension(councils).filter(isSitting)) {
-    for (const motion of motionsBefore(council.name(), game)) {
-      if (motion.kind() !== PROPOSE) {
-        await askToVote(player, motion, council, game);
-      } else if (motion.player() === player) {
-        await askToPropose(player, motion, council, game);
-      }
-    }
-  }
+  // One council's doesn't wait for another's.
+  await Promise.all(
+    game
+      .extension(councils)
+      .filter(isSitting)
+      .flatMap((council) =>
+        motionsBefore(council.name(), game).map((motion) =>
+          motion.kind() !== PROPOSE
+            ? askToVote(player, motion, council, game)
+            : motion.player() === player
+            ? askToPropose(player, motion, council, game)
+            : undefined
+        )
+      )
+  );
 };
 
 export default sit;

@@ -70,28 +70,32 @@ const ofCivics = (
 ): Opinion => {
   const own = civicsOf(player, game),
     worth = (civic: CivicEntry): number => civicWorth(player, civic, game),
-    unwanted = forced
-      .filter((civic) => !own.includes(civic))
-      .map((civic) => ({
-        best: Math.max(
-          ...civics
-            .filter(
-              (other) =>
-                other.civicOptionType === civic.civicOptionType &&
-                mayChoose(player, other, game)
-            )
-            .map(worth)
-        ),
-        worth: worth(civic),
-      }))
-      .find(({ best, worth }) => best > worth * 1.2);
+    // How much better the best of its kind they could have is, next to what it's worth itself: 0.2 for a fifth. Upkeep can
+    //  make one worth less than nothing.
+    better = Math.max(
+      0,
+      ...forced
+        .filter((civic) => !own.includes(civic))
+        .map((civic) => {
+          const value = worth(civic),
+            best = Math.max(
+              value,
+              ...civics
+                .filter(
+                  (other) =>
+                    other.civicOptionType === civic.civicOptionType &&
+                    mayChoose(player, other, game)
+                )
+                .map(worth)
+            );
 
-  return unwanted === undefined
+          return best === value ? 0 : (best - value) / Math.abs(value);
+        })
+    );
+
+  return better <= 0.2
     ? { favours: true }
-    : {
-        defies: unwanted.best > unwanted.worth * (1.4 + game.rng() * 1.2),
-        favours: false,
-      };
+    : { defies: better > 0.4 + game.rng() * 1.2, favours: false };
 };
 
 const ofNuclearWeapons = (player: Player, game: Game): Opinion => {

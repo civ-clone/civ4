@@ -10,7 +10,7 @@ const votes_1 = require("../../tables/votes");
 const enemies_1 = require("../../diplomacy/lib/enemies");
 const civilizations_1 = require("@civ-clone/base-game-end/lib/civilizations");
 const hasMet_1 = require("../../diplomacy/lib/hasMet");
-const cityCulture_1 = require("../../culture/lib/cityCulture");
+const CultureOnTile_1 = require("../../culture/CultureOnTile");
 const openBorders_1 = require("../../diplomacy/Rules/Player/openBorders");
 /** Not a motion, but whoever heads a council being asked for one. */
 exports.PROPOSE = 'Propose';
@@ -82,6 +82,11 @@ const mayBePut = (motion, chamber, game) => {
         (0, exports.canBeDone)(motion, chamber, game));
 };
 exports.mayBePut = mayBePut;
+/** Whose culture is most felt on `tile`, however far off their cities are. */
+const mostFeltAt = (tile, game) => game
+    .extension(CultureOnTile_1.cultureOnTiles)
+    .getByTile(tile)
+    .reduce((most, entry) => entry.value() > most[1] ? [entry.player(), entry.value()] : most, [null, 0])[0];
 /** Everything that whoever heads the council could put to it now. */
 const motionsFor = (chamber, game) => {
     const name = chamber.council.name(), everybody = (0, civilizations_1.civilizations)(game.players.entries(), game.rules), abouts = (vote) => vote.forcePeace || vote.forceNoTrade || vote.forceWar
@@ -92,7 +97,7 @@ const motionsFor = (chamber, game) => {
                 .filter((city) => !city.destroyed())
                 .map((city) => ({
                 city,
-                other: (0, cityCulture_1.mostCulturedIn)(city, game),
+                other: mostFeltAt(city.tile(), game),
                 player,
             }))
                 .filter(({ other }) => other !== null &&

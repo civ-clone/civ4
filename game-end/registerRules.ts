@@ -43,11 +43,21 @@ export const register = (game: Game): void =>
       () => contenders(game).find((player) => winsByCulture(player, game)),
       game
     ),
-    victoryRule(
-      AREA,
-      'diplomatic',
-      () => contenders(game).find((player) => isChosenToWin(player, game)),
-      game
+    ...(
+      [
+        ['Un', 'diplomacy'],
+        ['Pope', 'faith'],
+      ] as const
+    ).map(([council, kind]) =>
+      victoryRule(
+        AREA,
+        kind,
+        () =>
+          contenders(game).find((player) =>
+            isChosenToWin(player, council, game)
+          ),
+        game
+      )
     ),
     victoryRule(AREA, 'date', (turn) => bestAtTheEnd(turn.value(), game), game),
     lastYearWarning(AREA, yearOf(gameTurns + 1), WARNING_YEARS, game)

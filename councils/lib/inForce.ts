@@ -59,11 +59,17 @@ export const isTradeFree = (game: Extended): boolean =>
 export const areNuclearWeaponsBanned = (game: Extended): boolean =>
   inForce(game).some(({ noNukes }) => noNukes);
 
-/** Whether the councils have had `player` win: it's the last thing any of them decides. */
-export const isChosenToWin = (player: Player, game: Extended): boolean =>
+/** Whether the council called `name` has had `player` win: it's the last thing it decides. */
+export const isChosenToWin = (
+  player: Player,
+  name: string,
+  game: Extended
+): boolean =>
   game
     .extension(resolutions)
     .some(
       (motion) =>
-        byKey.get(motion.kind())?.victory === true && motion.player() === player
+        motion.council() === name &&
+        byKey.get(motion.kind())?.victory === true &&
+        motion.player() === player
     );

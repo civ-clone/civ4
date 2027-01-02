@@ -4,6 +4,8 @@ exports.buildingScore = exports.buildingWorth = void 0;
 const Yields_1 = require("../../world/Yields");
 const room_1 = require("./room");
 const Yields_2 = require("../../city/Yields");
+const civilizations_1 = require("@civ-clone/base-game-end/lib/civilizations");
+const religions_1 = require("../../religion/lib/religions");
 const cityCulture_1 = require("../../culture/lib/cityCulture");
 const maintenance_1 = require("../../treasury/lib/maintenance");
 const reduceYields_1 = require("@civ-clone/core-yield/lib/reduceYields");
@@ -12,6 +14,8 @@ const resources_1 = require("../../network/lib/resources");
 const WANTED = 3, MAY_WANT = 0.6;
 /** What all else there is to a wonder is worth, for each 100 it costs. */
 const A_WONDER = 1;
+/** What it's worth to have a council's seat. */
+const A_COUNCIL = 10;
 /** What a building is scored for by what it costs: as it is for one that costs this, and less for a dearer. */
 const USUAL_COST = 100;
 const sum = (amounts) => Object.values(amounts !== null && amounts !== void 0 ? amounts : {}).reduce((total, amount) => total + amount, 0);
@@ -22,6 +26,20 @@ const roomWorth = (more, left) => more <= 0
     ? more * WANTED
     : Math.min(more, Math.max(0, 1 - left)) * WANTED +
         Math.max(0, more - Math.max(0, 1 - left)) * MAY_WANT;
+/** What it's worth to `player` to have a council meet with them: one of a religion more, the more there are who share it. */
+const councilWorth = (player, { diploVoteType, stateReligion }, game) => {
+    if (diploVoteType === undefined) {
+        return 0;
+    }
+    if (!stateReligion) {
+        return A_COUNCIL;
+    }
+    const everybody = (0, civilizations_1.civilizations)(game.players.entries(), game.rules), own = (0, religions_1.stateReligionOf)(player, game);
+    return ((2 *
+        A_COUNCIL *
+        everybody.filter((each) => (0, religions_1.stateReligionOf)(each, game) === own).length) /
+        everybody.length);
+};
 /**
  * How much good `building` would do `city`, which makes `yields`: by what the table says it gives, each thing in
  *  proportion to what the city has for it to work on. Ours, as rough as the other games'.
@@ -54,7 +72,8 @@ const buildingWorth = (city, { entry, limit }, yields, game) => {
             (amount(Yields_1.Production) >= 8 ? 0.12 : 0.02) +
         ((_q = entry.defense) !== null && _q !== void 0 ? _q : 0) * 0.005 +
         sum(entry.yieldChanges) +
-        (limit === null ? 0 : (A_WONDER * entry.cost) / 100));
+        (limit === null ? 0 : (A_WONDER * entry.cost) / 100) +
+        councilWorth(city.player(), entry, game));
 };
 exports.buildingWorth = buildingWorth;
 /** The same, less where it costs the city more to build. */

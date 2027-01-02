@@ -75,9 +75,9 @@ first, then Warlords', then the original game's, as the game does.
   be put to them, what it takes to carry it and what comes of that, and how computer players vote, follow how the
   original goes about it. They don't put a pact to anybody, as there are none yet. Anybody can be the one that trade is
   to be broken off with, or a war is for, who has no say there or has lost it: in the original whoever it's against has
-  to agree to it, so it's never somebody with a vote. Somebody who says nothing for two turns hasn't voted. Computer
-  players may not vote quite as the original's would, as how well a civic suits them and what a peace is worth are
-  ours.
+  to agree to it, so it's never somebody with a vote. Somebody who says nothing for two turns hasn't voted. If whoever
+  holds the Apostolic Palace had no religion as it was built, its council waits for them to have one. Computer players
+  may not vote quite as the original's would, as how well a civic suits them and what a peace is worth are ours.
 - When a computer player's spaceship leaves follows how the original goes about it: once it's sure to arrive, or while
   it might beat one that's on its way. Which of its parts they build first, and how much they want the Internet, is
   ours. Of two ships due at once the one whose player comes first arrives, where in the original it's either.
