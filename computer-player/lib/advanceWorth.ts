@@ -10,6 +10,7 @@ import { eras, knownAdvance } from '../../science/advanceTable';
 import { foundedAs } from '../../religion/lib/religions';
 import { hasMet } from '../../diplomacy/lib/hasMet';
 import { knownLeader } from '../../civilizations/leaderTable';
+import { partTable, projectTable } from '../../projects/projectTable';
 import { religionTable } from '../../religion/religionTable';
 import { unitTable } from '../../unit/unitTable';
 
@@ -39,6 +40,7 @@ const brings = new Map<string, number>();
 [
   ...unitTable.map(({ entry }) => entry.prereqTech),
   ...buildingTable.map(({ entry }) => entry.prereqTech),
+  ...[...projectTable, ...partTable].map(({ entry }) => entry.techPrereq),
 ].forEach((key): void => {
   if (key !== undefined) {
     brings.set(key, (brings.get(key) ?? 0) + 1);

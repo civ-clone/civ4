@@ -6,14 +6,15 @@ const power_1 = require("./power");
 const resources_1 = require("../../network/lib/resources");
 const religions_1 = require("../../religion/lib/religions");
 const civics_1 = require("../../civics/lib/civics");
+const projectTable_1 = require("../../projects/projectTable");
 const unitTable_1 = require("../../unit/unitTable");
 const buildingTable_1 = require("../../buildings/buildingTable");
 const buildings_1 = require("../../buildings/lib/buildings");
 const isCapital = (city, { cityImprovements }) => (0, buildings_1.buildingsIn)(city, { cityImprovements }).some(({ entry }) => entry.capital);
 /** What adds to `city`'s production, of `item` if it's building one. */
 const productionModifiers = (city, item, game) => {
-    var _a, _b;
-    const resources = (0, resources_1.resourcesOf)(city, game), building = item === null ? null : (0, buildingTable_1.knownBuilding)(item), unit = item === null ? null : (0, unitTable_1.unitEntry)(item), power = (0, power_1.hasPower)(city, game);
+    var _a, _b, _c;
+    const resources = (0, resources_1.resourcesOf)(city, game), building = item === null ? null : (0, buildingTable_1.knownBuilding)(item), project = item === null ? null : (0, projectTable_1.knownProject)(item), isForSpace = project !== null && (0, projectTable_1.isPart)(project), unit = item === null ? null : (0, unitTable_1.unitEntry)(item), power = (0, power_1.hasPower)(city, game);
     return [
         // What its leader has a way with.
         ...(0, traits_1.byTrait)(city.player(), (_a = unit === null || unit === void 0 ? void 0 : unit.productionTraits) !== null && _a !== void 0 ? _a : building === null || building === void 0 ? void 0 : building.entry.productionTraits),
@@ -33,9 +34,9 @@ const productionModifiers = (city, item, game) => {
             ? (0, civics_1.fromCivics)(city.player(), ({ stateReligionBuildingProductionModifier }) => stateReligionBuildingProductionModifier, game)
             : []),
         // What it's made of comes ready to hand.
-        ...Object.entries((_b = building === null || building === void 0 ? void 0 : building.entry.bonusProductionModifiers) !== null && _b !== void 0 ? _b : {}).filter(([key]) => resources.has(key)),
+        ...Object.entries((_c = (_b = (building !== null && building !== void 0 ? building : project)) === null || _b === void 0 ? void 0 : _b.entry.bonusProductionModifiers) !== null && _c !== void 0 ? _c : {}).filter(([key]) => resources.has(key)),
         ...(0, buildings_1.workingIn)(city, game).map(({ building, entry }) => {
-            var _a, _b, _c, _d, _e, _f, _g, _h;
+            var _a, _b, _c, _d, _e, _f, _g, _h, _j;
             return [
                 building.name,
                 ((_b = (_a = entry.yieldModifiers) === null || _a === void 0 ? void 0 : _a.production) !== null && _b !== void 0 ? _b : 0) +
@@ -43,11 +44,12 @@ const productionModifiers = (city, item, game) => {
                         .filter(({ bonusType }) => resources.has(bonusType))
                         .reduce((total, { yieldModifiers }) => total + yieldModifiers.production, 0) +
                     (power ? (_e = (_d = entry.powerYieldModifiers) === null || _d === void 0 ? void 0 : _d.production) !== null && _e !== void 0 ? _e : 0 : 0) +
+                    (isForSpace ? (_f = entry.spaceProductionModifier) !== null && _f !== void 0 ? _f : 0 : 0) +
                     (unit === null
                         ? 0
-                        : (_g = (_f = entry.domainProductionModifiers) === null || _f === void 0 ? void 0 : _f[unit.domain]) !== null && _g !== void 0 ? _g : 0) +
+                        : (_h = (_g = entry.domainProductionModifiers) === null || _g === void 0 ? void 0 : _g[unit.domain]) !== null && _h !== void 0 ? _h : 0) +
                     ((unit === null || unit === void 0 ? void 0 : unit.militaryProduction)
-                        ? (_h = entry.militaryProductionModifier) !== null && _h !== void 0 ? _h : 0
+                        ? (_j = entry.militaryProductionModifier) !== null && _j !== void 0 ? _j : 0
                         : 0),
             ];
         }),

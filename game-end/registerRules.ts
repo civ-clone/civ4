@@ -19,6 +19,17 @@ const AREA = 'civ4-game-end',
 export const register = (game: Game): void =>
   game.rules.register(
     ...gameEndRules(AREA, game),
+    // Whoever's ship has arrived: it's had its chance to go astray by now.
+    victoryRule(
+      AREA,
+      'spaceship',
+      () =>
+        game.spaceships
+          .entries()
+          .find((spaceship) => spaceship.successful() === true)
+          ?.player(),
+      game
+    ),
     victoryRule(
       AREA,
       'domination',

@@ -9,7 +9,16 @@ import {
   RecyclingCenter,
   Theatre,
 } from '../buildings/Buildings';
-import { Coal, Gems, Iron, Marble, Wheat } from '../resources/Resources';
+import { Internet } from '../projects/Projects';
+import { SpaceshipEngine } from '@civ-clone/base-spaceship/lib/Parts';
+import {
+  Coal,
+  Copper,
+  Gems,
+  Iron,
+  Marble,
+  Wheat,
+} from '../resources/Resources';
 import { Coast, Grassland, Mountains, Ocean } from '../world/Terrains';
 import { Culture as CultureRate, Tax } from '../trade-rate/TradeRates';
 import { Farm, Mine, Railroad, Road } from '../improvements/TileImprovements';
@@ -239,6 +248,16 @@ describe('trade', (): void => {
     // It runs on it, and the Factory makes half as much again.
     expect(percent()).to.equal(175);
     expect(makes(city, Production)).to.equal(1);
+
+    // A project as much as a building.
+    expect(percent(Internet)).to.equal(175);
+    learn(player, 'BronzeWorking');
+    lay(Copper, 0, 1);
+    claim(city, [0, 1]);
+    improve(Mine, [0, 1]);
+    improve(Road, [0, 1]);
+    expect(percent(Internet)).to.equal(275);
+    expect(percent(SpaceshipEngine)).to.equal(175);
   });
 });
 

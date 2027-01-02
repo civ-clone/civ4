@@ -17,6 +17,7 @@ import './improvements';
 import './player';
 import './power';
 import './processes';
+import './projects';
 import './promotions';
 import './resources';
 import './religion';

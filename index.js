@@ -20,6 +20,7 @@ require("./improvements");
 require("./player");
 require("./power");
 require("./processes");
+require("./projects");
 require("./promotions");
 require("./resources");
 require("./religion");

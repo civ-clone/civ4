@@ -64,7 +64,10 @@ first, then Warlords', then the original game's, as the game does.
 - Units aboard a ship that sails don't heal, and Gunships can't get at the Workers in an enemy's city.
 - What's been done of a job is its workers', and goes with the last of them, where in the original it's the tile's. An
   order to go somewhere by rail stops a little short of a whole turn's moves.
-- What needs a project can't be built yet, nor can the Apostolic Palace, which has nothing yet to put to anybody.
+- The Manhattan Project, SDI and Bomb Shelters wait for nuclear weapons, and the Apostolic Palace has nothing yet to put
+  to anybody.
+- When a computer player's spaceship leaves follows how the original goes about it: once it's sure to arrive, or while it
+  might beat one that's on its way. Which of its parts they build first, and how much they want the Internet, is ours.
 - Whoever learns what a religion comes of before they've a city has it founded once they do, where in the original it's
   nobody's. Only those who don't fight go into another player's city, borders open or not, and a route ends there
   rather than going on through.
@@ -86,7 +89,7 @@ first, then Warlords', then the original game's, as the game does.
   sees a tile further whatever is in the way, and woods and hills hide nothing.
 - A mine that's worked never turns up a resource nobody knew of.
 - Where a barbarians' city goes is chosen by what's around it, as a start is, and its name is from a list of our own.
-- A game can be won by conquest, domination, culture or the best score when time's up. The spaceship and the United
+- A game can be won by conquest, a spaceship, domination, culture or the best score when time's up. The United
   Nations are to come. A civilization with units and no city still stands in the way of a conquest. Land counts to a
   score as soon as it's held, where the original waits twenty turns, and of two with the same score at the end one
   wins.
