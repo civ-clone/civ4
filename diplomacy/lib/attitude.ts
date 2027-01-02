@@ -9,7 +9,7 @@ import { Game } from '@civ-clone/core-game';
 import { LeaderEntry } from '../../tables/leaders';
 import Player from '@civ-clone/core-player/Player';
 import { areEnemies } from './enemies';
-import { hasMet } from './hasMet';
+import { hasMet, turnsSinceMet } from './hasMet';
 import { civilizations } from '@civ-clone/base-game-end/lib/civilizations';
 import { hasCivic } from '../../civics/lib/civics';
 import isHuman from '@civ-clone/base-difficulty/lib/isHuman';
@@ -49,6 +49,22 @@ export const TURNS = {
 
 /** How much the better of it `holder` has had in battles with somebody, in the war they're at or were last. */
 export const WAR_SUCCESS = 'war-success';
+
+/** What `holder` has had of somebody, all told, by what it was worth to them, and what somebody gave whoever `holder` liked least. */
+export const TRADE = {
+  given: 'worth-given',
+  traded: 'worth-traded',
+  givenToEnemy: 'worth-given-to-our-enemy',
+  tradedToEnemy: 'worth-traded-to-our-enemy',
+  /** And the gold `holder` has given them, which there's only so much more of to come. */
+  goldGiven: 'gold-given',
+} as const;
+
+// The most that trade counts for, and how much gold it has to have been worth for each of it, for each turn they've known
+//  each other: twice that to an enemy, and a third of what the enemy paid for. The original asks for twice as much, of
+//  something it reckons at 2 for each piece of gold.
+const MOST_FOR_TRADE = 4,
+  WORTH_EACH = 2.5;
 
 /** One thing that counts towards how a player feels. */
 export interface AttitudeReason {
@@ -201,6 +217,43 @@ export const shareWar = (player: Player, other: Player, game: Game): boolean =>
       )
   );
 
+// Somebody who gives more than they get is thought well of, and somebody who deals with whoever it likes least is not.
+const tradeReasons = (
+  holder: Player,
+  toward: Player,
+  game: Game
+): AttitudeReason[] => {
+  const worth = (cause: string, of = holder, by = toward): number =>
+      remembered(game, of, by, cause),
+    each = (turnsSinceMet(holder, toward, game) + 1) * WORTH_EACH,
+    counted = (value: number): number =>
+      Math.max(0, Math.min(MOST_FOR_TRADE, Math.trunc(value)));
+
+  return [
+    {
+      cause: 'fair-trade',
+      value: counted(
+        (worth(TRADE.given) +
+          Math.max(
+            0,
+            worth(TRADE.traded) - worth(TRADE.traded, toward, holder)
+          )) /
+          each
+      ),
+    },
+    {
+      cause: 'trade-with-our-enemy',
+      value:
+        0 -
+        counted(
+          (worth(TRADE.givenToEnemy) +
+            Math.trunc(worth(TRADE.tradedToEnemy) / 3)) /
+            (each * 2)
+        ),
+    },
+  ];
+};
+
 /** Everything `holder`'s leader has for and against `toward`, and what each counts for, but for what counts for nothing. */
 export const attitudeReasons = (
   holder: Player,
@@ -310,6 +363,7 @@ export const attitudeReasons = (
           )
         : 0,
     },
+    ...tradeReasons(holder, toward, game),
     ...memoriesOf(game, holder, toward)
       .filter((entry: AttitudeEntry) => percents[entry.cause()] !== undefined)
       .map((entry) => ({

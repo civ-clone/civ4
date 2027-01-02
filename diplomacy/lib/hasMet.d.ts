@@ -6,4 +6,10 @@ export declare const hasMet: (
   other: Player,
   { interactions }: Pick<Game, 'interactions'>
 ) => boolean;
+/** How many turns ago they first did, or 0. */
+export declare const turnsSinceMet: (
+  player: Player,
+  other: Player,
+  { interactions, turn }: Pick<Game, 'interactions' | 'turn'>
+) => number;
 export default hasMet;

@@ -13,7 +13,9 @@ import MayOpenTalks from '@civ-clone/base-diplomacy/Rules/MayOpenTalks';
 import Effect from '@civ-clone/core-rule/Effect';
 import { knowsTrading, refusesFor } from '../diplomacy/lib/trading';
 import { Agreement, agreements } from '@civ-clone/core-agreement/Agreement';
+import { countTrade, goldFor } from '../diplomacy/lib/tradeValue';
 import {
+  TRADE,
   TURNS,
   WAR_SUCCESS,
   attitudeLevel,
@@ -394,6 +396,68 @@ describe('what computer players’ leaders think of each other', (): void => {
         ...[player, rival].map((each) => temperOf(each).warmongerRespect ?? 0)
       )
     );
+  });
+
+  it('should be for somebody who gives more than they get, and the less so the longer they’ve known them', async (): Promise<void> => {
+    const { game, player, rival, why } = await play(),
+      fair = (): number => why('fair-trade');
+
+    countTrade(rival, player, 6, false, game);
+    expect(fair()).to.equal(2);
+    // It was worth nothing to whoever gave it, and as much back leaves them even.
+    expect(why('fair-trade', rival, player)).to.equal(0);
+    countTrade(player, rival, 6, false, game);
+    expect(fair()).to.equal(0);
+    // A gift isn't set against anything.
+    countTrade(rival, player, 8, true, game);
+    expect(fair()).to.equal(3);
+    countTrade(rival, player, 1000, true, game);
+    expect(fair()).to.equal(4);
+    setRemembered(game, player, rival, TRADE.given, 10);
+    game.turn.increment();
+    expect(fair()).to.equal(2);
+  });
+
+  it('should be against somebody who trades with whoever they like least', async (): Promise<void> => {
+    const { game, join, player, rival, why } = await play(),
+      [foe, other] = [join(), join()],
+      held = (by: Player): number => why('trade-with-our-enemy', by, rival);
+
+    remember(game, foe, player, 'DeclaredWar', 5);
+    countTrade(rival, player, 15, false, game);
+    expect([held(foe), held(other), held(player)]).to.eql([-1, 0, 0]);
+    // All of a gift counts.
+    countTrade(rival, player, 10, true, game);
+    expect(held(foe)).to.equal(-3);
+    // Nor is it held against somebody that the enemy gave them something.
+    countTrade(player, rival, 1000, true, game);
+    expect(held(foe)).to.equal(-3);
+  });
+
+  it('should have only so much gold for somebody, and more of it for whoever they’ve known longer', async (): Promise<void> => {
+    const { game, player, rival } = await play({ leaders: ['Saladin'] }),
+      { maxGoldTradePercent } = temperOf(player),
+      most = (people: number, turns: number): number =>
+        Math.floor((people * (turns + 10) * maxGoldTradePercent!) / 100),
+      people = game.cities
+        .getByPlayer(player)
+        .reduce(
+          (total, city) => total + game.cityGrowth.getByCity(city).size(),
+          0
+        );
+
+    expect(goldFor(player, rival, game)).to.equal(most(people, 0));
+
+    for (let turn = 0; turn < 90; turn++) {
+      game.turn.increment();
+    }
+
+    expect(goldFor(player, rival, game)).to.equal(most(people, 90));
+    expect(most(people, 90)).to.be.greaterThan(4);
+    remember(game, player, rival, TRADE.goldGiven, 4);
+    expect(goldFor(player, rival, game)).to.equal(most(people, 90) - 4);
+    remember(game, player, rival, TRADE.goldGiven, 1000);
+    expect(goldFor(player, rival, game)).to.equal(0);
   });
 
   it('should fade by chance, each thing at its own pace', async (): Promise<void> => {
