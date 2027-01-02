@@ -18,8 +18,13 @@ const leaders_1 = require("../../../diplomacy/lib/leaders");
 const getRules = (game) => [
     new TurnStart_1.default('civ4-vassals:player/turn-start/serve', 
     // Before anybody thinks of wars.
-    new Priorities_1.Low(), new Criterion_1.default((player) => (0, isComputer_1.isComputer)(player, game)), new Effect_1.default((player) => {
+    new Priorities_1.Low(), new Effect_1.default((player) => {
         var _a, _b;
+        if (!(0, isComputer_1.isComputer)(player, game)) {
+            // Nobody serves who's somebody to play them, such as who's just taken their seat.
+            (0, become_1.setFree)(player, 'choice', game);
+            return;
+        }
         if ((0, vassals_1.isVassal)(player, game)) {
             // They may have met somebody their master's at war with.
             (0, become_1.followMaster)(player, game);

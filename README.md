@@ -52,7 +52,7 @@ first, then Warlords', then the original game's, as the game does.
   anybody, and they come to people to be taken in as they come about anything else. A computer player takes in whoever
   it's beating but for somebody with one city left, which is ours. Nobody can ask it of somebody yet, colonies don't
   part from who founded them, and a vassal doesn't pay tribute. Nor does whoever they serve get to go into their
-  cities.
+  cities. Whoever all the rest serve has won by conquest. A vassal that a person takes over is its own again.
 - Leaders come to people of their own accord: to ask for an advance, or for a religion or a civic to be taken up, a war
   joined or trade broken off with somebody, to demand gold or an advance, to give one, and to open borders. When, how
   often, in which order and what comes of the answer follow how the original goes about it. They don't demand maps or

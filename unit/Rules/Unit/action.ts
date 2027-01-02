@@ -11,7 +11,8 @@ import actionRules, {
 } from '@civ-clone/base-unit-action-rules/lib/actionRules';
 import { alsoIf, unitOrders } from '@civ-clone/base-unit-orders';
 import { canDefend, canHurt } from '../../lib/battle';
-import { isPeaceSworn } from '../../../diplomacy/lib/wars';
+import { areEnemies } from '../../../diplomacy/lib/enemies';
+import { mayDeclareWar } from '../../../diplomacy/lib/wars';
 import { isCityTo } from '../../../improvements/lib/fort';
 import { isAnimal } from '../../lib/barbarians';
 import { isWild } from '../../lib/animals';
@@ -33,7 +34,7 @@ import Tile from '@civ-clone/core-world/Tile';
 import TileImprovement from '@civ-clone/core-tile-improvement/TileImprovement';
 import Unit from '@civ-clone/core-unit/Unit';
 import UnitRegistry from '@civ-clone/core-unit/UnitRegistry';
-import { isGuest, mayVisit } from '../../lib/guests';
+import { isGuest, isUnseen, mayVisit } from '../../lib/guests';
 import UnitAction from '@civ-clone/core-unit/Action';
 import { advanceOf } from '../../../science/advanceTable';
 import { holderOf } from '@civ-clone/core-territory/TileOwner';
@@ -157,17 +158,22 @@ export const getRules = (game: Game): Action[] => {
       new Criterion((unit: Unit) => takesCities(unit) && !isAnimal(unit)),
     ];
 
-  // Nobody breaks a peace they've only just made, with anybody who's there, or whose land it is if they aren't let in.
+  // Nobody breaks a peace they may not, with anybody they see there, or whose land it is if they aren't let in: one only
+  //  just made, or with those on their own side.
   const peaceMayEnd = new Criterion((unit: Unit, to: Tile): boolean =>
     [
       landPartnerOn(unit, to, game),
       game.cities.getByTile(to)?.player() ?? null,
-      ...units.getByTile(to).map((other) => other.player()),
+      ...units
+        .getByTile(to)
+        .filter((other) => !isUnseen(other))
+        .map((other) => other.player()),
     ].every(
       (other) =>
         other === null ||
         other === unit.player() ||
-        !isPeaceSworn(unit.player(), other, game)
+        areEnemies(unit.player(), other, game) ||
+        mayDeclareWar(unit.player(), other, game)
     )
   );
 

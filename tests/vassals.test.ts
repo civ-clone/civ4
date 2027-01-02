@@ -37,13 +37,18 @@ import { mayRevolt, wouldLeave, wouldServe } from '../vassals/lib/willing';
 import { mayServe, serve, setFree } from '../vassals/lib/become';
 import { remembered, setRemembered } from '@civ-clone/base-attitude';
 import { Axeman, Warrior } from '../unit/Units';
+import End from '@civ-clone/core-turn-based-game/Rules/End';
+import { Game } from '@civ-clone/core-game';
+import { advanceOf } from '../science/advanceTable';
+import { register as registerGameEnd } from '../game-end/registerRules';
+import { rulesAll } from '../game-end/lib/victory';
 import { Aztec } from '../civilizations/Civilizations';
 import { Client } from '@civ-clone/core-client/Client';
 import Contact from '@civ-clone/base-diplomacy-interaction-contact/Contact';
 import Deal from '@civ-clone/core-deal/Deal';
 import Defeated from '@civ-clone/core-player/Rules/Defeated';
 import { Coast, Grassland } from '../world/Terrains';
-import { Peace } from '@civ-clone/library-diplomacy/Declarations';
+import { Peace, War } from '@civ-clone/library-diplomacy/Declarations';
 import PeaceTerm from '@civ-clone/base-deal-term-peace/PeaceTerm';
 import Player from '@civ-clone/core-player/Player';
 import PlayerWorld from '@civ-clone/core-player-world/PlayerWorld';
@@ -66,6 +71,12 @@ import { reload } from './lib/reload';
 import { temperOf } from '../diplomacy/lib/leaders';
 import { heldBy, tileOwners } from '@civ-clone/core-territory/TileOwner';
 import { vassalages } from '../vassals/Vassalage';
+
+/** Has `player` serve `master`, which must already know how. */
+const serveAnyway = (game: Game, player: Player, master: Player): void => {
+  game.playerResearch.getByPlayer(master).addAdvance(advanceOf('Feudalism'));
+  expect(serve(player, master, game)).to.equal(true);
+};
 
 /** A strong player who knows how, and a weak computer player beside them, at peace. */
 const play = async (
@@ -271,10 +282,135 @@ describe('vassals', (): void => {
     const late = join(7, 6, master);
 
     goToWar(master, late, game);
-    expect(hasMet(weak, late, game)).to.equal(false);
-    game.interactions.register(new Contact(weak, late, game.rules));
-    begin(weak);
+    expect(hasMet(weak, late, game)).to.equal(true);
     expect(areEnemies(weak, late, game)).to.equal(true);
+    begin(weak);
+    expect(masterOf(weak, game) === master).to.equal(true);
+  });
+
+  it('should be fought for against somebody whoever they serve hasn’t met', async (): Promise<void> => {
+    const { game, join, master, weak } = await play();
+
+    serve(weak, master, game);
+
+    const stranger = join(4, 1, weak);
+
+    expect(hasMet(master, stranger, game)).to.equal(false);
+    expect(goToWar(stranger, weak, game)).to.equal(true);
+    expect(hasMet(master, stranger, game)).to.equal(true);
+    [master, weak].forEach((one) =>
+      expect(areEnemies(one, stranger, game)).to.equal(true)
+    );
+
+    // And so the other way round.
+    endWar(master, stranger, game);
+    setRemembered(game, master, stranger, TURNS.peace, 20);
+
+    const last = join(4, 5),
+      theirs = join(7, 6, last, master);
+
+    serveAnyway(game, theirs, last);
+    expect(goToWar(master, theirs, game)).to.equal(true);
+    [master, weak].forEach((one) =>
+      [last, theirs].forEach((other) =>
+        expect(areEnemies(one, other, game)).to.equal(true)
+      )
+    );
+  });
+
+  it('should not be taken in by who has sworn peace with an enemy of theirs', async (): Promise<void> => {
+    const { game, join, master, weak } = await play(),
+      enemy = join(4, 1, master, weak);
+
+    goToWar(weak, enemy, game);
+    expect(mayServe(weak, master, game)).to.equal(true);
+    promisePeace(master, enemy, game);
+    expect(mayServe(weak, master, game)).to.equal(false);
+
+    // Giving in ends that war, so there it doesn't matter.
+    goToWar(master, weak, game);
+    expect(mayServe(weak, master, game)).to.equal(true);
+  });
+
+  it('should have nobody blamed for who they’re made to fight, whoever of the other side comes first', async (): Promise<void> => {
+    const { game, join, learn, master, weak } = await play(),
+      second = join(4, 1, master, weak),
+      head = join(4, 5, master, weak, second),
+      wars = (one: Player, other: Player): number =>
+        game.interactions
+          .getByPlayers(one, other)
+          .filter((interaction) => interaction instanceof War).length;
+
+    learn(head, 'Feudalism');
+    serve(second, head, game);
+    goToWar(weak, head, game);
+    serve(weak, master, game);
+    expect(areEnemies(master, second, game)).to.equal(true);
+    [second, head].forEach((enemy) => {
+      expect(remembered(game, enemy, master, 'DeclaredWar')).to.equal(0);
+      expect(wars(master, enemy)).to.equal(1);
+      expect(wars(weak, enemy)).to.equal(1);
+    });
+  });
+
+  it('should be attacked by nobody on their side, nor attack anybody they’re at peace with, nor be where peace is sworn', async (): Promise<void> => {
+    const { game, join, master, place, theirs, weak } = await play(),
+      third = join(4, 1, master, weak),
+      beside = theirs.tile().getNeighbours()[0],
+      may = (by: Player): boolean => {
+        const unit = place(Axeman, by, beside.x(), beside.y());
+
+        const names = unit
+          .actions(theirs.tile())
+          .map(({ constructor }) => constructor.name);
+
+        unit.destroy();
+
+        return names.some((name) => /Sneak/.test(name));
+      };
+
+    expect(may(master)).to.equal(true);
+    serve(weak, master, game);
+    expect(may(master)).to.equal(false);
+    expect(may(third)).to.equal(true);
+    promisePeace(third, master, game);
+    expect(may(third)).to.equal(false);
+    place(Warrior, weak, 6, 3);
+    expect(may(master)).to.equal(false);
+    setFree(weak, 'choice', game);
+    expect(may(master)).to.equal(true);
+  });
+
+  it('should be their own again once there’s somebody to play them', async (): Promise<void> => {
+    const { begin, game, master, told, weak } = await play();
+
+    serve(weak, master, game);
+    begin(weak);
+    expect(isVassal(weak, game)).to.equal(true);
+    game.clients.register(new Client(weak));
+    begin(weak);
+    expect(isVassal(weak, game)).to.equal(false);
+    expect(told[told.length - 1][3]).to.equal('choice');
+  });
+
+  it('should be as good as conquered, for whoever everybody else serves', async (): Promise<void> => {
+    const { game, join, master, weak } = await play();
+
+    expect(rulesAll(master, game)).to.equal(false);
+    serve(weak, master, game);
+    expect(rulesAll(master, game)).to.equal(true);
+    expect(rulesAll(weak, game)).to.equal(false);
+
+    const third = join(4, 1, master, weak);
+
+    expect(rulesAll(master, game)).to.equal(false);
+    registerGameEnd(game);
+    game.rules.process(End, game.turn);
+    expect(game.gameResult.get()).to.equal(null);
+    serve(third, master, game);
+    game.rules.process(End, game.turn);
+    expect(game.gameResult.get()?.reason()).to.equal('conquest');
+    expect(game.gameResult.get()?.winner() === master).to.equal(true);
   });
 
   it('should have only the wars of whoever they gave in to', async (): Promise<void> => {

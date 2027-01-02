@@ -6,6 +6,7 @@ import {
   runningScore,
 } from '../../score/lib/score';
 import { Game } from '@civ-clone/core-game';
+import { masterOf } from '../../vassals/lib/vassals';
 import Player from '@civ-clone/core-player/Player';
 import civilizations from '@civ-clone/base-game-end/lib/civilizations';
 import { cultureLevels } from '../../tables/cultureLevels';
@@ -106,3 +107,15 @@ export const bestAtTheEnd = (turn: number, game: VictoryGame): Player | null =>
     : contenders(game)
         .map((player): [Player, number] => [player, runningScore(player, game)])
         .sort(([, one], [, other]) => other - one)[0]?.[0] ?? null;
+
+/** Whether everybody else with a city left serves `player`, and somebody does. */
+export const rulesAll = (player: Player, game: Game): boolean => {
+  const others = contenders(game).filter(
+    (other) => other !== player && game.cities.getByPlayer(other).length > 0
+  );
+
+  return (
+    others.length > 0 &&
+    others.every((other) => masterOf(other, game) === player)
+  );
+};

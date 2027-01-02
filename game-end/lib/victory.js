@@ -1,7 +1,8 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.bestAtTheEnd = exports.winsByCulture = exports.legendsOf = exports.dominates = exports.dominationOf = exports.dominationNeeds = exports.contenders = void 0;
+exports.rulesAll = exports.bestAtTheEnd = exports.winsByCulture = exports.legendsOf = exports.dominates = exports.dominationOf = exports.dominationNeeds = exports.contenders = void 0;
 const score_1 = require("../../score/lib/score");
+const vassals_1 = require("../../vassals/lib/vassals");
 const civilizations_1 = require("@civ-clone/base-game-end/lib/civilizations");
 const cultureLevels_1 = require("../../tables/cultureLevels");
 const currentWorld_1 = require("../../world/lib/currentWorld");
@@ -65,4 +66,11 @@ const bestAtTheEnd = (turn, game) => {
             .sort(([, one], [, other]) => other - one)[0]) === null || _a === void 0 ? void 0 : _a[0]) !== null && _b !== void 0 ? _b : null;
 };
 exports.bestAtTheEnd = bestAtTheEnd;
+/** Whether everybody else with a city left serves `player`, and somebody does. */
+const rulesAll = (player, game) => {
+    const others = (0, exports.contenders)(game).filter((other) => other !== player && game.cities.getByPlayer(other).length > 0);
+    return (others.length > 0 &&
+        others.every((other) => (0, vassals_1.masterOf)(other, game) === player));
+};
+exports.rulesAll = rulesAll;
 //# sourceMappingURL=victory.js.map

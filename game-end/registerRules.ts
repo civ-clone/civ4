@@ -3,6 +3,7 @@ import {
   bestAtTheEnd,
   contenders,
   dominates,
+  rulesAll,
   winsByCulture,
 } from './lib/victory';
 import {
@@ -20,6 +21,13 @@ const AREA = 'civ4-game-end',
 export const register = (game: Game): void =>
   game.rules.register(
     ...gameEndRules(AREA, game),
+    // Nor is there anybody else in the world once they all serve somebody.
+    victoryRule(
+      `${AREA}/vassals`,
+      'conquest',
+      () => contenders(game).find((player) => rulesAll(player, game)),
+      game
+    ),
     // Whoever's ship has arrived: it's had its chance to go astray by now.
     victoryRule(
       AREA,

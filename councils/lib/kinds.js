@@ -120,6 +120,10 @@ const mayDefy = (player, motion, { council, members }, game) => {
     if (council.head() === player || (0, exports.isForSomebody)(vote)) {
         return false;
     }
+    // It isn't theirs to say whom they fight.
+    if ((vote.forceWar || vote.forcePeace) && (0, vassals_1.isVassal)(player, game)) {
+        return false;
+    }
     if (vote.openBorders) {
         return members.some((other) => other !== player && !(0, borders_1.haveOpenBorders)(player, other, game));
     }

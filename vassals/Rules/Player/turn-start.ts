@@ -27,8 +27,14 @@ export const getRules = (game: Game): TurnStart[] => [
     'civ4-vassals:player/turn-start/serve',
     // Before anybody thinks of wars.
     new Low(),
-    new Criterion((player: Player): boolean => isComputer(player, game)),
     new Effect((player: Player): void => {
+      if (!isComputer(player, game)) {
+        // Nobody serves who's somebody to play them, such as who's just taken their seat.
+        setFree(player, 'choice', game);
+
+        return;
+      }
+
       if (isVassal(player, game)) {
         // They may have met somebody their master's at war with.
         followMaster(player, game);

@@ -11,7 +11,7 @@ export declare const mayServe: (
   master: Player,
   game: Game
 ) => boolean;
-/** `player` joins whoever they serve in every war they're in, and is at peace with everybody else. */
+/** `player` joins whoever they serve in every war they're in, with those they'd not met too, and is at peace with everybody else. */
 export declare const followMaster: (player: Player, game: Game) => void;
 /** `player` is their own again. They go on with whatever wars they're in. */
 export declare const setFree: (

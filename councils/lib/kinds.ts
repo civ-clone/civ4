@@ -220,6 +220,11 @@ export const mayDefy = (
     return false;
   }
 
+  // It isn't theirs to say whom they fight.
+  if ((vote.forceWar || vote.forcePeace) && isVassal(player, game)) {
+    return false;
+  }
+
   if (vote.openBorders) {
     return members.some(
       (other) => other !== player && !haveOpenBorders(player, other, game)

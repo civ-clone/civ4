@@ -23,18 +23,29 @@ const mayServe = (player, master, game) => player !== master &&
     (0, isComputer_1.isComputer)(player, game) &&
     [player, master].every((each) => isIn(each, game) && (0, vassals_1.masterOf)(each, game) === null) &&
     (0, hasMet_1.hasMet)(player, master, game) &&
-    (0, trading_1.knowsTrading)(master, 'vassalTrading', game);
+    (0, trading_1.knowsTrading)(master, 'vassalTrading', game) &&
+    // To protect somebody is to fight whoever they're fighting, which nobody does who's sworn peace with them.
+    ((0, enemies_1.areEnemies)(player, master, game) ||
+        (0, wars_1.atWarWith)(player, game).every((enemy) => ((0, hasMet_1.hasMet)(master, enemy, game) && (0, enemies_1.areEnemies)(master, enemy, game)) ||
+            (0, vassals_1.sideOf)(enemy, game).every((each) => !(0, wars_1.isPeaceSworn)(master, each, game))));
 exports.mayServe = mayServe;
-/** `player` joins whoever they serve in every war they're in, and is at peace with everybody else. */
+/** `player` joins whoever they serve in every war they're in, with those they'd not met too, and is at peace with everybody else. */
 const followMaster = (player, game) => {
     const master = (0, vassals_1.masterOf)(player, game);
     if (master === null) {
         return;
     }
+    const theirs = (0, wars_1.atWarWith)(master, game);
     (0, civilizations_1.civilizations)(game.players.entries(), game.rules)
-        .filter((other) => other !== player && other !== master && (0, hasMet_1.hasMet)(player, other, game))
+        .filter((other) => other !== player &&
+        other !== master &&
+        ((0, hasMet_1.hasMet)(player, other, game) || theirs.includes(other)))
         .forEach((other) => {
-        const isMasters = (0, hasMet_1.hasMet)(master, other, game) && (0, enemies_1.areEnemies)(master, other, game), isOurs = (0, enemies_1.areEnemies)(player, other, game);
+        const isMasters = theirs.includes(other);
+        if (isMasters) {
+            (0, makeContact_1.makeContact)(game.interactions, player, other, game.rules, game.turn);
+        }
+        const isOurs = (0, enemies_1.areEnemies)(player, other, game);
         if (isMasters && !isOurs) {
             // It's no choice of theirs.
             (0, declareWar_1.declareWar)((0, dependencies_1.dependenciesOf)(game), player, other, true);
@@ -79,9 +90,12 @@ const serve = (player, master, game) => {
     meetEachOthers(player, master, game);
     if (!surrendered) {
         // To protect somebody is to fight those they're fighting.
-        (0, wars_1.atWarWith)(player, game)
-            .filter((enemy) => !(0, enemies_1.areEnemies)(master, enemy, game))
-            .forEach((enemy) => (0, declareWar_1.declareWar)((0, dependencies_1.dependenciesOf)(game), master, enemy, true));
+        (0, wars_1.atWarWith)(player, game).forEach((enemy) => {
+            // They may be fighting them by now, as somebody before is on the same side.
+            if (!(0, enemies_1.areEnemies)(master, enemy, game)) {
+                (0, declareWar_1.declareWar)((0, dependencies_1.dependenciesOf)(game), master, enemy, true);
+            }
+        });
     }
     game
         .extension(Vassalage_1.vassalages)

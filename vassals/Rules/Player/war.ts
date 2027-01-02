@@ -17,6 +17,7 @@ import { areEnemies } from '../../../diplomacy/lib/enemies';
 import { declareWar } from '@civ-clone/base-diplomacy/lib/declareWar';
 import { dependenciesOf } from '../../../diplomacy/lib/dependencies';
 import { endWar } from '../../../diplomacy/lib/wars';
+import { makeContact } from '@civ-clone/base-diplomacy-interaction-contact/makeContact';
 import { termIs } from '@civ-clone/core-deal/criteria';
 
 /** Whoever serves somebody has the wars they have, and no others, for as long as they do. */
@@ -34,14 +35,26 @@ export const getRules = (
     new DeclaredWar(
       'civ4-vassals:declared-war/together',
       new Low(),
-      new Effect((by: Player, against: Player): void => {
+      new Effect((by: Player, against: Player, forced: boolean): void => {
         // Who goes for somebody has whoever protects them to reckon with.
         const [first, other] = [by, against].map(
           (player) => masterOf(player, game) ?? player
         );
 
-        if (first !== other && !areEnemies(first, other, game)) {
-          declareWar(dependenciesOf(game), first, other, first !== by);
+        if (first === other) {
+          return;
+        }
+
+        // Until they've met they can't be at war, though nor are they at peace.
+        makeContact(game.interactions, first, other, game.rules, game.turn);
+
+        if (!areEnemies(first, other, game)) {
+          declareWar(
+            dependenciesOf(game),
+            first,
+            other,
+            forced || first !== by
+          );
         }
 
         follow(first, other);
