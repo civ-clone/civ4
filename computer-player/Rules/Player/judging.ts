@@ -38,6 +38,15 @@ import UnitsWanted, {
 import Fortifies from '@civ-clone/base-unit-trait-fortifies/Fortifies';
 import { hasTrait } from '@civ-clone/core-unit/traits';
 import { GUARDS_TO_SETTLE, guardsOn } from '../../lib/guards';
+import {
+  isBatteryType,
+  isSoldierType,
+  siegeOf,
+  soldiersOf,
+  soldiersWanted,
+  wantsEngines,
+  walkableFrom,
+} from '../../lib/sieges';
 import UnitWorth, {
   unitWorth,
 } from '@civ-clone/base-strategy-ai/Rules/UnitWorth';
@@ -55,6 +64,9 @@ const WORKERS = 8;
 
 /** And one large enough for Settlers, with nobody to go with them. */
 const ESCORT = 20;
+
+/** And soldiers for a siege, with none yet. */
+const SOLDIERS = 12;
 
 /** The most units out exploring at once. */
 const EXPLORERS = 1;
@@ -218,6 +230,48 @@ export const getRules = (
                 need: ESCORT,
                 have: guardsOn(city.tile(), city.player(), game).length,
                 wanted: GUARDS_TO_SETTLE,
+              };
+        }
+      )
+    ),
+    // Soldiers for the siege it's about, or getting ready for, from every city they could walk there from.
+    new UnitsWanted(
+      'civ4-computer-player:city/units-wanted/soldiers',
+      new Criterion((city: City): boolean => {
+        const siege = siegeOf(city.player(), game);
+
+        return (
+          siege !== null &&
+          walkableFrom(siege.camp.tile(), city.player(), game).has(city.tile())
+        );
+      }),
+      new Effect(
+        (city: City, offers: readonly UnitOffer[]): UnitWanted | null => {
+          const worth = ({ cost, unit }: UnitOffer): number =>
+              unitWorth(
+                game.rules,
+                city,
+                unit,
+                Attack as unknown as typeof Yield,
+                unitEntry(unit)?.combat ?? 0
+              ) / cost,
+            soldiers = offers
+              .filter(({ unit }) => isSoldierType(unit))
+              .sort((a, b) => worth(b) - worth(a)),
+            // Worth less in a fight than others for what they cost, but it's they who get the others past walls.
+            engine = wantsEngines(city.player(), game)
+              ? soldiers.find(({ unit }) => isBatteryType(unit))
+              : undefined,
+            // And only so many, as they finish nobody off.
+            best = engine ?? soldiers.find(({ unit }) => !isBatteryType(unit));
+
+          return best === undefined
+            ? null
+            : {
+                unit: best.unit,
+                need: SOLDIERS,
+                have: soldiersOf(city.player(), game),
+                wanted: soldiersWanted(city.player(), game),
               };
         }
       )

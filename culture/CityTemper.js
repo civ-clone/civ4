@@ -4,15 +4,42 @@ exports.cityTempers = exports.CityTemperRegistry = exports.CityTemper = void 0;
 const DataObject_1 = require("@civ-clone/core-data-object/DataObject");
 const EntityRegistry_1 = require("@civ-clone/core-registry/EntityRegistry");
 const Extension_1 = require("@civ-clone/core-game/Extension");
-/** Whose culture is in a city's store, for how many turns a city won't yet do as it's told, and the most people it has ever had, which is how hard it is to hold. */
+/**
+ * Whose culture is in a city's store, for how many turns a city won't yet do as it's told, the most people it has ever had,
+ *  which is how hard it is to hold, and how far its defences are worn down.
+ */
 class CityTemper extends DataObject_1.DataObject {
     constructor(city) {
         super();
+        this._battered = 0;
         this._mostPeople = 1;
+        this._shelled = false;
         this._unrest = 0;
         this._city = city;
         this._culturedBy = city.player();
-        this.addKey('city', 'culturedBy', 'mostPeople', 'unrest');
+        this.addKey('battered', 'city', 'culturedBy', 'mostPeople', 'shelled', 'unrest');
+    }
+    /** How much of what the city itself does for whoever defends it is gone, in percent. */
+    battered() {
+        var _a;
+        // Nothing in a game saved before there was any.
+        return (_a = this._battered) !== null && _a !== void 0 ? _a : 0;
+    }
+    /** Whether it has been since its last turn, and so has had no chance to mend. */
+    shelled() {
+        var _a;
+        return (_a = this._shelled) !== null && _a !== void 0 ? _a : false;
+    }
+    batter(percent) {
+        this._battered = Math.min(100, this.battered() + percent);
+        this._shelled = true;
+    }
+    /** A turn passes: it mends by `percent`, unless it's still being shelled. */
+    mend(percent) {
+        if (!this._shelled) {
+            this._battered = Math.max(0, this.battered() - percent);
+        }
+        this._shelled = false;
     }
     city() {
         return this._city;

@@ -12,6 +12,7 @@ import UpgradeUnits from '@civ-clone/base-unit-action-upgrade/Strategies/Upgrade
 import registerGreatPeople from './greatPeople';
 import Refuge from './Strategies/Refuge';
 import SeaWorkers from './Strategies/SeaWorkers';
+import Sieges from './Strategies/Sieges';
 import Strategy from '@civ-clone/core-strategy/Strategy';
 import Unit from '@civ-clone/core-unit/Unit';
 import { Game, defaultGame } from '@civ-clone/core-game';
@@ -30,7 +31,9 @@ export const register = (game: Game): void => {
     new StrategyPriority(
       'civ4-computer-player:strategy/priority/errands-first',
       new Criterion((action: PlayerAction, strategy: Strategy): boolean =>
-        [Escorts, Refuge, SeaWorkers].some((Type) => strategy instanceof Type)
+        [Escorts, Refuge, SeaWorkers, Sieges].some(
+          (Type) => strategy instanceof Type
+        )
       ),
       new Effect(() => new High())
     ),
@@ -50,7 +53,8 @@ export const register = (game: Game): void => {
   game.strategies.register(
     new Escorts(game),
     new Refuge(game),
-    new SeaWorkers(game)
+    new SeaWorkers(game),
+    new Sieges(game)
   );
   registerGreatPeople(game);
   // Once all else is paid for: what's kept back isn't spent on it.

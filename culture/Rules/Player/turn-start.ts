@@ -5,6 +5,7 @@ import Player from '@civ-clone/core-player/Player';
 import Priority from '@civ-clone/core-rule/Priority';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
 import { cityTempers } from '../../CityTemper';
+import { defines } from '../../../tables/defines';
 import { mayRevolt } from '../../lib/revolt';
 import { redraw } from '../../lib/redraw';
 import { sendHome } from '../../lib/sendHome';
@@ -35,6 +36,8 @@ export const getRules = (game: Game): TurnStart[] => [
           const temper = tempers.forCity(city);
 
           temper.note(game.cityGrowth.getByCity(city).size());
+
+          temper.mend(defines.CITY_DEFENSE_DAMAGE_HEAL_RATE);
 
           if (temper.unrest() > 0) {
             temper.setUnrest(temper.unrest() - 1);

@@ -9,6 +9,7 @@ import {
 import { citySiteWorth } from '@civ-clone/base-strategy-ai/Rules/CitySite';
 import FoundsCities from '@civ-clone/base-unit-trait-founds-cities/FoundsCities';
 import { Game } from '@civ-clone/core-game';
+import { isForSiege } from '../lib/sieges';
 import Player from '@civ-clone/core-player/Player';
 import PlayerAction from '@civ-clone/core-player/PlayerAction';
 import Settling from '../lib/Settling';
@@ -65,6 +66,11 @@ export class Escorts extends Strategy {
             this.#settling.wantsToSettle(city)
           )
     ) {
+      return false;
+    }
+
+    // One of those who stay does, and the siege counts on the rest.
+    if (city !== null && isForSiege(unit, this.#game)) {
       return false;
     }
 

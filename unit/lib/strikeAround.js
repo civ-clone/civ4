@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.strikeAround = exports.collateralDamage = void 0;
+exports.strikeAround = exports.collateralDamage = exports.shellOn = void 0;
 const modifiers_1 = require("./modifiers");
 const battle_1 = require("./battle");
 const enemies_1 = require("../../diplomacy/lib/enemies");
@@ -9,21 +9,32 @@ const seen_1 = require("@civ-clone/base-unit-seen/lib/seen");
 const fort_1 = require("../../improvements/lib/fort");
 const unitTable_1 = require("../unitTable");
 /**
- * How much damage `attacker`'s shot takes the units around its target to, and adds to each: one that starts further
- *  gone is left as it is. Nothing of one that its kind can't hurt so.
+ * What `attacker`'s shot does to one of the units around its target: the damage it adds, and the most it takes them to.
+ *  Null for one that its kind can't hurt so.
  */
-const collateralDamage = (attacker, target, game) => {
+const shellOn = (attacker, target, game) => {
     var _a, _b, _c, _d, _e, _f;
     const entry = (0, unitTable_1.unitEntry)(attacker), theirs = (0, unitTable_1.unitEntry)(target), strength = Math.floor((((_a = entry === null || entry === void 0 ? void 0 : entry.combat) !== null && _a !== void 0 ? _a : 0) * ((_b = entry === null || entry === void 0 ? void 0 : entry.collateralDamage) !== null && _b !== void 0 ? _b : 0)) / 100), limit = (_c = entry === null || entry === void 0 ? void 0 : entry.collateralDamageLimit) !== null && _c !== void 0 ? _c : 0, their = (_d = theirs === null || theirs === void 0 ? void 0 : theirs.combat) !== null && _d !== void 0 ? _d : 0;
     if (strength === 0 ||
         ((_e = theirs === null || theirs === void 0 ? void 0 : theirs.unitCombatCollateralImmunes) === null || _e === void 0 ? void 0 : _e[(_f = entry === null || entry === void 0 ? void 0 : entry.combatType) !== null && _f !== void 0 ? _f : ''])) {
-        return target.damage();
+        return null;
     }
-    const factor = Math.floor((strength + their + 1) / 2), ratio = (strength + factor) / (their + factor), damage = Math.floor((Math.floor(defines_1.defines.COLLATERAL_COMBAT_DAMAGE * ratio) *
-        (100 + (0, modifiers_1.promoted)(attacker, 'collateralDamageChange', game)) *
-        Math.max(0, 100 - (0, modifiers_1.promoted)(target, 'collateralDamageProtection', game))) /
-        10000);
-    return Math.max(target.damage(), Math.min(target.damage() + damage, limit, Math.floor(limit * ratio)));
+    const factor = Math.floor((strength + their + 1) / 2), ratio = (strength + factor) / (their + factor);
+    return {
+        damage: Math.floor((Math.floor(defines_1.defines.COLLATERAL_COMBAT_DAMAGE * ratio) *
+            (100 + (0, modifiers_1.promoted)(attacker, 'collateralDamageChange', game)) *
+            Math.max(0, 100 - (0, modifiers_1.promoted)(target, 'collateralDamageProtection', game))) /
+            10000),
+        most: Math.min(limit, Math.floor(limit * ratio)),
+    };
+};
+exports.shellOn = shellOn;
+/** How much damage `attacker`'s shot takes the units around its target to: one that starts further gone is left as it is. */
+const collateralDamage = (attacker, target, game) => {
+    const shell = (0, exports.shellOn)(attacker, target, game);
+    return shell === null
+        ? target.damage()
+        : Math.max(target.damage(), Math.min(target.damage() + shell.damage, shell.most));
 };
 exports.collateralDamage = collateralDamage;
 /**

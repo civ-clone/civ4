@@ -12,6 +12,7 @@ const Criterion_1 = require("@civ-clone/core-rule/Criterion");
 const Effect_1 = require("@civ-clone/core-rule/Effect");
 const Yields_1 = require("../../../world/Yields");
 const Refuge_1 = require("../../Strategies/Refuge");
+const Sieges_1 = require("../../Strategies/Sieges");
 const Yields_2 = require("../../../city/Yields");
 const Priority_1 = require("@civ-clone/core-rule/Priority");
 const Units_1 = require("../../../unit/Units");
@@ -128,6 +129,7 @@ const getRules = (game) => {
             }
             chooseReligion(player, game);
             (0, Refuge_1.callIn)(player, game);
+            (0, Sieges_1.callOut)(player, game);
             // Nothing's made in Anarchy to go by, nor to spend.
             if ((0, civics_1.anarchyFor)(player, game) > 0) {
                 return;

@@ -9,14 +9,16 @@ import Tile from '@civ-clone/core-world/Tile';
 import Unit from '@civ-clone/core-unit/Unit';
 import { areEnemies } from '../../diplomacy/lib/enemies';
 import { isSeenBy } from '@civ-clone/base-unit-seen/lib/seen';
+import { unitEntry } from '../../unit/unitTable';
 
 /** How many guards a city has before it sends anybody away to found another: one to stay and one to go with them. */
 export const GUARDS_TO_SETTLE = 2;
 
-/** Whether `unit` can hold a tile on land. */
+/** Whether `unit` can hold a tile on land: those who explore are no match for anybody who'd come for it. */
 export const isGuard = (unit: Unit): boolean =>
   unit instanceof Land &&
   unit.hasTrait(Fortifies) &&
+  unitEntry(unit)?.combatType !== 'Recon' &&
   unit.defence().value() > 0;
 
 /** `player`'s guards on `tile`. */
@@ -64,23 +66,24 @@ export const knows = (
 /** How near an enemy is, in tiles, to be on somebody before they can get away. */
 export const DANGER_WITHIN = 2;
 
-/** Whether an enemy `player` knows of is near `tile`, with nobody there to hold it: no place to send anybody to work. */
-export const isDangerous = (tile: Tile, player: Player, game: Game): boolean =>
-  guardsOn(tile, player, game).length === 0 &&
+/** Whoever `player` can see near `tile` that could fall on it. */
+export const threatsTo = (tile: Tile, player: Player, game: Game): Unit[] =>
   tile
     .getSurroundingArea(DANGER_WITHIN)
     .entries()
-    .some((near) =>
-      game.units
-        .getByTile(near)
-        .some(
-          (unit) =>
-            unit.player() !== player &&
-            !unit.destroyed() &&
-            unit instanceof Land &&
-            unit.attack().value() > 0 &&
-            areEnemies(unit.player(), player, game) &&
-            isSeenBy(unit, player, game.rules) &&
-            knows(player, near, game)
-        )
+    .filter((near) => knows(player, near, game))
+    .flatMap((near) => game.units.getByTile(near))
+    .filter(
+      (unit) =>
+        unit.player() !== player &&
+        !unit.destroyed() &&
+        unit instanceof Land &&
+        unit.attack().value() > 0 &&
+        areEnemies(unit.player(), player, game) &&
+        isSeenBy(unit, player, game.rules)
     );
+
+/** Whether an enemy `player` knows of is near `tile`, with nobody there to hold it: no place to send anybody to work. */
+export const isDangerous = (tile: Tile, player: Player, game: Game): boolean =>
+  guardsOn(tile, player, game).length === 0 &&
+  threatsTo(tile, player, game).length > 0;

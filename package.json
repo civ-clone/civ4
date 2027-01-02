@@ -20,6 +20,7 @@
   "devDependencies": {
     "@civ-clone/base-city-improvement-monument": "github:civ-clone/plugin-culture#c37c82616526d797e142a5fe735540dc86f3f4ac&path:/packages/base-city-improvement-monument",
     "@civ-clone/base-religion-world": "github:civ-clone/plugin-religion#2177b7dc805bcc19a0a9bb5ecf32be243323fd74&path:/packages/base-religion-world",
+    "@civ-clone/base-unit-action-goto": "^0.1.11",
     "@civ-clone/base-yield-culture": "github:civ-clone/plugin-culture#c37c82616526d797e142a5fe735540dc86f3f4ac&path:/packages/base-yield-culture",
     "@civ-clone/core-religion": "github:civ-clone/plugin-religion#2177b7dc805bcc19a0a9bb5ecf32be243323fd74&path:/packages/core-religion",
     "@civ-clone/core-save-game": "^0.1.28",

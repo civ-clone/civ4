@@ -20,7 +20,10 @@ import Destroyed from '@civ-clone/core-unit/Rules/Destroyed';
 import Effect from '@civ-clone/core-rule/Effect';
 import { Game } from '@civ-clone/core-game';
 import High from '@civ-clone/core-rule/Priorities/High';
-import { Land } from '../../Types';
+import { Air, Land } from '../../Types';
+import { CityBombarded } from '../../BombardCity';
+import { areEnemies } from '../../../diplomacy/lib/enemies';
+import { batter, cityDefence } from '../../../culture/lib/defence';
 import Low from '@civ-clone/core-rule/Priorities/Low';
 import Moved from '@civ-clone/core-unit/Rules/Moved';
 import Player from '@civ-clone/core-player/Player';
@@ -30,7 +33,7 @@ import { canEnter } from '@civ-clone/core-unit/Rules/CanEnter';
 import { canDefend } from '../../lib/battle';
 import { isAnimal } from '../../lib/barbarians';
 import { leaveWith } from '../../lib/moves';
-import { isPromoted } from '../../lib/modifiers';
+import { isPromoted, promoted } from '../../lib/modifiers';
 
 const attacks = countedEachTurn('civ4-unit:attacks');
 
@@ -40,10 +43,28 @@ export const mayAttackAgain = (
   game: CountedGame & Pick<Game, 'unitImprovements'>
 ): boolean => attacks.of(unit, game) === 0 || isPromoted(unit, 'blitz', game);
 
+/** Whether `unit` can wear down `city`: it has the guns for it, has yet to attack this turn, and there's something left to wear. */
+export const canBombard = (unit: Unit, city: City, game: Game): boolean =>
+  (unitEntry(unit)?.bombardRate ?? 0) > 0 &&
+  !(unit instanceof Air) &&
+  !game.transports.hasUnit(unit) &&
+  mayAttackAgain(unit, game) &&
+  city.player() !== unit.player() &&
+  areEnemies(unit.player(), city.player(), game) &&
+  cityDefence(city, true, game) > 0;
+
 /** What comes of an attack: what it costs, and the winner of a tile's last battle going in. */
 export const getRules = (
   game: Game & StepGame
-): (BattleFought | Captured | Destroyed | Moved | Retreated | Unopposed)[] => {
+): (
+  | CityBombarded
+  | BattleFought
+  | Captured
+  | Destroyed
+  | Moved
+  | Retreated
+  | Unopposed
+)[] => {
   // What each attack began with, as a winner that goes in pays for the step and not for the attack.
   const began = new WeakMap<Action, number>();
 
@@ -53,6 +74,27 @@ export const getRules = (
       new Effect((winner: Unit, loser: Unit, action: Action): void => {
         began.set(action, action.unit().moves().value());
         attacks.add(action.unit(), game);
+      })
+    ),
+    new CityBombarded(
+      'civ4-unit:unit/city-bombarded',
+      new Effect((unit: Unit, city: City): void => {
+        const entry = unitEntry(unit);
+
+        batter(
+          city,
+          (entry?.bombardRate ?? 0) + promoted(unit, 'bombardRateChange', game),
+          entry?.ignoreBuildingDefense === true,
+          game
+        );
+        attacks.add(unit, game);
+        leaveWith(unit, unit.moves().value() - 1);
+        game.engine.emit(
+          'city:bombarded',
+          city,
+          unit,
+          cityDefence(city, true, game)
+        );
       })
     ),
     new Retreated(
