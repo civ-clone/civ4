@@ -1,3 +1,5 @@
+import { branchesWorth, paidFromAbroad } from './branches';
+import { branchesCost } from '../../corporations/lib/upkeep';
 import { Production, Trade } from '../../world/Yields';
 import { CivicEntry } from '../../tables/civics';
 import { Game } from '@civ-clone/core-game';
@@ -96,6 +98,14 @@ export const civicWorth = (
       100 +
     (civic.nonStateReligionHappiness ?? 0) * full -
     (civic.goldPerMilitaryUnit ?? 0) * soldiers -
+    (civic.noCorporations
+      ? branchesWorth(player, game) + paidFromAbroad(player, game)
+      : civic.noForeignCorporations
+      ? branchesWorth(player, game, true)
+      : 0) -
+    ((civic.corporationMaintenanceModifier ?? 0) *
+      cities.reduce((sum, city) => sum + branchesCost(city, game), 0)) /
+      10000 -
     upkeepOf(player, civic, game)
   );
 };

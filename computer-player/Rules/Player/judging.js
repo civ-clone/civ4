@@ -33,6 +33,7 @@ const UnitWorth_1 = require("@civ-clone/base-strategy-ai/Rules/UnitWorth");
 const SeaWork_1 = require("../../lib/SeaWork");
 const Units_1 = require("../../../unit/Units");
 const enemies_1 = require("../../../diplomacy/lib/enemies");
+const missions_1 = require("../../lib/missions");
 const buildingWorth_1 = require("../../lib/buildingWorth");
 const territory_1 = require("../../../unit/lib/territory");
 const Projects_1 = require("../../../projects/Projects");
@@ -48,6 +49,12 @@ const WORKERS = 8;
 const ESCORT = 20;
 /** And soldiers for a siege, with none yet. */
 const SOLDIERS = 12;
+/** And somebody to take its religion or its corporation to a city, and the most of them to have at once. */
+const ENVOYS = 3, MOST_ENVOYS = 2;
+const isEnvoyType = (UnitType) => {
+    const entry = (0, unitTable_1.unitEntry)(UnitType);
+    return entry !== null && (0, missions_1.isEnvoy)(entry);
+};
 /** And a nuclear weapon, once it has thought of it: one time of asking in so many. */
 const NUCLEAR_WEAPONS = 12, THINKS_OF_THEM = 12;
 /** And the project that lets everybody have them, which hardly any leader begins, and a guard against them. */
@@ -87,6 +94,20 @@ const getRules = (game) => {
                 have: countOf(player, Units_1.Workers),
                 wanted: settling.workersWanted(player),
             };
+        })),
+        // Somebody for a city to send with its religion or its corporation, while there's anywhere that could do with them.
+        new UnitsWanted_1.default('civ4-computer-player:city/units-wanted/envoys', new Criterion_1.default((city, offers) => offers.some(({ unit }) => isEnvoyType(unit))), new Effect_1.default((city, offers) => {
+            var _a;
+            const player = city.player(), wanted = offers
+                .filter(({ unit }) => isEnvoyType(unit))
+                .map(({ unit }) => ({
+                unit,
+                need: ENVOYS,
+                have: countOf(player, unit),
+                wanted: Math.min(MOST_ENVOYS, (0, missions_1.missionsFrom)(city.tile(), player, (0, unitTable_1.unitEntry)(unit), game)
+                    .length),
+            }));
+            return (_a = wanted.find(({ have, wanted }) => have < wanted)) !== null && _a !== void 0 ? _a : null;
         })),
         // Strength tells by far more than its own amount in a battle, so a few who are strong are worth more than many who aren't.
         new UnitWorth_1.default('civ4-computer-player:city/unit-worth', new Effect_1.default((city, UnitType, YieldType, strength) => {

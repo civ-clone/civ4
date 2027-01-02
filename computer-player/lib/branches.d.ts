@@ -1,0 +1,23 @@
+import City from '@civ-clone/core-city/City';
+import { CorporationEntry } from '../../tables/corporations';
+import { Game } from '@civ-clone/core-game';
+import Player from '@civ-clone/core-player/Player';
+/**
+ * What a branch of `corporation` in `city` would be worth to its player a turn, in about as much as a gold is, less what it costs: more for
+ *  whoever `runs` it. Ours.
+ */
+export declare const branchWorth: (
+  city: City,
+  corporation: CorporationEntry,
+  game: Game,
+  runs?: boolean
+) => number;
+/** What all the branches in `player`'s cities are worth to them, or only those of corporations run from elsewhere. */
+export declare const branchesWorth: (
+  player: Player,
+  game: Game,
+  onlyForeign?: boolean
+) => number;
+/** What `player` is paid a turn by the branches there are in others' cities. */
+export declare const paidFromAbroad: (player: Player, game: Game) => number;
+export default branchesWorth;

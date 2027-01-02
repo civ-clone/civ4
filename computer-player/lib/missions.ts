@@ -1,0 +1,101 @@
+import {
+  foundedAs,
+  religionsIn,
+  stateReligionOf,
+} from '../../religion/lib/religions';
+import City from '@civ-clone/core-city/City';
+import { Game } from '@civ-clone/core-game';
+import { Gold } from '../../city/Yields';
+import Player from '@civ-clone/core-player/Player';
+import Tile from '@civ-clone/core-world/Tile';
+import { UnitEntry } from '../../tables/units';
+import { branchWorth } from './branches';
+import { corporationCalled } from '../../corporations/corporationTable';
+import { haveOpenBorders } from '../../diplomacy/lib/borders';
+import {
+  isLetIn,
+  isRunBy,
+  mayOpenIn,
+} from '../../corporations/lib/corporations';
+import { mayTakeHold } from '../../religion/lib/spread';
+import { openingCost } from '../../corporations/lib/executives';
+import { religionCalled } from '../../religion/religionTable';
+
+/** Whether whoever `entry` is of is a Missionary or an Executive: somebody with something to take to cities. */
+export const isEnvoy = ({
+  corporationSpreads,
+  religionSpreads,
+}: UnitEntry): boolean =>
+  corporationSpreads !== undefined || religionSpreads !== undefined;
+
+/** Whether `player` would have the religion called `key` in `city`: their state's anywhere, or any where there's none of theirs. */
+const wantsReligion = (
+  player: Player,
+  key: string,
+  city: City,
+  game: Game
+): boolean => {
+  const known = religionCalled(key),
+    there = religionsIn(city, game);
+
+  return (
+    foundedAs(known, game) !== null &&
+    !there.includes(known) &&
+    (stateReligionOf(player, game) === known
+      ? city.player() === player || mayTakeHold(city, known, game)
+      : city.player() === player && there.length === 0)
+  );
+};
+
+/** Whether `player` would have the corporation called `key` in `city`, and can pay for it. */
+const wantsBranch = (
+  player: Player,
+  key: string,
+  city: City,
+  game: Game
+): boolean => {
+  const corporation = corporationCalled(key);
+
+  return (
+    isLetIn(player, corporation, game) &&
+    mayOpenIn(city, corporation, game) &&
+    (city.player() === player
+      ? branchWorth(city, corporation, game) > 0
+      : isRunBy(player, corporation, game)) &&
+    openingCost(player, city, corporation, game) <=
+      game.playerTreasuries.getByPlayerAndType(player, Gold).value()
+  );
+};
+
+/** The cities `player` would send such as `entry` to from `from`, by land: their own first, and the nearest of each. */
+export const missionsFrom = (
+  from: Tile,
+  player: Player,
+  { corporationSpreads = {}, religionSpreads = {} }: UnitEntry,
+  game: Game
+): City[] => {
+  const land = game.landMasses.getByTile(from),
+    isAbroad = (city: City): number => (city.player() === player ? 0 : 1);
+
+  return game.cities
+    .filter(
+      (city) =>
+        !city.destroyed() &&
+        game.landMasses.getByTile(city.tile()) === land &&
+        (city.player() === player ||
+          haveOpenBorders(player, city.player(), game)) &&
+        (Object.keys(religionSpreads).some((key) =>
+          wantsReligion(player, key, city, game)
+        ) ||
+          Object.keys(corporationSpreads).some((key) =>
+            wantsBranch(player, key, city, game)
+          ))
+    )
+    .sort(
+      (city, other) =>
+        isAbroad(city) - isAbroad(other) ||
+        city.tile().distanceFrom(from) - other.tile().distanceFrom(from)
+    );
+};
+
+export default missionsFrom;

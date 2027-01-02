@@ -7,6 +7,7 @@ import WorkerType from '@civ-clone/base-unit-type-worker/Worker';
 // The units Civilization IV has that the first two games don't. What each can do is in `unitTable`.
 
 export class Airship extends Air {}
+export class AlumCoExecutive extends Land {}
 export class AntiTank extends Land {}
 export class AttackSubmarine extends NavalTransport {}
 export class Axeman extends Land {}
@@ -19,11 +20,14 @@ export class CamelArcher extends Land {}
 export class Caravel extends NavalTransport {}
 export class Carrack extends NavalTransport {}
 export class Cataphract extends Land {}
+export class CerealMillsExecutive extends Land {}
 export class ChoKoNu extends Land {}
 export class ChristianMissionary extends Land {}
+export class CivJewelsExecutive extends Land {}
 export class ConfucianMissionary extends Land {}
 export class Conquistador extends Land {}
 export class Cossack extends Land {}
+export class CreateConExecutive extends Land {}
 export class Crossbowman extends Land {}
 export class Cuirassier extends Land {}
 export class DogSoldier extends Land {}
@@ -51,6 +55,7 @@ export class Lion extends Land {}
 export class Longbowman extends Land {}
 export class Maceman extends Land {}
 export class MachineGun extends Land {}
+export class MiningIncExecutive extends Land {}
 export class MobileArtillery extends Land {}
 export class MobileSam extends Land {}
 export class ModernArmor extends Land {}
@@ -69,8 +74,10 @@ export class SAMInfantry extends Land {}
 export class Samurai extends Land {}
 export class Scout extends Land {}
 export class ShipOfTheLine extends Naval {}
+export class SidsSushiExecutive extends Land {}
 export class Skirmisher extends Land {}
 export class Spy extends Land {}
+export class StdEthanolExecutive extends Land {}
 export class StealthDestroyer extends Naval {}
 export class TacticalNuclear extends Air {}
 export class TaoistMissionary extends Land {}

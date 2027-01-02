@@ -3,9 +3,9 @@
 Civilization IV's rules for civ-clone: Beyond the Sword, version 3.19. So far it has the tables they are built from,
 the advances, the difficulty levels, the years, the world with its resources and improvements, units and their
 promotions, buildings and cities, their culture and borders, its civilizations and leaders, the civics they govern by,
-their religions, their great people and golden ages, how a game begins and who's met in it, what their leaders think of
-each other, the councils they sit in, the barbarians, how people tire of war, score and the ways a game ends, and how
-computer players play it with `@civ-clone/simple-ai-client`. No app offers it yet.
+their religions, their great people and golden ages, the corporations they found, how a game begins and who's met in
+it, what their leaders think of each other, the councils they sit in, the barbarians, how people tire of war, score and
+the ways a game ends, and how computer players play it with `@civ-clone/simple-ai-client`. No app offers it yet.
 
 `tables` has the numbers of the game's own rules files, made by `tools/make-tables.py` from a player's own copy:
 
@@ -21,9 +21,8 @@ first, then Warlords', then the original game's, as the game does.
 
 ## Not yet
 
-- Air battles are to come: until then, aircraft go no further than a city, Fort or ship beside them. Executives and
-  spies' missions, a Great Spy's too, wait for their own rules. A nuclear weapon that isn't going off goes no further
-  than other aircraft.
+- Air battles are to come: until then, aircraft go no further than a city, Fort or ship beside them. Spies' missions, a
+  Great Spy's too, wait for their own rules. A nuclear weapon that isn't going off goes no further than other aircraft.
 - A unit upgrades on its player's own land but not aboard a ship, where in the original it can there too.
 - A submarine or stealth ship in a city that's taken is lost, where in the original one that nobody saw stays there.
 - Ships at sea can't stop somebody pillaging there.
@@ -52,10 +51,10 @@ first, then Warlords', then the original game's, as the game does.
   would cost. Saying nothing for a turn is a refusal. They demand nothing of a person who would have no way to end the
   war it may come to, as in a game without the Deals add-on, nor ask them to join one. Of each other they ask only for
   open borders and, with Deals, trades.
-- What civics do for corporations is to come. What a computer player takes up is by what it does for them. Everything's
-  prices are those of a game at Normal speed. Who goes first when a player can't pay their units is our own guess at
-  what each is for, as the original's table of that isn't here. A city set to choose for itself while it makes Wealth
-  goes on with that until something else is queued.
+- What a computer player takes up is by what it does for them. Everything's prices are those of a game at Normal speed.
+  Who goes first when a player can't pay their units is our own guess at what each is for, as the original's table of
+  that isn't here. A city set to choose for itself while it makes Wealth goes on with that until something else is
+  queued.
 - How a computer player's army gathers, marches and brings a city's walls down is ours. It only goes where it can walk,
   so a war across the sea is fought by whoever happens to meet, and what it's about is forgotten on loading a game, when
   it gathers again.
@@ -71,6 +70,11 @@ first, then Warlords', then the original game's, as the game does.
 - What nuclear weapons do, to whom and who minds follows how the original goes about it, and so, roughly, does when a
   computer player makes one and where it's sent. One can't be wasted where there's nobody. How often the world warms,
   where and what comes of it follow how the original goes about it, too.
+- Corporations are founded, spread, make what they make and are paid for as the original's are: how likely an Executive
+  is to succeed, what they pay, which others they drive out, and what a branch costs a city. One that makes a resource
+  makes it of what the city is brought, and none of them uses what another has made there. What computer players think
+  a branch is worth, when they have a great person found one or put up a shrine, and where they send Missionaries and
+  Executives are ours. They send them only where they can walk, so not across the sea.
 - The United Nations and the Apostolic Palace each have a council. When they sit, who has a vote and how many, what can
   be put to them, what it takes to carry it and what comes of that, and how computer players vote, follow how the
   original goes about it. They don't put a pact to anybody, as there are none yet. Anybody can be the one that trade is
@@ -85,8 +89,7 @@ first, then Warlords', then the original game's, as the game does.
   nobody's. Only those who don't fight go into another player's city, borders open or not, and a route ends there
   rather than going on through.
 - Resources are laid for as many players as the game has by default on a world that size, as nobody has joined yet.
-- A corporation isn't founded. What everybody else was finding out of an advance they're beaten to isn't put aside by
-  computer players.
+- What everybody else was finding out of an advance they're beaten to isn't put aside by computer players.
 - What a city has gathered beyond what a great person took stays as it was shared between the kinds, where in the
   original each kind's share begins again from nothing. Which kind is born goes by the points as they're gathered, so
   one of a golden age counts for two. Whatever's found out of an advance stays with it, but what's over of one goes

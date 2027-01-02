@@ -5,6 +5,7 @@ const buildings_1 = require("../../buildings/lib/buildings");
 const civics_1 = require("../../civics/lib/civics");
 const Buildings_1 = require("../../buildings/Buildings");
 const apart_1 = require("../../world/lib/apart");
+const upkeep_1 = require("../../corporations/lib/upkeep");
 const capitalChanged_1 = require("@civ-clone/base-city-improvement-rules/lib/capitalChanged");
 const defines_1 = require("../../tables/defines");
 const inDisorder_1 = require("../../city/lib/inDisorder");
@@ -63,7 +64,8 @@ const maintenanceOf = (city, game) => {
     const size = game.cityGrowth.getByCity(city).size(), distance = distanceIn(city, size, game);
     return times(distance +
         numbersIn(city, size, game) +
-        coloniesIn(city, size, distance, game), Math.max(0, (0, buildings_1.workingIn)(city, game).reduce((total, { entry }) => { var _a; return total + ((_a = entry.maintenanceModifier) !== null && _a !== void 0 ? _a : 0); }, 100)));
+        coloniesIn(city, size, distance, game) +
+        (0, upkeep_1.branchesCost)(city, game), Math.max(0, (0, buildings_1.workingIn)(city, game).reduce((total, { entry }) => { var _a; return total + ((_a = entry.maintenanceModifier) !== null && _a !== void 0 ? _a : 0); }, 100)));
 };
 exports.maintenanceOf = maintenanceOf;
 exports.default = exports.maintenanceOf;

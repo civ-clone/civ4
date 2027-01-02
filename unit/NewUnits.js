@@ -1,7 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.NavySEAL = exports.Musketeer = exports.ModernArmor = exports.MobileSam = exports.MobileArtillery = exports.MachineGun = exports.Maceman = exports.Longbowman = exports.Lion = exports.Landsknecht = exports.Keshik = exports.JewishMissionary = exports.JetFighter = exports.Janissary = exports.JaguarWarrior = exports.IslamicMissionary = exports.Infantry = exports.Impi = exports.Immortals = exports.Hwacha = exports.HorseArcher = exports.Holkan = exports.HinduMissionary = exports.Gunship = exports.Grenadier = exports.GallicSwordsman = exports.Galley = exports.FastWorker = exports.EastIndiaman = exports.DogSoldier = exports.Cuirassier = exports.Crossbowman = exports.Cossack = exports.Conquistador = exports.ConfucianMissionary = exports.ChristianMissionary = exports.ChoKoNu = exports.Cataphract = exports.Carrack = exports.Caravel = exports.CamelArcher = exports.BuddhistMissionary = exports.Bowman = exports.Berserker = exports.Bear = exports.BallistaElephant = exports.Axeman = exports.AttackSubmarine = exports.AntiTank = exports.Airship = void 0;
-exports.MissileCruiser = exports.Workers = exports.WorkBoat = exports.Wolf = exports.WarElephant = exports.WarChariot = exports.Vulture = exports.Trireme = exports.Trebuchet = exports.TaoistMissionary = exports.TacticalNuclear = exports.StealthDestroyer = exports.Spy = exports.Skirmisher = exports.ShipOfTheLine = exports.Scout = exports.Samurai = exports.SAMInfantry = exports.Redcoat = exports.Quechua = exports.Privateer = exports.Praetorian = exports.Phalanx = exports.Panzer = exports.Panther = exports.OromoWarrior = exports.NumidianCavalry = void 0;
+exports.MiningIncExecutive = exports.MachineGun = exports.Maceman = exports.Longbowman = exports.Lion = exports.Landsknecht = exports.Keshik = exports.JewishMissionary = exports.JetFighter = exports.Janissary = exports.JaguarWarrior = exports.IslamicMissionary = exports.Infantry = exports.Impi = exports.Immortals = exports.Hwacha = exports.HorseArcher = exports.Holkan = exports.HinduMissionary = exports.Gunship = exports.Grenadier = exports.GallicSwordsman = exports.Galley = exports.FastWorker = exports.EastIndiaman = exports.DogSoldier = exports.Cuirassier = exports.Crossbowman = exports.CreateConExecutive = exports.Cossack = exports.Conquistador = exports.ConfucianMissionary = exports.CivJewelsExecutive = exports.ChristianMissionary = exports.ChoKoNu = exports.CerealMillsExecutive = exports.Cataphract = exports.Carrack = exports.Caravel = exports.CamelArcher = exports.BuddhistMissionary = exports.Bowman = exports.Berserker = exports.Bear = exports.BallistaElephant = exports.Axeman = exports.AttackSubmarine = exports.AntiTank = exports.AlumCoExecutive = exports.Airship = void 0;
+exports.MissileCruiser = exports.Workers = exports.WorkBoat = exports.Wolf = exports.WarElephant = exports.WarChariot = exports.Vulture = exports.Trireme = exports.Trebuchet = exports.TaoistMissionary = exports.TacticalNuclear = exports.StealthDestroyer = exports.StdEthanolExecutive = exports.Spy = exports.Skirmisher = exports.SidsSushiExecutive = exports.ShipOfTheLine = exports.Scout = exports.Samurai = exports.SAMInfantry = exports.Redcoat = exports.Quechua = exports.Privateer = exports.Praetorian = exports.Phalanx = exports.Panzer = exports.Panther = exports.OromoWarrior = exports.NumidianCavalry = exports.NavySEAL = exports.Musketeer = exports.ModernArmor = exports.MobileSam = exports.MobileArtillery = void 0;
 const Air_1 = require("@civ-clone/base-unit-type-air/Air");
 const Land_1 = require("@civ-clone/base-unit-type-land/Land");
 const Naval_1 = require("@civ-clone/base-unit-type-naval/Naval");
@@ -11,6 +11,9 @@ const Worker_1 = require("@civ-clone/base-unit-type-worker/Worker");
 class Airship extends Air_1.default {
 }
 exports.Airship = Airship;
+class AlumCoExecutive extends Land_1.default {
+}
+exports.AlumCoExecutive = AlumCoExecutive;
 class AntiTank extends Land_1.default {
 }
 exports.AntiTank = AntiTank;
@@ -47,12 +50,18 @@ exports.Carrack = Carrack;
 class Cataphract extends Land_1.default {
 }
 exports.Cataphract = Cataphract;
+class CerealMillsExecutive extends Land_1.default {
+}
+exports.CerealMillsExecutive = CerealMillsExecutive;
 class ChoKoNu extends Land_1.default {
 }
 exports.ChoKoNu = ChoKoNu;
 class ChristianMissionary extends Land_1.default {
 }
 exports.ChristianMissionary = ChristianMissionary;
+class CivJewelsExecutive extends Land_1.default {
+}
+exports.CivJewelsExecutive = CivJewelsExecutive;
 class ConfucianMissionary extends Land_1.default {
 }
 exports.ConfucianMissionary = ConfucianMissionary;
@@ -62,6 +71,9 @@ exports.Conquistador = Conquistador;
 class Cossack extends Land_1.default {
 }
 exports.Cossack = Cossack;
+class CreateConExecutive extends Land_1.default {
+}
+exports.CreateConExecutive = CreateConExecutive;
 class Crossbowman extends Land_1.default {
 }
 exports.Crossbowman = Crossbowman;
@@ -143,6 +155,9 @@ exports.Maceman = Maceman;
 class MachineGun extends Land_1.default {
 }
 exports.MachineGun = MachineGun;
+class MiningIncExecutive extends Land_1.default {
+}
+exports.MiningIncExecutive = MiningIncExecutive;
 class MobileArtillery extends Land_1.default {
 }
 exports.MobileArtillery = MobileArtillery;
@@ -197,12 +212,18 @@ exports.Scout = Scout;
 class ShipOfTheLine extends Naval_1.default {
 }
 exports.ShipOfTheLine = ShipOfTheLine;
+class SidsSushiExecutive extends Land_1.default {
+}
+exports.SidsSushiExecutive = SidsSushiExecutive;
 class Skirmisher extends Land_1.default {
 }
 exports.Skirmisher = Skirmisher;
 class Spy extends Land_1.default {
 }
 exports.Spy = Spy;
+class StdEthanolExecutive extends Land_1.default {
+}
+exports.StdEthanolExecutive = StdEthanolExecutive;
 class StealthDestroyer extends Naval_1.default {
 }
 exports.StealthDestroyer = StealthDestroyer;

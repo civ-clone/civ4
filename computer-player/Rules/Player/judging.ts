@@ -54,6 +54,7 @@ import SeaWork from '../../lib/SeaWork';
 import { WorkBoat, Workers } from '../../../unit/Units';
 import Yield from '@civ-clone/core-yield/Yield';
 import { areEnemies } from '../../../diplomacy/lib/enemies';
+import { isEnvoy, missionsFrom } from '../../lib/missions';
 import { buildingScore } from '../../lib/buildingWorth';
 import { hidesNationality } from '../../../unit/lib/territory';
 import {
@@ -76,6 +77,16 @@ const ESCORT = 20;
 
 /** And soldiers for a siege, with none yet. */
 const SOLDIERS = 12;
+
+/** And somebody to take its religion or its corporation to a city, and the most of them to have at once. */
+const ENVOYS = 3,
+  MOST_ENVOYS = 2;
+
+const isEnvoyType = (UnitType: typeof Unit): boolean => {
+  const entry = unitEntry(UnitType);
+
+  return entry !== null && isEnvoy(entry);
+};
 
 /** And a nuclear weapon, once it has thought of it: one time of asking in so many. */
 const NUCLEAR_WEAPONS = 12,
@@ -177,6 +188,32 @@ export const getRules = (
           wanted: settling.workersWanted(player),
         };
       })
+    ),
+    // Somebody for a city to send with its religion or its corporation, while there's anywhere that could do with them.
+    new UnitsWanted(
+      'civ4-computer-player:city/units-wanted/envoys',
+      new Criterion((city: City, offers: readonly UnitOffer[]): boolean =>
+        offers.some(({ unit }) => isEnvoyType(unit))
+      ),
+      new Effect(
+        (city: City, offers: readonly UnitOffer[]): UnitWanted | null => {
+          const player = city.player(),
+            wanted = offers
+              .filter(({ unit }) => isEnvoyType(unit))
+              .map(({ unit }) => ({
+                unit,
+                need: ENVOYS,
+                have: countOf(player, unit),
+                wanted: Math.min(
+                  MOST_ENVOYS,
+                  missionsFrom(city.tile(), player, unitEntry(unit)!, game)
+                    .length
+                ),
+              }));
+
+          return wanted.find(({ have, wanted }) => have < wanted) ?? null;
+        }
+      )
     ),
     // Strength tells by far more than its own amount in a battle, so a few who are strong are worth more than many who aren't.
     new UnitWorth(

@@ -4,6 +4,7 @@ import Naval from '@civ-clone/base-unit-type-naval/Naval';
 import NavalTransport from '@civ-clone/base-unit-type-naval-transport/NavalTransport';
 import WorkerType from '@civ-clone/base-unit-type-worker/Worker';
 export declare class Airship extends Air {}
+export declare class AlumCoExecutive extends Land {}
 export declare class AntiTank extends Land {}
 export declare class AttackSubmarine extends NavalTransport {}
 export declare class Axeman extends Land {}
@@ -16,11 +17,14 @@ export declare class CamelArcher extends Land {}
 export declare class Caravel extends NavalTransport {}
 export declare class Carrack extends NavalTransport {}
 export declare class Cataphract extends Land {}
+export declare class CerealMillsExecutive extends Land {}
 export declare class ChoKoNu extends Land {}
 export declare class ChristianMissionary extends Land {}
+export declare class CivJewelsExecutive extends Land {}
 export declare class ConfucianMissionary extends Land {}
 export declare class Conquistador extends Land {}
 export declare class Cossack extends Land {}
+export declare class CreateConExecutive extends Land {}
 export declare class Crossbowman extends Land {}
 export declare class Cuirassier extends Land {}
 export declare class DogSoldier extends Land {}
@@ -48,6 +52,7 @@ export declare class Lion extends Land {}
 export declare class Longbowman extends Land {}
 export declare class Maceman extends Land {}
 export declare class MachineGun extends Land {}
+export declare class MiningIncExecutive extends Land {}
 export declare class MobileArtillery extends Land {}
 export declare class MobileSam extends Land {}
 export declare class ModernArmor extends Land {}
@@ -66,8 +71,10 @@ export declare class SAMInfantry extends Land {}
 export declare class Samurai extends Land {}
 export declare class Scout extends Land {}
 export declare class ShipOfTheLine extends Naval {}
+export declare class SidsSushiExecutive extends Land {}
 export declare class Skirmisher extends Land {}
 export declare class Spy extends Land {}
+export declare class StdEthanolExecutive extends Land {}
 export declare class StealthDestroyer extends Naval {}
 export declare class TacticalNuclear extends Air {}
 export declare class TaoistMissionary extends Land {}

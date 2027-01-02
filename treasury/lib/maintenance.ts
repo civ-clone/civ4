@@ -5,6 +5,7 @@ import { Game } from '@civ-clone/core-game';
 import { Palace } from '../../buildings/Buildings';
 import World from '@civ-clone/core-world/World';
 import { apart } from '../../world/lib/apart';
+import { branchesCost } from '../../corporations/lib/upkeep';
 import { capitalOf } from '@civ-clone/base-city-improvement-rules/lib/capitalChanged';
 import { defines } from '../../tables/defines';
 import { inDisorder } from '../../city/lib/inDisorder';
@@ -130,7 +131,8 @@ export const maintenanceOf = (city: City, game: Game): number => {
   return times(
     distance +
       numbersIn(city, size, game) +
-      coloniesIn(city, size, distance, game),
+      coloniesIn(city, size, distance, game) +
+      branchesCost(city, game),
     Math.max(
       0,
       workingIn(city, game).reduce(

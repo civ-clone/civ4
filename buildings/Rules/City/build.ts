@@ -7,6 +7,8 @@ import {
   hasStateReligion,
   isHolyCity,
 } from '../../../religion/lib/religions';
+import { corporationCalled } from '../../../corporations/corporationTable';
+import { mayBeFoundedIn } from '../../../corporations/lib/found';
 import { isOnRiver } from '../../../world/lib/onTile';
 import City from '@civ-clone/core-city/City';
 import CityImprovement from '@civ-clone/core-city-improvement/CityImprovement';
@@ -142,6 +144,18 @@ export const getRules = (game: Game): ReturnType<typeof oneEachRules> => [
         ? [
             rule('holy-city', (city) =>
               isHolyCity(city, religionCalled(entry.holyCity!), game)
+            ),
+          ]
+        : []),
+      // A corporation's are its headquarters, where there's something for it to work with.
+      ...(entry.foundsCorporation !== undefined
+        ? [
+            rule('corporation', (city) =>
+              mayBeFoundedIn(
+                city,
+                corporationCalled(entry.foundsCorporation!),
+                game
+              )
             ),
           ]
         : []),
