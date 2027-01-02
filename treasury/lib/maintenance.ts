@@ -119,6 +119,16 @@ const coloniesIn = (
   );
 };
 
+/** In percent, how much of what `city` would cost by itself it does, for what's been built there. */
+export const maintenancePercent = (city: City, game: Game): number =>
+  Math.max(
+    0,
+    workingIn(city, game).reduce(
+      (total, { entry }) => total + (entry.maintenanceModifier ?? 0),
+      100
+    )
+  );
+
 /** What `city` costs its player a turn, in hundredths of a gold: nothing while it does nothing, or is celebrating. */
 export const maintenanceOf = (city: City, game: Game): number => {
   if (isCelebrating(city, game) || inDisorder(city, [], game)) {
@@ -133,13 +143,7 @@ export const maintenanceOf = (city: City, game: Game): number => {
       numbersIn(city, size, game) +
       coloniesIn(city, size, distance, game) +
       branchesCost(city, game),
-    Math.max(
-      0,
-      workingIn(city, game).reduce(
-        (total, { entry }) => total + (entry.maintenanceModifier ?? 0),
-        100
-      )
-    )
+    maintenancePercent(city, game)
   );
 };
 

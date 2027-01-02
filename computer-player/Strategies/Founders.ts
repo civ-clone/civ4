@@ -1,4 +1,4 @@
-import { GoTo, Move } from '../../unit/Actions';
+import BeforeTurn from '@civ-clone/core-strategy-ai-client/PlayerActions/BeforeTurn';
 import City from '@civ-clone/core-city/City';
 import CityImprovement from '@civ-clone/core-city-improvement/CityImprovement';
 import { ConstructBuilding } from '../../great-people/Actions/ConstructBuilding';
@@ -6,14 +6,18 @@ import { Game } from '@civ-clone/core-game';
 import PlayerAction from '@civ-clone/core-player/PlayerAction';
 import Strategy from '@civ-clone/core-strategy/Strategy';
 import Unit from '@civ-clone/core-unit/Unit';
-import { BlockedTargets } from '@civ-clone/base-strategy-great-person/Strategies/walking';
+import Player from '@civ-clone/core-player/Player';
+import {
+  BlockedTargets,
+  canReach,
+  standDown,
+  walkTowards,
+} from '@civ-clone/base-strategy-great-person/Strategies/walking';
 import { branchGain } from '../lib/branches';
 import { buildable } from '../../great-people/lib/construct';
 import { citiesWith } from '../../religion/lib/religions';
 import { corporationCalled } from '../../corporations/corporationTable';
-import giveOrder from '@civ-clone/base-strategy-ai/lib/Unit/giveOrder';
 import isHuman from '@civ-clone/base-difficulty/lib/isHuman';
-import isUnitAction from '@civ-clone/base-strategy-ai/Strategies/lib/isUnitAction';
 import { knownBuilding } from '../../buildings/buildingTable';
 import { religionCalled } from '../../religion/religionTable';
 import { unitEntry } from '../../unit/unitTable';
@@ -29,12 +33,13 @@ interface Foundation {
 }
 
 /**
- * A computer player has a great person put up a shrine for a religion that's in cities enough, or a corporation's
- *  headquarters once its branches would do well, and has them go to where it's to stand. What else they could put up, they
- *  don't.
+ * As its turn begins, before anything else is asked of them, a computer player has a great person put up a shrine for a
+ *  religion that's in cities enough, or a corporation's headquarters once its branches would do well, and has them walk to
+ *  where it's to stand. What else they could put up, they don't. One held up for too long on the way gives it up.
  */
 export class Founders extends Strategy {
-  #blocked = new BlockedTargets<City>();
+  #blocked = new BlockedTargets<typeof CityImprovement>();
+  #found = new WeakMap<Unit, [turn: number, best: Foundation | null]>();
   #game: Game;
 
   constructor(game: Game) {
@@ -43,8 +48,8 @@ export class Founders extends Strategy {
     this.#game = game;
   }
 
-  /** What `building` would bring in a turn, were it in `city`, or nothing for what this has no say in. */
-  private worthOf(building: typeof CityImprovement, city: City): number {
+  /** What `building` would bring `player` in a turn, or nothing for what this has no say in. */
+  private worthOf(building: typeof CityImprovement, player: Player): number {
     const { foundsCorporation, globalReligionCommerce } =
       knownBuilding(building)!.entry;
 
@@ -52,14 +57,14 @@ export class Founders extends Strategy {
       ? citiesWith(religionCalled(globalReligionCommerce), this.#game)
       : foundsCorporation !== undefined
       ? this.#game.cities
-          .getByPlayer(city.player())
+          .getByPlayer(player)
           .reduce(
             (total, other) =>
               total +
               Math.max(
                 0,
                 branchGain(
-                  city.player(),
+                  player,
                   other,
                   corporationCalled(foundsCorporation),
                   this.#game,
@@ -73,80 +78,104 @@ export class Founders extends Strategy {
 
   /** The best of them all for `unit` to see to, and where it's as good in several places, the nearest. */
   private bestFor(unit: Unit): Foundation | null {
-    const land = this.#game.landMasses.getByTile(unit.tile());
+    const player = unit.player(),
+      worths = new Map<typeof CityImprovement, number>(),
+      distanceTo = ({ city }: Foundation): number =>
+        city.tile().distanceFrom(unit.tile());
 
     return (
       this.#game.cities
-        .getByPlayer(unit.player())
-        .filter(
-          (city) =>
-            this.#game.landMasses.getByTile(city.tile()) === land &&
-            !this.#blocked.dropped(unit, city)
-        )
+        .getByPlayer(player)
+        .filter((city) => canReach(unit, city.tile(), this.#game))
         .flatMap((city) =>
-          buildable(unit, city, this.#game).map(
-            (building): Foundation => ({
-              building,
-              city,
-              worth: this.worthOf(building, city),
-            })
-          )
+          buildable(unit, city, this.#game).map((building): Foundation => {
+            // Wherever it stands, it does as well.
+            const worth =
+              worths.get(building) ?? this.worthOf(building, player);
+
+            worths.set(building, worth);
+
+            return { building, city, worth };
+          })
         )
-        .filter(({ worth }) => worth >= WORTH_ONE)
+        .filter(
+          ({ building, worth }) =>
+            worth >= WORTH_ONE && !this.#blocked.dropped(unit, building)
+        )
         .sort(
           (one, other) =>
-            other.worth - one.worth ||
-            one.city.tile().distanceFrom(unit.tile()) -
-              other.city.tile().distanceFrom(unit.tile())
+            other.worth - one.worth || distanceTo(one) - distanceTo(other)
         )[0] ?? null
     );
+  }
+
+  /** The same, worked out once a turn, and again once it can't be done any more. */
+  private targetFor(unit: Unit): Foundation | null {
+    const turn = this.#game.turn.value(),
+      [when, known] = this.#found.get(unit) ?? [null, null];
+
+    if (
+      when === turn &&
+      (known === null ||
+        (!known.city.destroyed() &&
+          known.city.player() === unit.player() &&
+          !this.#blocked.dropped(unit, known.building) &&
+          buildable(unit, known.city, this.#game).includes(known.building)))
+    ) {
+      return known;
+    }
+
+    const best = this.bestFor(unit);
+
+    this.#found.set(unit, [turn, best]);
+
+    return best;
   }
 
   /** Whether `unit` is a computer player's with something to put up, there or on the way: so nothing else is to use it. */
   wants(unit: Unit): boolean {
     return (
       !unit.destroyed() &&
-      !isHuman(unit.player(), this.#game.clients) &&
       unitEntry(unit)?.buildings !== undefined &&
-      this.bestFor(unit) !== null
+      !isHuman(unit.player(), this.#game.clients) &&
+      this.targetFor(unit) !== null
     );
   }
 
   handles(action: PlayerAction): boolean {
-    return isUnitAction(action) && this.wants(action.value() as Unit);
+    return action instanceof BeforeTurn;
+  }
+
+  /** Has `unit` see to what's best, or go there, and wait there for the rest of the turn. Says whether anything came of it. */
+  private send(unit: Unit): boolean {
+    const { building, city } = this.targetFor(unit)!,
+      hasMoved = walkTowards(unit, city.tile(), this.#game),
+      isThere = unit.tile() === city.tile();
+
+    if (this.#blocked.note(unit, building, !hasMoved && !isThere)) {
+      return hasMoved;
+    }
+
+    if (isThere) {
+      unit
+        .actions()
+        .find(
+          (each): each is ConstructBuilding => each instanceof ConstructBuilding
+        )
+        ?.perform(building);
+    }
+
+    return unit.destroyed() || standDown(unit, this.#game) || hasMoved;
   }
 
   attempt(action: PlayerAction): boolean {
-    const unit = action.value() as Unit,
-      here = unit.tile(),
-      best = this.bestFor(unit);
-
-    if (best === null) {
-      return false;
-    }
-
-    const there = best.city.tile();
-
-    if (there !== here) {
-      const isSent = giveOrder(
-        unit,
-        there,
-        there.isNeighbourOf(here) ? Move : GoTo
-      );
-
-      this.#blocked.note(unit, best.city, unit.tile() === here);
-
-      return isSent;
-    }
-
-    unit
-      .actions()
-      .find(
-        (each): each is ConstructBuilding => each instanceof ConstructBuilding
-      )
-      ?.perform(best.building);
-
-    return unit.destroyed();
+    return (
+      this.handles(action) &&
+      [...this.#game.units.getByPlayer(action.player())]
+        .filter((unit) => this.wants(unit))
+        .map((unit) => this.send(unit))
+        .includes(true)
+    );
   }
 }
 

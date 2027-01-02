@@ -1,15 +1,29 @@
 import '../index';
+import BeforeTurn from '@civ-clone/core-strategy-ai-client/PlayerActions/BeforeTurn';
+import Founders from '../computer-player/Strategies/Founders';
+import CityBuild from '@civ-clone/core-city-build/CityBuild';
+import { Courthouse } from '../buildings/Buildings';
+import PlayerResearch from '@civ-clone/core-science/PlayerResearch';
+import Strategy from '@civ-clone/core-strategy/Strategy';
+import StrategyAIClient from '@civ-clone/core-strategy-ai-client/StrategyAIClient';
+import { branchCost } from '../corporations/lib/upkeep';
+import { register as registerPlayer } from '../player/registerRules';
 import Contact from '@civ-clone/base-diplomacy-interaction-contact/Contact';
 import { register as registerDiplomacy } from '../diplomacy/registerRules';
 import { Peace } from '@civ-clone/library-diplomacy/Declarations';
 import { Iron } from '../resources/Resources';
-import { GreatEngineer } from '../unit/Units';
+import {
+  GreatEngineer,
+  GreatMerchant,
+  GreatProphet,
+  Warrior,
+} from '../unit/Units';
 import {
   BuddhistMissionary,
   CreateConExecutive,
   MiningIncExecutive,
 } from '../unit/NewUnits';
-import BeforeTurn from '@civ-clone/core-strategy-ai-client/PlayerActions/BeforeTurn';
+import { giveReligion } from '../religion/lib/spread';
 import {
   RESERVE,
   RESERVE_PER_CITY,
@@ -29,12 +43,12 @@ import { religionsIn } from '../religion/lib/religions';
 import City from '@civ-clone/core-city/City';
 import { Gold } from '../city/Yields';
 import { Road } from '../improvements/TileImprovements';
-import { Grassland, Mountains } from '../world/Terrains';
+import { Grassland } from '../world/Terrains';
 import Player from '@civ-clone/core-player/Player';
 import PlayerAction from '@civ-clone/core-player/PlayerAction';
 import Unit from '@civ-clone/core-unit/Unit';
 import { unitsWanted } from '@civ-clone/base-strategy-ai/Rules/UnitsWanted';
-import { buildingCalled } from '../buildings/buildingTable';
+import { buildingCalled, knownBuilding } from '../buildings/buildingTable';
 import { cityPressures } from '@civ-clone/core-religion/CityPressure';
 import { civicCalled } from '../civics/lib/civics';
 import { civicWorth } from '../computer-player/lib/civicWorth';
@@ -53,10 +67,8 @@ const mining = corporationCalled('MiningInc'),
   buddhism = religionCalled('Buddhism');
 
 /** A computer player with two cities, and another they've open borders with or not. */
-const play = async (peaks: Set<string> = new Set()) => {
-  const played = await playOn(1, (x: number, y: number) =>
-      peaks.has(`${x},${y}`) ? new Mountains() : new Grassland()
-    ),
+const play = async () => {
+  const played = await playOn(1, () => new Grassland()),
     { found, game, learn, player, rival } = played;
 
   register(game);
@@ -100,18 +112,74 @@ const play = async (peaks: Set<string> = new Set()) => {
   };
 };
 
+/** Has somebody else see to what cities build, and what's researched. */
+class Chores extends Strategy {
+  handles(action: PlayerAction): boolean {
+    return !(action.value() instanceof Unit);
+  }
+
+  attempt(action: PlayerAction): boolean {
+    const build = action.value() as unknown as CityBuild | PlayerResearch,
+      [first] = (build?.available?.() ?? []) as any[];
+
+    if (first === undefined) {
+      return false;
+    }
+
+    if (build instanceof CityBuild) {
+      build.build(
+        build
+          .available()
+          .find((each) => each.item().name === 'Workers')
+          ?.item() ?? first.item()
+      );
+    } else {
+      (build as PlayerResearch).research(first);
+    }
+
+    return true;
+  }
+}
+
+/** The computer player takes `count` whole turns. */
+const turns = async (
+  { game, player }: Awaited<ReturnType<typeof play>>,
+  count: number
+): Promise<void> => {
+  if (game.clients.length === 0) {
+    registerPlayer(game);
+    game.strategies.register(new Chores(game.rules));
+    game.clients.register(
+      new StrategyAIClient(player, game.strategies, game.rng)
+    );
+  }
+
+  for (let turn = 0; turn < count; turn++) {
+    game.units.getByPlayer(player).forEach((unit): void => {
+      unit.moves().set(2);
+      unit.setActive(true);
+    });
+    await game.clients.getByPlayer(player).takeTurn();
+    game.turn.increment();
+  }
+};
+
 describe('computer players with something to spread', (): void => {
   it('should found a corporation with a great person, where it will do well', async (): Promise<void> => {
-    const { at, cities, game, lay, order, place, player } = await play(),
-      engineer = place(GreatEngineer, player, 2, 1);
+    const { at, cities, game, lay, place, player } = await play(),
+      engineer = place(GreatEngineer, player, 2, 1),
+      begin = async (): Promise<void> => {
+        engineer.moves().set(1);
+        await new Founders(game).attempt(new BeforeTurn(player, player));
+      };
 
     // There's nowhere to, and then there is.
-    await order(engineer);
+    await begin();
     expect(engineer.destroyed()).to.equal(false);
     lay(cities[0], cities[1]);
 
     // A third of the way to what it takes: one that does well in one city isn't worth them.
-    await order(engineer);
+    await begin();
     expect(engineer.tile() === at(2, 1)).to.equal(true);
     engineer.moves().set(1);
     expect(branchWorth(cities[0], mining, game, true)).to.equal(2);
@@ -120,8 +188,7 @@ describe('computer players with something to spread', (): void => {
     expect(branchWorth(cities[0], mining, game, true)).to.equal(4);
 
     for (let turn = 0; turn < 4 && !engineer.destroyed(); turn++) {
-      engineer.moves().set(1);
-      await order(engineer);
+      await begin();
     }
 
     expect(
@@ -129,105 +196,184 @@ describe('computer players with something to spread', (): void => {
     ).to.equal(true);
   });
 
-  it('should keep who can found one from being used for anything else, all turn long', async (): Promise<void> => {
-    const { cities, found, game, lay, order, place, player } = await play(),
-      begin = (): Promise<boolean> =>
-        game.strategies.attemptAll(new BeforeTurn(player, player)),
+  it('should have who can found one do that before they’re used for anything else', async (): Promise<void> => {
+    const played = await play(),
+      { builds, cities, found, game, lay, learn, place, player, rival } =
+        played,
       more = found(player, 1, 4),
-      engineer = place(GreatEngineer, player, 1, 4);
+      engineer = place(GreatEngineer, player, 1, 4),
+      merchant = place(GreatMerchant, player, 1, 4);
 
+    learn(
+      player,
+      ...['Agriculture', 'Alphabet', 'BronzeWorking', 'Currency', 'Masonry'],
+      ...['Medicine', 'Mysticism', 'Refrigeration']
+    );
+    learn(rival, 'Agriculture', 'Currency');
     lay(cities[0], cities[1], more);
+    registerDiplomacy(game);
+    game.interactions.register(
+      new Contact(player, rival, game.rules),
+      new Peace(player, rival, game.rules)
+    );
+    openBordersBetween(player, rival, game);
+    // There's a Wonder to hurry.
+    expect(builds(cities[0])).to.include('Stonehenge');
 
-    for (let turn = 0; turn < 12 && !engineer.destroyed(); turn++) {
-      engineer.moves().set(1);
-      await begin();
-      expect(engineer.destroyed()).to.equal(false);
-      expect(engineer.moves().value()).to.equal(1);
-      await order(engineer);
-      game.turn.increment();
-    }
-
+    await turns(played, 6);
+    expect(engineer.destroyed()).to.equal(true);
     expect(
-      game.extension(foundedCorporations).called('MiningInc')
-    ).to.not.equal(null);
+      game.extension(foundedCorporations).called('MiningInc') === null
+    ).to.equal(false);
 
-    // With nothing for them to put up, they're used for something else.
-    const idle = place(GreatEngineer, player, 1, 4);
-
-    idle.moves().set(1);
-    await begin();
-    expect(idle.destroyed() || idle.moves().value() === 0).to.equal(true);
+    // And a city to trade with, once there's nothing to found.
+    expect(merchant.destroyed()).to.equal(true);
   });
 
-  it('should use one for something else when they can’t get to where it would stand', async (): Promise<void> => {
-    const { cities, game, lay, order, place, player } = await play(
-        new Set(
-          // All round where they are.
-          ['4,4', '5,4', '6,4', '4,5', '6,5', '4,6', '5,6', '6,6']
-        )
-      ),
-      engineer = place(GreatEngineer, player, 5, 5),
-      used: boolean[] = [];
+  it('should have a Great Prophet put up a shrine where its religion began', async (): Promise<void> => {
+    const played = await play(),
+      { cities, found, game, place, player } = played,
+      all = [
+        ...cities,
+        found(player, 1, 4),
+        found(player, 3, 4),
+        found(player, 5, 2),
+      ];
 
-    lay(cities[0], cities[1]);
-    new Road(
-      game.cities.getByPlayer(player)[0].tile().getNeighbour('e'),
-      game.rules
-    );
-    game.turn.increment();
+    foundReligion(player, buddhism, game);
+    all
+      .filter((city) => religionsIn(city, game).length === 0)
+      .forEach((city) => giveReligion(city, buddhism, game));
+    place(GreatProphet, player, 5, 2);
+    await turns(played, 8);
+    expect(
+      all.filter((city) =>
+        game.cityImprovements
+          .getByCity(city)
+          .some(
+            (building) =>
+              knownBuilding(building)?.entry.globalReligionCommerce !==
+              undefined
+          )
+      ).length
+    ).to.equal(1);
+  });
 
-    for (let turn = 0; turn < 9 && !engineer.destroyed(); turn++) {
-      engineer.moves().set(1);
-      await game.strategies.attemptAll(new BeforeTurn(player, player));
-      used.push(engineer.destroyed() || engineer.moves().value() === 0);
+  it('should give up founding one where they can’t get there', async (): Promise<void> => {
+    const played = await play(),
+      { barbarians, cities, found, game, lay, place, player } = played,
+      engineer = place(GreatEngineer, player, 6, 1),
+      spent: number[] = [];
 
-      if (!engineer.destroyed()) {
-        await order(engineer);
-      }
+    lay(cities[0], cities[1], found(player, 1, 4));
+    // Somebody it won't go by stands where it has to.
+    [0, 1, 2].forEach((y) => place(Warrior, barbarians, 4, y));
+
+    for (let turn = 0; turn < 12 && !engineer.destroyed(); turn++) {
+      await turns(played, 1);
+      spent.push(engineer.tile().x());
     }
 
-    expect(used).to.eql([
-      // Three turns for each city it could stand in.
-      ...Array(6).fill(false),
-      true,
-    ]);
+    expect(engineer.destroyed()).to.equal(true);
+    expect(spent.length).to.be.lessThan(12);
+    expect(
+      game.extension(foundedCorporations).called('MiningInc') === null
+    ).to.equal(true);
   });
 
   it('should not change one for a rival, and back again', async (): Promise<void> => {
-    const { cities, game, gold, headquarters, lay, player } = await play(),
-      [home, other] = cities,
+    const {
+        cities,
+        found,
+        game,
+        gold,
+        headquarters,
+        lay,
+        learn,
+        luck,
+        order,
+        place,
+        player,
+        wanted,
+      } = await play(),
+      [home, other, theirs] = cities,
+      third = found(player, 1, 4),
       creative = corporationCalled('CreativeConstructions'),
-      sends = (Type: typeof Unit): boolean =>
-        missionsFrom(home.tile(), player, unitEntry(Type)!, game).includes(
-          other
-        );
+      opened: string[] = [];
+
+    learn(player, 'BronzeWorking', 'Combustion');
+    lay(home, other, third);
+    headquarters(home);
+    new (buildingCalled(creative.key).building as any)(other, game.rules);
+    gold(100000);
+    luck(0);
+    (game.engine as any).on('corporation:spread', (city: City) =>
+      opened.push(city.name())
+    );
+
+    for (let turn = 0; turn < 20; turn++) {
+      [MiningIncExecutive, CreateConExecutive]
+        .filter((Type) => wanted(home, Type).length > 0)
+        .forEach((Type) => place(Type, player, 1, 1));
+
+      for (const unit of [...game.units.getByPlayer(player)]) {
+        unit.moves().set(2);
+        await order(unit);
+      }
+
+      game.turn.increment();
+    }
+
+    expect(opened).to.eql([third.name()]);
+
+    const [one] = corporationsIn(third, game),
+      rival = one === mining ? creative : mining;
+
+    expect(branchGain(player, third, rival, game)).to.equal(
+      branchWorth(third, rival, game) - branchWorth(third, one, game)
+    );
+    // None can where a rival's run from, nor with nothing to work with.
+    expect(branchGain(player, other, mining, game)).to.equal(0);
+    expect(branchGain(player, theirs, mining, game)).to.equal(0);
+  });
+
+  it('should reckon with what a Courthouse saves on one', async (): Promise<void> => {
+    const { cities, game, headquarters, lay, player } = await play(),
+      [home, other] = cities;
 
     lay(home, other);
     headquarters(home);
-    new (buildingCalled('CreativeConstructions').building as any)(
-      cities[1],
-      game.rules
+
+    const before = branchGain(player, other, mining, game);
+
+    new Courthouse(other, game.rules);
+    expect(branchGain(player, other, mining, game) - before).to.be.closeTo(
+      branchCost(other, mining, game) / 200,
+      0.01
     );
+  });
+
+  it('should send Executives abroad late in a game, when everything costs more', async (): Promise<void> => {
+    const { cities, game, gold, headquarters, lay, player, rival } =
+        await play(),
+      [home, other, theirs] = cities;
+
+    lay(home, other, theirs);
+    headquarters(home);
+    openIn(other, mining, game);
+    registerDiplomacy(game);
+    game.interactions.register(
+      new Contact(player, rival, game.rules),
+      new Peace(player, rival, game.rules)
+    );
+    openBordersBetween(player, rival, game);
     gold(5000);
-
-    const each = [mining, creative].map((corporation) => {
-      openIn(other, corporation, game);
-
-      return [
-        branchWorth(other, corporation, game),
-        sends(MiningIncExecutive),
-        sends(CreateConExecutive),
-      ];
-    });
-
-    // Whichever's there, at most the better of them is sent for, and only where it makes up for what goes.
-    expect(each.filter(([, one, two]) => one || two).length).to.be.at.most(1);
-    expect(branchGain(player, other, mining, game)).to.equal(
-      branchWorth(other, mining, game) - branchWorth(other, creative, game)
-    );
-    // In somebody else's, it's only what they're paid.
-    openIn(cities[2], creative, game);
-    expect(branchGain(player, cities[2], mining, game)).to.equal(0);
+    game.turn.set(400);
+    expect(openingCost(player, theirs, mining, game)).to.be.greaterThan(160);
+    expect(
+      missionsFrom(home.tile(), player, unitEntry(MiningIncExecutive)!, game)
+        .length
+    ).to.equal(1);
   });
 
   it('should send Executives to their own cities, and then to friends', async (): Promise<void> => {

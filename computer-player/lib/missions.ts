@@ -12,6 +12,7 @@ import { UnitEntry } from '../../tables/units';
 import { RESERVE, RESERVE_PER_CITY } from '../Rules/Player/ruling';
 import { branchGain } from './branches';
 import { corporationCalled } from '../../corporations/corporationTable';
+import { inflationFor } from '../../treasury/lib/costs';
 import { haveOpenBorders } from '../../diplomacy/lib/borders';
 import { isLetIn, mayOpenIn } from '../../corporations/lib/corporations';
 import { mayTakeHold } from '../../religion/lib/spread';
@@ -50,7 +51,7 @@ const wantsReligion = (
   );
 };
 
-/** How many turns a branch may take to bring in what it costs to open. */
+/** How many turns a branch may take to bring in what it'd cost to open, but for how much dearer everything has become. */
 const PAYS_IN = 40;
 
 /** Whether `player` would have the corporation called `key` in `city`, and can pay for it out of what they don't keep back. */
@@ -67,7 +68,10 @@ const wantsBranch = (
   return (
     isLetIn(player, corporation, game) &&
     mayOpenIn(city, corporation, game) &&
-    branchGain(player, city, corporation, game) * PAYS_IN >= cost &&
+    branchGain(player, city, corporation, game) *
+      PAYS_IN *
+      (100 + inflationFor(player, game)) >=
+      cost * 100 &&
     cost + kept <=
       game.playerTreasuries.getByPlayerAndType(player, Gold).value()
   );

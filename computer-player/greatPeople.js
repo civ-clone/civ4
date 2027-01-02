@@ -2,8 +2,8 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.register = exports.PATIENCE = void 0;
 // What a computer player does with its great people, by the strategies any game with them can have: an Engineer hurries a
-//  Wonder, whoever can founds a shrine or a corporation, and a Merchant goes on a trade mission, where there's one to, several start a golden age, and whoever's left
-//  with nothing to do joins the city that makes most of them.
+//  Wonder and a Merchant goes on a trade mission, where there's one to, once there's no shrine or corporation for them to
+//  found, several start a golden age, and whoever's left with nothing to do joins the city that makes most of them.
 const Units_1 = require("../unit/Units");
 const Founders_1 = require("./Strategies/Founders");
 const HurryWithGreatEngineers_1 = require("@civ-clone/base-strategy-great-person/Strategies/HurryWithGreatEngineers");
@@ -13,7 +13,17 @@ const TradeWithGreatMerchants_1 = require("@civ-clone/base-strategy-great-person
 /** How many turns one waits for something better before settling: every turn in a city counts. */
 exports.PATIENCE = 5;
 const register = (game) => {
-    const founding = new Founders_1.default(game), hurrying = new HurryWithGreatEngineers_1.default(game), trading = new TradeWithGreatMerchants_1.default(game), isNeeded = (unit) => founding.wants(unit) || hurrying.wants(unit) || trading.wants(unit), settling = new SettleGreatPeople_1.default(game, {
+    const founding = new Founders_1.default(game), 
+    // Neither has anything for somebody who could do better by founding something.
+    hurrying = new (class extends HurryWithGreatEngineers_1.default {
+        targetFor(unit) {
+            return founding.wants(unit) ? null : super.targetFor(unit);
+        }
+    })(game), trading = new (class extends TradeWithGreatMerchants_1.default {
+        targetFor(unit) {
+            return founding.wants(unit) ? null : super.targetFor(unit);
+        }
+    })(game), isNeeded = (unit) => founding.wants(unit) || hurrying.wants(unit) || trading.wants(unit), settling = new SettleGreatPeople_1.default(game, {
         kinds: [
             Units_1.GreatArtist,
             Units_1.GreatEngineer,

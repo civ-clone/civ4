@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.maintenanceOf = exports.furthestApart = void 0;
+exports.maintenanceOf = exports.maintenancePercent = exports.furthestApart = void 0;
 const buildings_1 = require("../../buildings/lib/buildings");
 const civics_1 = require("../../civics/lib/civics");
 const Buildings_1 = require("../../buildings/Buildings");
@@ -56,6 +56,9 @@ const coloniesIn = (city, size, distance, game) => {
         times(Math.floor((100 * (size + 17)) / 18), (0, worldSize_1.worldSizeOf)(game.landMasses).colonyMaintenancePercent, level.colonyMaintenancePercent);
     return Math.min(Math.floor((cost * cost) / 100), Math.floor((level.maxColonyMaintenance * distance) / 100));
 };
+/** In percent, how much of what `city` would cost by itself it does, for what's been built there. */
+const maintenancePercent = (city, game) => Math.max(0, (0, buildings_1.workingIn)(city, game).reduce((total, { entry }) => { var _a; return total + ((_a = entry.maintenanceModifier) !== null && _a !== void 0 ? _a : 0); }, 100));
+exports.maintenancePercent = maintenancePercent;
 /** What `city` costs its player a turn, in hundredths of a gold: nothing while it does nothing, or is celebrating. */
 const maintenanceOf = (city, game) => {
     if ((0, celebration_1.isCelebrating)(city, game) || (0, inDisorder_1.inDisorder)(city, [], game)) {
@@ -65,7 +68,7 @@ const maintenanceOf = (city, game) => {
     return times(distance +
         numbersIn(city, size, game) +
         coloniesIn(city, size, distance, game) +
-        (0, upkeep_1.branchesCost)(city, game), Math.max(0, (0, buildings_1.workingIn)(city, game).reduce((total, { entry }) => { var _a; return total + ((_a = entry.maintenanceModifier) !== null && _a !== void 0 ? _a : 0); }, 100)));
+        (0, upkeep_1.branchesCost)(city, game), (0, exports.maintenancePercent)(city, game));
 };
 exports.maintenanceOf = maintenanceOf;
 exports.default = exports.maintenanceOf;

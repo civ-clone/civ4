@@ -1,6 +1,6 @@
 // What a computer player does with its great people, by the strategies any game with them can have: an Engineer hurries a
-//  Wonder, whoever can founds a shrine or a corporation, and a Merchant goes on a trade mission, where there's one to, several start a golden age, and whoever's left
-//  with nothing to do joins the city that makes most of them.
+//  Wonder and a Merchant goes on a trade mission, where there's one to, once there's no shrine or corporation for them to
+//  found, several start a golden age, and whoever's left with nothing to do joins the city that makes most of them.
 import {
   GreatArtist,
   GreatEngineer,
@@ -23,8 +23,17 @@ export const PATIENCE = 5;
 
 export const register = (game: Game): void => {
   const founding = new Founders(game),
-    hurrying = new HurryWithGreatEngineers(game),
-    trading = new TradeWithGreatMerchants(game),
+    // Neither has anything for somebody who could do better by founding something.
+    hurrying = new (class extends HurryWithGreatEngineers {
+      targetFor(unit: Unit) {
+        return founding.wants(unit) ? null : super.targetFor(unit);
+      }
+    })(game),
+    trading = new (class extends TradeWithGreatMerchants {
+      targetFor(unit: Unit) {
+        return founding.wants(unit) ? null : super.targetFor(unit);
+      }
+    })(game),
     isNeeded = (unit: Unit): boolean =>
       founding.wants(unit) || hurrying.wants(unit) || trading.wants(unit),
     settling = new SettleGreatPeople(game, {

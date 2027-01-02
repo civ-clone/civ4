@@ -5,6 +5,7 @@ const corporations_1 = require("../../corporations/lib/corporations");
 const corporationTable_1 = require("../../corporations/corporationTable");
 const FoundedCorporation_1 = require("../../corporations/FoundedCorporation");
 const upkeep_1 = require("../../corporations/lib/upkeep");
+const maintenance_1 = require("../../treasury/lib/maintenance");
 /** What each thing a branch makes is worth beside a gold, where it isn't as much. */
 const WORTH = {
     culture: 0.3,
@@ -19,13 +20,18 @@ const branchWorth = (city, corporation, game, runs = (0, corporations_1.isRunBy)
     ? 0
     : Object.entries((0, corporations_1.madeIn)(city, corporation, game)).reduce((total, [kind, amount]) => { var _a; return total + amount * ((_a = WORTH[kind]) !== null && _a !== void 0 ? _a : 1); }, 0) +
         (runs ? corporation.headquarterCommerces.gold : 0) -
-        (0, upkeep_1.branchCost)(city, corporation, game) / 100;
+        ((0, upkeep_1.branchCost)(city, corporation, game) * (0, maintenance_1.maintenancePercent)(city, game)) /
+            10000;
 exports.branchWorth = branchWorth;
 /**
  * What `player` would be the better for a turn with a branch of `corporation` in `city`, theirs or another's: less what
- *  those it'd drive out are worth to them. So nobody changes one for another and back.
+ *  those it'd drive out are worth to them. So nobody changes one for another and back. Nothing, where it couldn't open.
  */
 const branchGain = (player, city, corporation, game, runs = (0, corporations_1.isRunBy)(player, corporation, game)) => {
+    if ((0, corporations_1.suppliesIn)(city, corporation, game) === 0 ||
+        (0, corporations_1.isRivalsSeat)(city, corporation, game)) {
+        return 0;
+    }
     const worth = (each, isTheirs) => city.player() === player
         ? (0, exports.branchWorth)(city, each, game, isTheirs)
         : isTheirs

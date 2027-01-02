@@ -1,6 +1,7 @@
 import {
   corporationsIn,
   isLetIn,
+  isRivalsSeat,
   isRunBy,
   madeIn,
   suppliesIn,
@@ -15,6 +16,7 @@ import {
 } from '../../corporations/corporationTable';
 import { foundedCorporations } from '../../corporations/FoundedCorporation';
 import { branchCost } from '../../corporations/lib/upkeep';
+import { maintenancePercent } from '../../treasury/lib/maintenance';
 
 /** What each thing a branch makes is worth beside a gold, where it isn't as much. */
 const WORTH: { [kind: string]: number } = {
@@ -40,11 +42,12 @@ export const branchWorth = (
         0
       ) +
       (runs ? corporation.headquarterCommerces.gold : 0) -
-      branchCost(city, corporation, game) / 100;
+      (branchCost(city, corporation, game) * maintenancePercent(city, game)) /
+        10000;
 
 /**
  * What `player` would be the better for a turn with a branch of `corporation` in `city`, theirs or another's: less what
- *  those it'd drive out are worth to them. So nobody changes one for another and back.
+ *  those it'd drive out are worth to them. So nobody changes one for another and back. Nothing, where it couldn't open.
  */
 export const branchGain = (
   player: Player,
@@ -53,6 +56,13 @@ export const branchGain = (
   game: Game,
   runs: boolean = isRunBy(player, corporation, game)
 ): number => {
+  if (
+    suppliesIn(city, corporation, game) === 0 ||
+    isRivalsSeat(city, corporation, game)
+  ) {
+    return 0;
+  }
+
   const worth = (each: CorporationEntry, isTheirs: boolean): number =>
     city.player() === player
       ? branchWorth(city, each, game, isTheirs)
