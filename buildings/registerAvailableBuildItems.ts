@@ -4,7 +4,7 @@ import { instance as availableCityBuildItemsRegistryInstance } from '@civ-clone/
 
 /**
  * What a city can be asked to build. Not what comes of a great person or a religion's founding, which costs nothing and
- *  isn't built; nor, until there are projects, what needs one of those.
+ *  isn't built; nor, until the Manhattan Project can be carried out, what needs it.
  */
 export const buildItems = buildingTable
   .filter(

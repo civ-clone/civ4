@@ -10,6 +10,7 @@ const advanceTable_1 = require("../../science/advanceTable");
 const religions_1 = require("../../religion/lib/religions");
 const hasMet_1 = require("../../diplomacy/lib/hasMet");
 const leaderTable_1 = require("../../civilizations/leaderTable");
+const projectTable_1 = require("../../projects/projectTable");
 const religionTable_1 = require("../../religion/religionTable");
 const unitTable_1 = require("../../unit/unitTable");
 /** What a leader makes of an advance that gives a little of everything. */
@@ -32,6 +33,7 @@ const brings = new Map();
 [
     ...unitTable_1.unitTable.map(({ entry }) => entry.prereqTech),
     ...buildingTable_1.buildingTable.map(({ entry }) => entry.prereqTech),
+    ...[...projectTable_1.projectTable, ...projectTable_1.partTable].map(({ entry }) => entry.techPrereq),
 ].forEach((key) => {
     var _a;
     if (key !== undefined) {

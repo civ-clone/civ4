@@ -56,6 +56,8 @@ import Yield from '@civ-clone/core-yield/Yield';
 import { areEnemies } from '../../../diplomacy/lib/enemies';
 import { buildingScore } from '../../lib/buildingWorth';
 import { hidesNationality } from '../../../unit/lib/territory';
+import { Internet } from '../../../projects/Projects';
+import { internetScore } from '../../lib/internetWorth';
 import { knownBuilding } from '../../../buildings/buildingTable';
 import { oddsOf } from '../../lib/odds';
 
@@ -328,6 +330,15 @@ export const getRules = (
             yields,
             game
           )
+      )
+    ),
+    new BuildPriority(
+      'civ4-computer-player:city/build-priority/internet',
+      new Criterion(
+        (cityBuild: CityBuild, item: unknown): boolean => item === Internet
+      ),
+      new Effect((cityBuild: CityBuild): number =>
+        internetScore(cityBuild.city().player(), game)
       )
     ),
   ];

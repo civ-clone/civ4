@@ -7,9 +7,14 @@ import Buildable from '@civ-clone/core-city-build/Buildable';
 import City from '@civ-clone/core-city/City';
 import { Game } from '@civ-clone/core-game';
 import Unit from '@civ-clone/core-unit/Unit';
+import { isPart, knownProject } from '../../projects/projectTable';
 import { unitEntry } from '../../unit/unitTable';
 import { knownBuilding } from '../../buildings/buildingTable';
-import { buildingsIn, workingIn } from '../../buildings/lib/buildings';
+import {
+  buildingsIn,
+  workingFor,
+  workingIn,
+} from '../../buildings/lib/buildings';
 
 /** What adds to what a city makes of something, and by how many percent. */
 export type Modifier = [source: string, percent: number];
@@ -28,6 +33,8 @@ export const productionModifiers = (
 ): Modifier[] => {
   const resources = resourcesOf(city, game),
     building = item === null ? null : knownBuilding(item as never),
+    project = item === null ? null : knownProject(item),
+    isForSpace = project !== null && isPart(project),
     unit = item === null ? null : unitEntry(item as unknown as typeof Unit),
     power = hasPower(city, game);
 
@@ -66,9 +73,18 @@ export const productionModifiers = (
         )
       : []),
     // What it's made of comes ready to hand.
-    ...Object.entries(building?.entry.bonusProductionModifiers ?? {}).filter(
-      ([key]) => resources.has(key)
-    ),
+    ...Object.entries(
+      (building ?? project)?.entry.bonusProductionModifiers ?? {}
+    ).filter(([key]) => resources.has(key)),
+    // What's for space wherever it's made.
+    ...(isForSpace
+      ? workingFor(city.player(), game).map(
+          ({ building, entry }): Modifier => [
+            building.name,
+            entry.globalSpaceProductionModifier ?? 0,
+          ]
+        )
+      : []),
     ...workingIn(city, game).map(
       ({ building, entry }): Modifier => [
         building.name,
@@ -80,6 +96,7 @@ export const productionModifiers = (
               0
             ) +
           (power ? entry.powerYieldModifiers?.production ?? 0 : 0) +
+          (isForSpace ? entry.spaceProductionModifier ?? 0 : 0) +
           (unit === null
             ? 0
             : entry.domainProductionModifiers?.[unit.domain] ?? 0) +

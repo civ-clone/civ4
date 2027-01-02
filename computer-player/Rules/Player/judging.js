@@ -35,6 +35,8 @@ const Units_1 = require("../../../unit/Units");
 const enemies_1 = require("../../../diplomacy/lib/enemies");
 const buildingWorth_1 = require("../../lib/buildingWorth");
 const territory_1 = require("../../../unit/lib/territory");
+const Projects_1 = require("../../../projects/Projects");
+const internetWorth_1 = require("../../lib/internetWorth");
 const buildingTable_1 = require("../../../buildings/buildingTable");
 const odds_1 = require("../../lib/odds");
 /** How keen a player with no Workers is on some, beside other units. */
@@ -157,6 +159,7 @@ const getRules = (game) => {
             !(0, enemies_1.areEnemies)(attacker.player(), defender.player(), game)), new Effect_1.default(() => 0)),
         new BattleOdds_1.default('civ4-computer-player:unit/battle-odds/rounds', new Effect_1.default((attacker, defender, attack, defence) => (0, odds_1.oddsOf)(attacker, defender, attack.value(), defence.value(), game))),
         new BuildPriority_1.default('civ4-computer-player:city/build-priority', new Criterion_1.default((cityBuild, item) => Object.prototype.isPrototypeOf.call(CityImprovement_1.default, item) && (0, buildingTable_1.knownBuilding)(item) !== null), new Effect_1.default((cityBuild, item, yields) => (0, buildingWorth_1.buildingScore)(cityBuild.city(), (0, buildingTable_1.knownBuilding)(item), yields, game))),
+        new BuildPriority_1.default('civ4-computer-player:city/build-priority/internet', new Criterion_1.default((cityBuild, item) => item === Projects_1.Internet), new Effect_1.default((cityBuild) => (0, internetWorth_1.internetScore)(cityBuild.city().player(), game))),
     ];
 };
 exports.getRules = getRules;

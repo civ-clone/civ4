@@ -19,6 +19,7 @@ import Yield from '@civ-clone/core-yield/Yield';
 import { advanceOf, advanceTable } from '../../science/advanceTable';
 import { buildItems as trainedUnits } from '../../unit/registerAvailableBuildItems';
 import { buildItems } from '../../buildings/registerAvailableBuildItems';
+import { buildItems as projects } from '../../projects/registerAvailableBuildItems';
 import { createRng } from '@civ-clone/core-random/Rng';
 import {
   experienceDependencies,
@@ -45,6 +46,7 @@ import { register as registerScience } from '../../science/registerRules';
 import { register as registerTrade } from '../../trade/registerRules';
 import { register as registerHealth } from '../../health/registerRules';
 import { register as registerImprovements } from '../../improvements/registerRules';
+import { register as registerProjects } from '../../projects/registerRules';
 import { register as registerPromotions } from '../../promotions/registerRules';
 import { register as registerTradeRates } from '../../trade-rate/registerRules';
 import { register as registerTreasury } from '../../treasury/registerRules';
@@ -71,6 +73,7 @@ export const withRules = (game: Game): Game => {
   registerHealth(game);
   registerImprovements(game);
   registerProcesses(game);
+  registerProjects(game);
   registerPromotions(game);
   registerScience(game);
   registerTrade(game);
@@ -86,7 +89,8 @@ export const withRules = (game: Game): Game => {
   game.advances.register(...advanceTable.map(({ advance }) => advance));
   game.availableCityBuildItems.register(
     ...(buildItems as any[]),
-    ...(trainedUnits as any[])
+    ...(trainedUnits as any[]),
+    ...(projects as any[])
   );
 
   return game;
