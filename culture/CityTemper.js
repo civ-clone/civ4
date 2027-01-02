@@ -21,20 +21,23 @@ class CityTemper extends DataObject_1.DataObject {
     }
     /** How much of what the city itself does for whoever defends it is gone, in percent. */
     battered() {
-        return this._battered;
+        var _a;
+        // Nothing in a game saved before there was any.
+        return (_a = this._battered) !== null && _a !== void 0 ? _a : 0;
     }
     /** Whether it has been since its last turn, and so has had no chance to mend. */
     shelled() {
-        return this._shelled;
+        var _a;
+        return (_a = this._shelled) !== null && _a !== void 0 ? _a : false;
     }
     batter(percent) {
-        this._battered = Math.min(100, this._battered + percent);
+        this._battered = Math.min(100, this.battered() + percent);
         this._shelled = true;
     }
     /** A turn passes: it mends by `percent`, unless it's still being shelled. */
     mend(percent) {
         if (!this._shelled) {
-            this._battered = Math.max(0, this._battered - percent);
+            this._battered = Math.max(0, this.battered() - percent);
         }
         this._shelled = false;
     }

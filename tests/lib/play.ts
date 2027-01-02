@@ -51,8 +51,7 @@ import { register as registerTreasury } from '../../treasury/registerRules';
 import { register as registerUnits } from '../../unit/registerRules';
 import { register as registerWorld } from '../../world/registerRules';
 
-const rows = 7,
-  columns = 9;
+const usual = { rows: 7, columns: 9 };
 
 /**
  * Gives `game` the rules, and what there is to build, of everything here but diplomacy, by which everybody would be at
@@ -93,11 +92,12 @@ export const withRules = (game: Game): Game => {
   return game;
 };
 
-/** A game on grassland, with the sea down its last column, or on `terrain`'s world of 7 rows of 9. */
+/** A game on grassland, with the sea down its last column, or on `terrain`'s world: of 7 rows of 9, unless it's said. */
 export const play = async (
   seed = 1,
   terrain: (x: number, y: number) => Terrain = (x) =>
-    x === columns - 1 ? new Ocean() : new Grassland()
+    x === columns - 1 ? new Ocean() : new Grassland(),
+  { columns, rows } = usual
 ) => {
   class Plain extends Generator {
     constructor() {

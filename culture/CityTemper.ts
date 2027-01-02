@@ -34,23 +34,24 @@ export class CityTemper extends DataObject {
 
   /** How much of what the city itself does for whoever defends it is gone, in percent. */
   battered(): number {
-    return this._battered;
+    // Nothing in a game saved before there was any.
+    return this._battered ?? 0;
   }
 
   /** Whether it has been since its last turn, and so has had no chance to mend. */
   shelled(): boolean {
-    return this._shelled;
+    return this._shelled ?? false;
   }
 
   batter(percent: number): void {
-    this._battered = Math.min(100, this._battered + percent);
+    this._battered = Math.min(100, this.battered() + percent);
     this._shelled = true;
   }
 
   /** A turn passes: it mends by `percent`, unless it's still being shelled. */
   mend(percent: number): void {
     if (!this._shelled) {
-      this._battered = Math.max(0, this._battered - percent);
+      this._battered = Math.max(0, this.battered() - percent);
     }
 
     this._shelled = false;

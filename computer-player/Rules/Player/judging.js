@@ -126,8 +126,7 @@ const getRules = (game) => {
         new UnitsWanted_1.default('civ4-computer-player:city/units-wanted/soldiers', new Criterion_1.default((city) => {
             const siege = (0, sieges_1.siegeOf)(city.player(), game);
             return (siege !== null &&
-                game.landMasses.getByTile(siege.target.tile()) ===
-                    game.landMasses.getByTile(city.tile()));
+                (0, sieges_1.walkableFrom)(siege.camp.tile(), game).has(city.tile()));
         }), new Effect_1.default((city, offers) => {
             const worth = ({ cost, unit }) => {
                 var _a, _b;

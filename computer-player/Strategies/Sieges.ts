@@ -11,20 +11,25 @@ import {
   LINGER,
   Siege,
   areEnough,
+  arrive,
   canGo,
   chanceAgainst,
   foesOn,
+  gatheredAround,
   gatheredOn,
   giveUp,
   holding,
+  isForlorn,
   isOpen,
   isOverlong,
   isSoldier,
   outsideOf,
+  setOut,
   siegeOf,
   walkableFrom,
 } from '../lib/sieges';
 import { BombardCity } from '../../unit/BombardCity';
+import City from '@civ-clone/core-city/City';
 import { Game } from '@civ-clone/core-game';
 import Player from '@civ-clone/core-player/Player';
 import PlayerAction from '@civ-clone/core-player/PlayerAction';
@@ -53,6 +58,12 @@ const isSiegeEngine = (unit: Unit): boolean =>
 const attack = (unit: Unit, tile: Tile): boolean =>
   !unit.actions(tile).some((action) => action instanceof SneakAttack) &&
   giveOrder(unit, tile, Attack);
+
+/** Those beside `target` who can still fall on it this turn. */
+const ready = (target: City, player: Player, game: Game): Unit[] =>
+  gatheredAround(target, player, game).filter(
+    (unit) => unit.active() && unit.moves().value() > 0
+  );
 
 /** Goes on to `tile`, and waits there or wherever it gets to. */
 const march = (unit: Unit, tile: Tile): boolean =>
@@ -133,15 +144,16 @@ export class Sieges extends Strategy {
 
     if (
       unit.tile() === camp &&
+      game.turn.value() >= siege.waits &&
       isOpen(siege, player, game) &&
-      areEnough(camp, siege, player, game)
+      areEnough(gatheredOn(camp, player, game), siege, player, game)
     ) {
-      siege.outside = outsideOf(siege.target, camp, player, game);
+      const where = outsideOf(siege.target, camp, player, game);
 
-      if (siege.outside !== null) {
-        siege.left = siege.since = game.turn.value();
+      if (where !== null) {
+        setOut(siege, where, game);
 
-        return march(unit, siege.outside);
+        return march(unit, where[0]);
       }
     }
 
@@ -163,7 +175,12 @@ export class Sieges extends Strategy {
 
     // Somebody has got there first.
     if (holding(siege.outside!, player, game).length > 0) {
-      siege.outside = outsideOf(target, siege.camp.tile(), player, game);
+      [siege.outside, siege.way] = outsideOf(
+        target,
+        siege.camp.tile(),
+        player,
+        game
+      ) ?? [null, siege.way];
     }
 
     const { outside } = siege;
@@ -180,10 +197,17 @@ export class Sieges extends Strategy {
       return true;
     }
 
-    if (unit.tile() !== outside) {
-      // Those in camp who weren't there as the rest left go after them only if they're still at it.
+    // Those in camp who weren't there as the rest left go after them only if they're still at it.
+    if (!target.tile().isNeighbourOf(unit.tile())) {
       return march(unit, outside);
     }
+
+    // Anywhere beside it will do, where the way to the rest is through the city.
+    if (outside.isNeighbourOf(unit.tile()) && giveOrder(unit, outside, Move)) {
+      return true;
+    }
+
+    arrive(siege, unit, game);
 
     // The walls come down first, while there's anybody behind them, and the wait for that doesn't count.
     if (
@@ -198,25 +222,25 @@ export class Sieges extends Strategy {
     }
 
     const battering =
-      turn - siege.left < BATTERING &&
+      turn - siege.arrived! < BATTERING &&
       others.length > 0 &&
       cityDefence(target, true, game) > LOW_WALLS &&
-      gatheredOn(outside, player, game).some(
+      gatheredAround(target, player, game).some(
         (other) => (unitEntry(other)?.bombardRate ?? 0) > 0
       );
 
     if (
       !battering &&
       siege.stormed !== turn &&
-      areEnough(outside, siege, player, game, LINGER)
+      areEnough(ready(target, player, game), siege, player, game, LINGER)
     ) {
       siege.stormed = turn;
     }
 
     if (siege.stormed !== turn) {
-      return turn - siege.since > LINGER * 2
+      return isForlorn(siege, game)
         ? this.#givesUp(unit, siege, player)
-        : giveOrder(unit, outside, NoOrders);
+        : giveOrder(unit, unit.tile(), NoOrders);
     }
 
     this.#assault(siege, player);
@@ -227,18 +251,15 @@ export class Sieges extends Strategy {
   }
 
   /** All who are ready fall on the city in turn, while they've a fair chance: those who wear down whoever holds it first. */
-  #assault({ outside, target }: Siege, player: Player): void {
+  #assault({ target }: Siege, player: Player): void {
     const game = this.#game,
       tile = target.tile(),
       spent = new Set<Unit>();
 
     for (;;) {
       const others = holding(tile, player, game),
-        [next] = gatheredOn(outside!, player, game)
-          .filter(
-            (unit) =>
-              !spent.has(unit) && unit.active() && unit.moves().value() > 0
-          )
+        [next] = ready(target, player, game)
+          .filter((unit) => !spent.has(unit))
           .map((unit) => ({
             unit,
             chance: chanceAgainst(unit, others, game),

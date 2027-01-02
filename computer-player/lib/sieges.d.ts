@@ -9,7 +9,7 @@ export declare const FEWEST = 3;
 export declare const PATIENCE = 12;
 /** And how many outside the city, before they give it up and go back for more. */
 export declare const LINGER = 5;
-/** And how many turns after they set out they no longer wait for the walls to come down. */
+/** And how many turns after they get there they no longer wait for the walls to come down. */
 export declare const BATTERING = 15;
 /** How long they look elsewhere first, once they've given a city up. */
 export declare const REST = 20;
@@ -20,13 +20,27 @@ export declare const FIT = 0.6;
  *  it, from where they fall on it together.
  */
 export type Siege = {
+  /** The turn the first of them got there. */
+  arrived: number | null;
   camp: City;
-  outside: Tile | null;
   /** The turn they set out. */
   left: number;
-  /** The turn they began to gather in the one or the other. */
+  outside: Tile | null;
+  /** When they were last found to be too few: how many they were then, and against how many. */
+  short: {
+    turn: number;
+    soldiers: number;
+    others: number;
+  } | null;
+  /** The turn they began to gather in camp, or the last of them so far got to the city. */
   since: number;
   target: City;
+  /** Who of them has got there. */
+  there: WeakSet<Unit>;
+  /** The turn before which they don't set out again, after they couldn't get there. */
+  waits: number;
+  /** How many tiles it is from `camp` to `outside`, by the way they go. */
+  way: number;
   /** The turn they last fell on the city. */
   stormed: number | null;
 };
@@ -59,30 +73,49 @@ export declare const gatheredOn: (
   player: Player,
   game: Game
 ) => Unit[];
-/** Whether those of `player`'s on `tile` are enough to take `target`: one of them is likely to win for each who holds it. */
+/** And all of those beside `target`, wherever they came up to it. */
+export declare const gatheredAround: (
+  target: City,
+  player: Player,
+  game: Game
+) => Unit[];
+/** Whether `soldiers` of `player`'s are enough to take `siege`'s city: one of them is likely to win for each who holds it. */
 export declare const areEnough: (
-  tile: Tile,
-  { since, target }: Pick<Siege, 'since' | 'target'>,
+  soldiers: Unit[],
+  siege: Siege,
   player: Player,
   game: Game,
   patience?: number
 ) => boolean;
-/** Where beside `target` to gather: on a hill or in a wood if there is one, and as near to `from` as may be. */
+/**
+ * Where beside `target` to gather, and how far it is there: on a hill or in a wood if there is one, and as near to `from`
+ *  as may be, by the way there is to go.
+ */
 export declare const outsideOf: (
   target: City,
   from: Tile,
   player: Player,
   game: Game
-) => Tile | null;
+) => [outside: Tile, way: number] | null;
 /** The siege `player` is about, or null: looked at again each turn, and kept to while it can be. */
 export declare const siegeOf: (player: Player, game: Game) => Siege | null;
+/** They set out for `outside`, `way` tiles off. */
+export declare const setOut: (
+  siege: Siege,
+  [outside, way]: [Tile, number],
+  game: Game
+) => void;
+/** `unit` is beside the city: what they wait for, they wait for from when the last of them got there. */
+export declare const arrive: (siege: Siege, unit: Unit, game: Game) => void;
 /** They go back for more, or for another city if there's one they haven't lately given up. */
 export declare const giveUp: (siege: Siege, player: Player, game: Game) => void;
-/** Whether it's longer since they set out than any siege should take, getting there and all. */
+/** Whether they've been longer on the way, or at the city, than they ever should be. */
 export declare const isOverlong: (
-  { camp, left, outside }: Siege,
+  { arrived, left, way }: Siege,
   game: Game
 ) => boolean;
+/** Whether nobody else has come for so long that nobody will: the slowest take about twice as long as the quickest. */
+export declare const isForlorn: ({ since, way }: Siege, game: Game) => boolean;
 /** Whether `player` is already at war with who holds `siege`'s city, rather than only getting ready to be. */
 export declare const isOpen: (
   { target }: Siege,

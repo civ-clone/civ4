@@ -2,6 +2,7 @@ import {
   Archer,
   Catapult,
   Galley,
+  HorseArcher,
   Infantry,
   Longbowman,
   Scout,
@@ -11,12 +12,15 @@ import {
 import { BombardCity } from '../unit/BombardCity';
 import { CityWalls } from '../buildings/Buildings';
 import { Grassland, Mountains, Ocean } from '../world/Terrains';
+import City from '@civ-clone/core-city/City';
 import Contact from '@civ-clone/base-diplomacy-interaction-contact/Contact';
 import Player from '@civ-clone/core-player/Player';
 import PlayerAction from '@civ-clone/core-player/PlayerAction';
 import Tile from '@civ-clone/core-world/Tile';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
+import UnitsWanted from '@civ-clone/base-strategy-ai/Rules/UnitsWanted';
 import Unit from '@civ-clone/core-unit/Unit';
+import goesOn from '@civ-clone/base-unit-action-goto/Rules/Player/turn-start';
 import { Peace } from '@civ-clone/library-diplomacy/Declarations';
 import { areEnemies } from '../diplomacy/lib/enemies';
 import { cityDefence } from '../culture/lib/defence';
@@ -28,6 +32,7 @@ import { register } from '../computer-player/registerRules';
 import {
   FEWEST,
   LINGER,
+  REST,
   canGo,
   siegeOf,
   soldiersOf,
@@ -35,17 +40,26 @@ import {
 } from '../computer-player/lib/sieges';
 
 /** A city of each of theirs on the one land, a Warrior in `player`'s, and the two at war. */
-const play = async (seed = 1, terrain?: Parameters<typeof shared>[1]) => {
-  const played = await shared(seed, terrain),
+const play = async (
+  seed = 1,
+  terrain?: Parameters<typeof shared>[1],
+  size?: Parameters<typeof shared>[2],
+  [from, to]: [[number, number], [number, number]] = [
+    [1, 3],
+    [5, 3],
+  ]
+) => {
+  const played = await shared(seed, terrain, size),
     { found, game, place, player, rival } = played;
 
   register(game);
+  game.rules.register(...goesOn(game.strategyNotes, game.units, game.rules));
   game.interactions.register(new Contact(player, rival, game.rules));
 
-  const home = found(player, 1, 3),
-    theirs = found(rival, 5, 3);
+  const home = found(player, ...from),
+    theirs = found(rival, ...to);
 
-  place(Warrior, player, 1, 3);
+  place(Warrior, player, ...from);
 
   return {
     ...played,
@@ -53,6 +67,29 @@ const play = async (seed = 1, terrain?: Parameters<typeof shared>[1]) => {
     theirs,
     luck: (value: number): void => {
       (game as any).rng = Object.assign(() => value, game.rng);
+    },
+    /** A turn of `by`'s as it is in a game: those on their way somewhere go on, and nobody busy is asked. */
+    pass: async (by: Player = player): Promise<void> => {
+      const idle = (unit: Unit): boolean =>
+        !unit.destroyed() && unit.busy() === null;
+
+      for (const unit of game.units.getByPlayer(by)) {
+        unit.moves().set(unit.movement(), 'test');
+
+        if (idle(unit)) {
+          unit.setActive(true);
+        }
+      }
+
+      game.rules.process(TurnStart, by);
+
+      for (const unit of game.units.getByPlayer(by)) {
+        for (let i = 0; i < 8 && idle(unit) && unit.active(); i++) {
+          await game.strategies.attempt(new PlayerAction(by, unit));
+        }
+      }
+
+      game.turn.increment();
     },
     /** A turn of `by`'s: each of its units is seen to until it's done. */
     march: async (by: Player = player): Promise<void> => {
@@ -342,6 +379,127 @@ describe('what a siege leaves alone', (): void => {
     }
 
     expect(siegeOf(player, game)?.target === other).to.equal(true);
+  });
+});
+
+describe('a siege a long way off', (): void => {
+  const wide = { rows: 13, columns: 40 },
+    grass = () => new Grassland();
+
+  it('should see it through, however long they were on the way', async (): Promise<void> => {
+    const { game, luck, pass, place, player, rival, theirs } = await play(
+      1,
+      grass,
+      wide,
+      [
+        [2, 3],
+        [16, 3],
+      ]
+    );
+
+    new CityWalls(theirs, game.rules);
+    place(Warrior, rival, 16, 3);
+    [HorseArcher, Swordman, Swordman, Catapult, Catapult, Catapult].forEach(
+      (UnitType) => place(UnitType, player, 2, 3)
+    );
+    luck(0.999);
+
+    const shots: number[] = [];
+
+    game.engine.on('city:bombarded', () => shots.push(game.turn.value()));
+
+    let turns = 0;
+
+    for (; turns < 30 && theirs.player() === rival; turns++) {
+      await pass();
+    }
+
+    expect(theirs.player() === player || theirs.destroyed()).to.equal(true);
+    expect(shots.length).to.be.above(3);
+    // It's twelve tiles and more.
+    expect(turns).to.be.above(12);
+  });
+
+  it('should go round by the way there is, and come up to the near side', async (): Promise<void> => {
+    // A mountain down every other column, open at one end and then the other.
+    const { luck, pass, place, player, rival, theirs } = await play(
+      1,
+      (x, y) =>
+        y === 0 ||
+        y === 12 ||
+        x === 30 ||
+        (x % 2 === 1 && x < 10 && y !== (x % 4 === 1 ? 11 : 1))
+          ? new Mountains()
+          : new Grassland(),
+      wide,
+      [
+        [2, 3],
+        [10, 3],
+      ]
+    );
+
+    place(Archer, rival, 10, 3);
+    [1, 2, 3, 4].forEach(() => place(Swordman, player, 2, 3));
+    luck(0.999);
+
+    for (let turn = 0; turn < 50 && theirs.player() === rival; turn++) {
+      await pass();
+    }
+
+    expect(theirs.player() === player || theirs.destroyed()).to.equal(true);
+  });
+
+  it('should rest before it tries a way again that somebody at peace is in', async (): Promise<void> => {
+    const { barbarians, found, game, pass, place, player, rival } = await play(
+        1,
+        (x, y) =>
+          (x === 5 && y !== 3) || x === 30 ? new Mountains() : new Grassland(),
+        wide,
+        [
+          [2, 3],
+          [15, 9],
+        ]
+      ),
+      out: number[] = [];
+
+    registerDiplomacy(game);
+    game.interactions.register(new Peace(player, rival, game.rules));
+    found(barbarians, 8, 3);
+    place(Warrior, rival, 5, 3);
+    [1, 2, 3].forEach(() => place(Swordman, player, 2, 3));
+
+    for (let turn = 0; turn < 50; turn++) {
+      await pass();
+
+      if (siegeOf(player, game)!.outside !== null) {
+        out.push(turn);
+      }
+    }
+
+    const back = out.findIndex((turn, index) => turn - out[index - 1] > 1);
+
+    expect(back).to.be.above(0);
+    expect(out[back] - out[back - 1]).to.be.at.least(REST);
+    expect(areEnemies(player, rival, game)).to.equal(false);
+  });
+
+  it('should want none of a city they could not walk there from', async (): Promise<void> => {
+    const { found, game, player } = await play(
+        1,
+        (x) => (x === 8 || x === 30 ? new Mountains() : new Grassland()),
+        wide
+      ),
+      beyond = found(player, 11, 3),
+      wanted = (city: City): boolean =>
+        game.rules
+          .process(UnitsWanted, city, [{ cost: 10, unit: Swordman }] as any)
+          .some((want) => want?.unit === Swordman && want.wanted === FEWEST);
+
+    game.turn.increment();
+    expect(
+      wanted(game.cities.getByTile(siegeOf(player, game)!.camp.tile())!)
+    ).to.equal(true);
+    expect(wanted(beyond)).to.equal(false);
   });
 });
 

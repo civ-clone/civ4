@@ -43,6 +43,7 @@ import {
   siegeOf,
   soldiersOf,
   soldiersWanted,
+  walkableFrom,
 } from '../../lib/sieges';
 import UnitWorth, {
   unitWorth,
@@ -239,8 +240,7 @@ export const getRules = (
 
         return (
           siege !== null &&
-          game.landMasses.getByTile(siege.target.tile()) ===
-            game.landMasses.getByTile(city.tile())
+          walkableFrom(siege.camp.tile(), game).has(city.tile())
         );
       }),
       new Effect(
