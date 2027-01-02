@@ -28,6 +28,7 @@ import { buildingCalled } from '../buildings/buildingTable';
 import { corporationCalled } from '../corporations/corporationTable';
 import { expect } from 'chai';
 import { foundedCorporations } from '../corporations/FoundedCorporation';
+import { inflationFor } from '../treasury/lib/costs';
 import { mayBeFoundedIn } from '../corporations/lib/found';
 import { maintenanceOf } from '../treasury/lib/maintenance';
 import { openingChance, openingCost } from '../corporations/lib/executives';
@@ -229,6 +230,20 @@ describe('corporations', (): void => {
     expect(branchesCost(other, game) / full).to.be.closeTo(0.75, 0.01);
     govern(player, 'Environmentalism');
     expect(branchesCost(other, game) / full).to.be.closeTo(1.25, 0.01);
+
+    // What a player pays has inflation put on all of it, which has it cost no more late in a game than early.
+    govern(player);
+
+    for (let turn = 0; turn < 300; turn++) {
+      game.turn.increment();
+    }
+
+    const inflation = inflationFor(player, game);
+
+    expect(inflation).to.be.above(20);
+    expect(
+      (branchesCost(other, game) * (100 + inflation)) / 100 / full
+    ).to.be.closeTo(1, 0.01);
   });
 
   it('should do nothing where it is not let in', async (): Promise<void> => {

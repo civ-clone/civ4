@@ -5,6 +5,7 @@ import { MiningIncExecutive } from '../unit/NewUnits';
 import { PlayerCivics, playerCivics } from '../civics/PlayerCivics';
 import { branchWorth, paidFromAbroad } from '../computer-player/lib/branches';
 import { corporationsIn, openIn } from '../corporations/lib/corporations';
+import { foundedCorporations } from '../corporations/FoundedCorporation';
 import { foundReligion } from '../religion/lib/found';
 import { religionsIn } from '../religion/lib/religions';
 import City from '@civ-clone/core-city/City';
@@ -22,6 +23,7 @@ import { civicWorth } from '../computer-player/lib/civicWorth';
 import { corporationCalled } from '../corporations/corporationTable';
 import { expect } from 'chai';
 import { foundedReligions } from '@civ-clone/core-religion/FoundedReligion';
+import { openingCost } from '../corporations/lib/executives';
 import { missionsFrom } from '../computer-player/lib/missions';
 import { play as playOn } from './lib/play';
 import { playerReligions } from '../religion/PlayerReligion';
@@ -87,7 +89,8 @@ describe('computer players with something to spread', (): void => {
 
     // A third of the way to what it takes: one that does well in one city isn't worth them.
     await order(engineer);
-    expect(engineer.destroyed()).to.equal(false);
+    expect(engineer.tile() === at(2, 1)).to.equal(true);
+    engineer.moves().set(1);
     expect(branchWorth(cities[0], mining, game, true)).to.equal(2);
     new Road(at(2, 1), game.rules);
     game.turn.increment();
@@ -115,19 +118,25 @@ describe('computer players with something to spread', (): void => {
         player,
         wanted,
       } = await play(),
-      [home, other, theirs] = cities,
+      [home, other] = cities,
       entry = unitEntry(MiningIncExecutive)!,
       targets = (): City[] => missionsFrom(home.tile(), player, entry, game);
 
     lay(...cities);
     headquarters(home);
     gold(0);
-    expect(targets()).to.eql([]);
+    expect(targets().length).to.equal(0);
     expect(wanted(home, MiningIncExecutive)).to.eql([]);
     gold(500);
     expect(targets().length).to.equal(1);
     expect(targets()[0] === other).to.equal(true);
     expect(wanted(home, MiningIncExecutive)).to.eql(['MiningIncExecutive']);
+
+    const cost = openingCost(player, other, mining, game),
+      growth = game.cityGrowth.getByCity(other);
+
+    gold(cost);
+    expect(targets().length).to.equal(1);
 
     const sent = place(MiningIncExecutive, player, 1, 1);
 
@@ -143,8 +152,18 @@ describe('computer players with something to spread', (): void => {
     expect(corporationsIn(other, game)).to.eql([mining]);
 
     // Nobody's borders are open, so there's nobody else to go to.
-    expect(targets()).to.eql([]);
-    expect(theirs.destroyed()).to.equal(false);
+    expect(targets().length).to.equal(0);
+
+    // Nor do they want one in a city where it'd cost more than it makes.
+    game.extension(foundedCorporations).called('MiningInc')!.close(other);
+    gold(500);
+    expect(targets().length).to.equal(1);
+
+    while (growth.size() < 20) {
+      growth.grow();
+    }
+
+    expect(targets().length).to.equal(0);
   });
 
   it('should have Missionaries take their religion where there is none', async (): Promise<void> => {
