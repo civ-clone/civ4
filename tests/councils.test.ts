@@ -7,6 +7,7 @@ import {
   ManhattanProject,
   StrategicDefenceInitiative,
 } from '../projects/Projects';
+import { PROPOSE, canBeDone, mayDefy, motionsFor } from '../councils/lib/kinds';
 import Motion, {
   About,
   motions,
@@ -14,7 +15,7 @@ import Motion, {
 } from '@civ-clone/base-council/Motion';
 import { Road } from '../improvements/TileImprovements';
 import { Nuclear, Warrior } from '../unit/Units';
-import { Outcome, sit } from '../councils/lib/sessions';
+import { askPerson, Outcome, sit } from '../councils/lib/sessions';
 import { PlayerCivics, playerCivics } from '../civics/PlayerCivics';
 import {
   castVote,
@@ -50,11 +51,8 @@ import { computerVote } from '../councils/lib/computerVote';
 import { expect } from 'chai';
 import { foundedReligions } from '@civ-clone/core-religion/FoundedReligion';
 import { goToWar } from '../diplomacy/lib/wars';
-import { PROPOSE } from '../councils/lib/kinds';
-import { askPerson } from '../councils/lib/sessions';
 import { hasMet } from '../diplomacy/lib/hasMet';
 import { haveOpenBorders } from '../diplomacy/lib/borders';
-import { canBeDone, mayDefy, motionsFor } from '../councils/lib/kinds';
 import { openBordersBetween } from '../diplomacy/Rules/Player/openBorders';
 import { play as playOn } from './lib/play';
 import { playerReligions } from '../religion/PlayerReligion';
@@ -438,6 +436,49 @@ describe('councils', (): void => {
     answer(null);
     await Promise.all(all);
     expect([settled, council().head() === person]).to.eql([2, true]);
+  });
+
+  it('should wait for the next answer, whatever went wrong with the last', async (): Promise<void> => {
+    const { client, game, person, quiet } = await play(),
+      propose = (): void =>
+        void game
+          .extension(motions)
+          .register(
+            new Motion('Un', PROPOSE, game.turn.value(), { player: person })
+          ),
+      reported: unknown[] = [],
+      { error } = console;
+    let answer: (choice: unknown) => void = () => {},
+      settled = false;
+
+    quiet(person);
+    propose();
+    client.says = (key, choices) => {
+      choices[0].city = () => {
+        throw new Error('There is no such city.');
+      };
+
+      return choices[0];
+    };
+    console.error = (each: unknown): void => void reported.push(each);
+
+    try {
+      await askPerson(person, game);
+    } finally {
+      console.error = error;
+    }
+
+    expect(reported.length).to.equal(1);
+
+    propose();
+    client.says = () => new Promise((resolve) => (answer = resolve));
+
+    const asked = askPerson(person, game).then(() => void (settled = true));
+
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(settled).to.equal(false);
+    answer(null);
+    await asked;
   });
 
   it('should have them put nothing, or say nothing', async (): Promise<void> => {
@@ -938,6 +979,48 @@ describe('councils', (): void => {
       await begin();
       expect(client.asked[0].choices.includes(person)).to.equal(true);
       expect(hasMet(person, fourth, game)).to.equal(true);
+    });
+
+    it('should have them meet by the time it is decided, if they are not asked first', async (): Promise<void> => {
+      const { cities, council, faith, fourth, game, pass, person, quiet } =
+        await playHoly();
+
+      quiet();
+      game
+        .extension(motions)
+        .register(new Motion(council().name(), 'Pope', game.turn.value()));
+      game.extension(cityPressures).add(cities[3], faith, 1000);
+      pass();
+      expect(hasMet(person, fourth, game)).to.equal(true);
+    });
+
+    it('should have whoever heads it meet them before choosing what to put to it', async (): Promise<void> => {
+      const {
+        begin,
+        cities,
+        client,
+        council,
+        faith,
+        fourth,
+        game,
+        person,
+        quiet,
+      } = await playHoly();
+
+      quiet(person);
+      game.extension(motions).register(
+        new Motion(council().name(), PROPOSE, game.turn.value(), {
+          player: person,
+        })
+      );
+      game.extension(cityPressures).add(cities[3], faith, 1000);
+      client.asked = [];
+      client.says = () => null;
+      await begin();
+      expect(hasMet(person, fourth, game)).to.equal(true);
+      expect(
+        client.asked[0].choices.some((motion) => motion?.kind() === 'ForceWar')
+      ).to.equal(true);
     });
 
     it('should have whoever it chooses win by faith', async (): Promise<void> => {

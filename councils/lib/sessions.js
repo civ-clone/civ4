@@ -276,6 +276,7 @@ const askToVote = async (player, motion, council, game) => {
 };
 /** Asks `player`, who heads `council`, what to put to it. */
 const askToPropose = async (player, asked, council, game) => {
+    introduce((0, chamber_1.chamberOf)(council, game), game);
     const motion = await (0, voting_1.ask)(asked, player, 'council.propose', [...(0, kinds_1.motionsFor)((0, chamber_1.chamberOf)(council, game), game), null], { council: council.name(), inForce: heldIn(council, game) }, game);
     if (motion === undefined || !(0, voting_1.isOpen)(asked, game)) {
         return;
@@ -283,6 +284,7 @@ const askToPropose = async (player, asked, council, game) => {
     (0, voting_1.close)(asked, game);
     // Things may have changed while they thought about it.
     const chamber = (0, chamber_1.chamberOf)(council, game);
+    introduce(chamber, game);
     if (motion === null ||
         council.head() !== player ||
         !(0, kinds_1.mayBePut)(motion, chamber, game)) {
@@ -306,7 +308,7 @@ const heldIn = (council, game) => game
     .extension(Motion_1.resolutions)
     .filter((motion) => motion.council() === council.name())
     .map((motion) => motion.kind());
-/** What each person's page has been asked and hasn't answered. */
+/** What each person's page has been asked and hasn't answered: none of these fails. */
 const unanswered = new WeakMap();
 /**
  * Asks `player`, a person, for whatever their councils are waiting for, unless they're being asked already. Settles once
@@ -317,18 +319,20 @@ const askPerson = async (player, game) => {
     if (client === undefined) {
         return;
     }
-    // One council's doesn't wait for another's.
-    const answered = Promise.all([
-        unanswered.get(client),
-        ...game
-            .extension(Council_1.councils)
-            .filter(exports.isSitting)
-            .flatMap((council) => (0, voting_1.motionsBefore)(council.name(), game).map((motion) => motion.kind() !== kinds_1.PROPOSE
-            ? askToVote(player, motion, council, game)
-            : motion.player() === player
-                ? askToPropose(player, motion, council, game)
-                : undefined)),
-    ]);
+    const before = unanswered.get(client), 
+    // One council's doesn't wait for another's, nor fail with it.
+    questions = game
+        .extension(Council_1.councils)
+        .filter(exports.isSitting)
+        .flatMap((council) => (0, voting_1.motionsBefore)(council.name(), game).map((motion) => (motion.kind() !== kinds_1.PROPOSE
+        ? askToVote(player, motion, council, game)
+        : motion.player() === player
+            ? askToPropose(player, motion, council, game)
+            : Promise.resolve()).catch(console.error))), answered = Promise.all([before, ...questions]).then(() => {
+        if (unanswered.get(client) === answered) {
+            unanswered.delete(client);
+        }
+    });
     unanswered.set(client, answered);
     await answered;
 };

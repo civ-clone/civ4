@@ -27,6 +27,7 @@ import { isLasting, voteCalled } from './inForce';
 import { religionsIn, stateReligionOf } from '../../religion/lib/religions';
 import { Choice } from '@civ-clone/base-council/Ballot';
 import City from '@civ-clone/core-city/City';
+import Client from '@civ-clone/core-client/Client';
 import { Game } from '@civ-clone/core-game';
 import Motion, { resolutions } from '@civ-clone/base-council/Motion';
 import Player from '@civ-clone/core-player/Player';
@@ -34,7 +35,6 @@ import { buildingTable } from '../../buildings/buildingTable';
 import { cityStrains } from '@civ-clone/base-city-strain/CityStrain';
 import { defines } from '../../tables/defines';
 import { isComputer } from '../../diplomacy/lib/isComputer';
-import Client from '@civ-clone/core-client/Client';
 import { makeContact } from '@civ-clone/base-diplomacy-interaction-contact/makeContact';
 import { remember } from '@civ-clone/base-attitude';
 import { voteSources } from '../../tables/voteSources';
@@ -481,6 +481,8 @@ const askToPropose = async (
   council: Council,
   game: Game
 ): Promise<void> => {
+  introduce(chamberOf(council, game), game);
+
   const motion = await ask(
     asked,
     player,
@@ -498,6 +500,8 @@ const askToPropose = async (
 
   // Things may have changed while they thought about it.
   const chamber = chamberOf(council, game);
+
+  introduce(chamber, game);
 
   if (
     motion === null ||
@@ -529,8 +533,8 @@ const heldIn = (council: Council, game: Game): string[] =>
     .filter((motion) => motion.council() === council.name())
     .map((motion) => motion.kind());
 
-/** What each person's page has been asked and hasn't answered. */
-const unanswered = new WeakMap<Client, Promise<unknown>>();
+/** What each person's page has been asked and hasn't answered: none of these fails. */
+const unanswered = new WeakMap<Client, Promise<void>>();
 
 /**
  * Asks `player`, a person, for whatever their councils are waiting for, unless they're being asked already. Settles once
@@ -543,22 +547,26 @@ export const askPerson = async (player: Player, game: Game): Promise<void> => {
     return;
   }
 
-  // One council's doesn't wait for another's.
-  const answered = Promise.all([
-    unanswered.get(client),
-    ...game
+  const before = unanswered.get(client),
+    // One council's doesn't wait for another's, nor fail with it.
+    questions = game
       .extension(councils)
       .filter(isSitting)
       .flatMap((council) =>
         motionsBefore(council.name(), game).map((motion) =>
-          motion.kind() !== PROPOSE
+          (motion.kind() !== PROPOSE
             ? askToVote(player, motion, council, game)
             : motion.player() === player
             ? askToPropose(player, motion, council, game)
-            : undefined
+            : Promise.resolve()
+          ).catch(console.error)
         )
       ),
-  ]);
+    answered = Promise.all([before, ...questions]).then((): void => {
+      if (unanswered.get(client) === answered) {
+        unanswered.delete(client);
+      }
+    });
 
   unanswered.set(client, answered);
   await answered;
