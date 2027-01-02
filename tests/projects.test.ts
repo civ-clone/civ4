@@ -482,7 +482,7 @@ describe('a spaceship', (): void => {
   });
 
   it('should be begun again by whoever has a city again', async (): Promise<void> => {
-    const { capital, finish, fly, found, game, learn, other, player, rival } =
+    const { capital, finish, fly, game, learn, other, player, rival } =
       await play();
 
     learn(player, 'Rocketry', ...spaceAdvances);
@@ -492,7 +492,11 @@ describe('a spaceship', (): void => {
     capital.destroy();
 
     expect(game.spaceships.getActiveByPlayer(player)).to.equal(null);
-    found(player, 1, 5);
+    game.rules.process(TurnStart, player);
+    expect(game.spaceships.getActiveByPlayer(player)).to.equal(null);
+
+    other.capture(player);
+    game.rules.process(TurnStart, player);
     expect(game.spaceships.getActiveByPlayer(player)).not.to.equal(null);
   });
 
