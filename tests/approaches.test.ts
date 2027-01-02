@@ -41,7 +41,8 @@ import RightOfPassageTerm from '@civ-clone/base-deal-term-right-of-passage/Right
 import { Swordman } from '../unit/Units';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
 import { advanceOf } from '../science/advanceTable';
-import { agreementsBetween } from '../approaches/lib/agreements';
+import { agreements } from '@civ-clone/core-agreement/Agreement';
+import { usualLeader } from '../diplomacy/lib/leaders';
 import { areEnemies } from '../diplomacy/lib/enemies';
 import { assetsOf } from '../power/lib/power';
 import { cityPressures } from '@civ-clone/core-religion/CityPressure';
@@ -585,6 +586,83 @@ describe('leaders who come to people of their own accord', (): void => {
     ).to.equal(true);
   });
 
+  it('should have them join no war that’s over, nor on anybody who’s gone', async (): Promise<void> => {
+    for (const ends of [
+      (game: Game, leader: Player, third: Player): void =>
+        endWar(leader, third, game),
+      (game: Game, leader: Player, third: Player): void =>
+        game.players.unregister(third),
+    ]) {
+      const { comesWith, game, join, leader, person, says, thinks } =
+          await play(),
+        third = join();
+
+      goToWar(third, leader, game);
+      expect(comesWith('JoinWar')).to.not.equal(null);
+      ends(game, leader, third);
+      await says(true);
+      expect(areEnemies(person, third, game)).to.equal(false);
+      expect([thinks('AcceptedJoinWar'), thinks('DeniedJoinWar')]).to.eql([
+        0, 0,
+      ]);
+    }
+  });
+
+  it('should ask nobody into a war they couldn’t end', async (): Promise<void> => {
+    const { comesWith, game, join, leader } = await play(
+      'Washington',
+      1,
+      false
+    );
+
+    goToWar(join(), leader, game);
+    expect(comesWith('JoinWar')).to.equal(null);
+  });
+
+  it('should take gold spent since it was demanded for a refusal, unless it’s come to war', async (): Promise<void> => {
+    for (const isWar of [false, true]) {
+      const played = await play('Montezuma'),
+        {
+          comesWith,
+          game,
+          leader,
+          learn,
+          luck,
+          person,
+          says,
+          thinks,
+          treasury,
+        } = played;
+
+      arms(played);
+      treasury(person).add(500 as any);
+      learn(person, 'Writing', 'Alphabet', 'Currency');
+      while (game.turn.value() < 200) {
+        game.turn.increment();
+      }
+
+      expect(termsOf(comesWith('DemandTribute'))).to.eql(['GoldTerm']);
+      luck(0.99);
+      treasury(person).subtract(treasury(person).value() as any);
+      if (isWar) {
+        goToWar(person, leader, game);
+      }
+
+      await says(true);
+      expect([thinks('AcceptDemand'), thinks('RejectedDemand')]).to.eql([
+        0,
+        isWar ? 0 : 1,
+      ]);
+    }
+  });
+
+  it('should leave as long between visits where the leader isn’t one of its own', (): void => {
+    expect(Object.keys(usualLeader.contactDelays ?? {})).to.eql(
+      Object.keys(usualLeader.contactRands ?? {})
+    );
+    expect(usualLeader.contactDelays?.AskForHelp).to.be.above(0);
+  });
+
   it('should have them break off what they’ve agreed with whoever it likes least', async (): Promise<void> => {
     const { comesWith, game, join, leader, person, says, thinks } =
         await play(),
@@ -606,7 +684,9 @@ describe('leaders who come to people of their own accord', (): void => {
     expect(termsOf(comesWith('StopTrading'))).to.eql(['StopTradingTerm']);
     expect(haveOpenBorders(person, third, game)).to.equal(true);
     await says(true);
-    expect(agreementsBetween(person, third, game)).to.have.length(0);
+    expect(
+      game.extension(agreements).getByPlayers(person, third)
+    ).to.have.length(0);
     expect(thinks('AcceptedStopTrading')).to.equal(1);
     expect([
       remembered(game, third, person, 'StoppedTrading'),
@@ -666,18 +746,16 @@ describe('leaders who come to people of their own accord', (): void => {
 
     game.clients.register(new Client(other));
     learn(person, 'Mysticism', 'Writing', 'Alphabet');
-    expect(
-      (
-        makeOffer(
-          dependencies,
-          new Deal(
-            person,
-            other,
-            new AdvanceTerm(person, other, advanceOf('Mysticism'))
-          )
-        ) as OfferRefused
-      ).reason
-    ).to.equal('deal');
+    const { failure, reason } = makeOffer(
+      dependencies,
+      new Deal(
+        person,
+        other,
+        new AdvanceTerm(person, other, advanceOf('Mysticism'))
+      )
+    ) as OfferRefused;
+
+    expect([reason, failure?.reason]).to.eql(['deal', 'unavailable']);
   });
 
   it('should offer to open borders both ways', async (): Promise<void> => {

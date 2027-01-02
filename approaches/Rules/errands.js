@@ -17,7 +17,8 @@ const GoldTerm_1 = require("@civ-clone/base-deal-term-gold/GoldTerm");
 const JoinWarTerm_1 = require("../terms/JoinWarTerm");
 const RightOfPassageTerm_1 = require("@civ-clone/base-deal-term-right-of-passage/RightOfPassageTerm");
 const StopTradingTerm_1 = require("../terms/StopTradingTerm");
-const agreements_1 = require("../lib/agreements");
+const Agreement_1 = require("@civ-clone/core-agreement/Agreement");
+const civilizations_1 = require("@civ-clone/base-game-end/lib/civilizations");
 const revolution_1 = require("../../civics/lib/revolution");
 const defines_1 = require("../../tables/defines");
 const religions_1 = require("../../religion/lib/religions");
@@ -77,12 +78,15 @@ const getRules = (game) => {
         // Nobody asks it of those who've turned on them.
         ['DeclaredWar', 'HiredWarAlly'].some((cause) => (0, base_attitude_1.remembered)(game, leader, person, cause) > 0)
             ? []
-            : any((0, wars_1.atWarWith)(leader, game).filter((enemy) => (0, wars_1.mayDeclareWar)(person, enemy, game))).map((enemy) => new JoinWarTerm_1.default(person, leader, enemy))),
+            : any((0, wars_1.atWarWith)(leader, game).filter((enemy) => 
+            // Nor for one they'd have no way to end.
+            (0, trading_1.mayAskForPeace)(enemy, person, game) &&
+                (0, wars_1.mayDeclareWar)(person, enemy, game))).map((enemy) => new JoinWarTerm_1.default(person, leader, enemy))),
         errand('stop-trading', 'StopTrading', (leader, person) => {
             const enemy = (0, attitude_1.worstEnemyOf)(leader, game);
             return enemy !== null &&
                 enemy !== person &&
-                (0, agreements_1.agreementsBetween)(person, enemy, game).length > 0
+                game.extension(Agreement_1.agreements).getByPlayers(person, enemy).length > 0
                 ? [new StopTradingTerm_1.default(person, leader, enemy)]
                 : [];
         }),
@@ -109,7 +113,8 @@ const getRules = (game) => {
         errand('demand-advance', 'DemandTribute', (leader, person) => eitherKnows(leader, person, 'techTrading') && mayDemand(leader, person)
             ? any((0, trading_1.advancesFor)(person, leader, game).filter((advance) => 
             // Not what nobody but them has, which it would look too bold to ask for.
-            game.playerResearch.some((research) => research.player() !== person && research.completed(advance)))).map((advance) => new AdvanceTerm_1.default(person, leader, advance))
+            (0, civilizations_1.civilizations)(game.players.entries(), game.rules).some((other) => other !== person &&
+                game.playerResearch.getByPlayer(other).completed(advance)))).map((advance) => new AdvanceTerm_1.default(person, leader, advance))
             : []),
         errand('open-borders', 'OpenBorders', (leader, person) => [leader, person].some((player) => (0, borders_1.knowsOpenBorders)(player, game)) &&
             !(0, borders_1.haveOpenBorders)(leader, person, game) &&

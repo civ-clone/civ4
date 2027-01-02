@@ -23,6 +23,7 @@ exports.usualLeader = {
     ...usualOf((entry) => entry),
     key: 'Usual',
     name: 'Usual',
+    contactDelays: usualOf(({ contactDelays }) => contactDelays),
     contactRands: usualOf(({ contactRands }) => contactRands),
     memoryAttitudePercents: usualOf(({ memoryAttitudePercents }) => memoryAttitudePercents),
     memoryDecays: usualOf(({ memoryDecays }) => memoryDecays),

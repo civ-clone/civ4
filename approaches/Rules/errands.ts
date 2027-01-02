@@ -28,7 +28,8 @@ import Player from '@civ-clone/core-player/Player';
 import RightOfPassageTerm from '@civ-clone/base-deal-term-right-of-passage/RightOfPassageTerm';
 import StopTradingTerm from '../terms/StopTradingTerm';
 import Term from '@civ-clone/core-deal/Term';
-import { agreementsBetween } from '../lib/agreements';
+import { agreements } from '@civ-clone/core-agreement/Agreement';
+import { civilizations } from '@civ-clone/base-game-end/lib/civilizations';
 import { civicsToAdopt } from '../../civics/lib/revolution';
 import { defines } from '../../tables/defines';
 import { foundedAs, stateReligionOf } from '../../religion/lib/religions';
@@ -125,8 +126,11 @@ export const getRules = (game: Game): Approaching[] => {
       )
         ? []
         : any(
-            atWarWith(leader, game).filter((enemy) =>
-              mayDeclareWar(person, enemy, game)
+            atWarWith(leader, game).filter(
+              (enemy) =>
+                // Nor for one they'd have no way to end.
+                mayAskForPeace(enemy, person, game) &&
+                mayDeclareWar(person, enemy, game)
             )
           ).map((enemy) => new JoinWarTerm(person, leader, enemy))
     ),
@@ -135,7 +139,7 @@ export const getRules = (game: Game): Approaching[] => {
 
       return enemy !== null &&
         enemy !== person &&
-        agreementsBetween(person, enemy, game).length > 0
+        game.extension(agreements).getByPlayers(person, enemy).length > 0
         ? [new StopTradingTerm(person, leader, enemy)]
         : [];
     }),
@@ -182,9 +186,10 @@ export const getRules = (game: Game): Approaching[] => {
         ? any(
             advancesFor(person, leader, game).filter((advance) =>
               // Not what nobody but them has, which it would look too bold to ask for.
-              game.playerResearch.some(
-                (research) =>
-                  research.player() !== person && research.completed(advance)
+              civilizations(game.players.entries(), game.rules).some(
+                (other) =>
+                  other !== person &&
+                  game.playerResearch.getByPlayer(other).completed(advance)
               )
             )
           ).map((advance) => new AdvanceTerm(person, leader, advance))

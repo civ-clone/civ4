@@ -6,6 +6,7 @@ const offers_1 = require("@civ-clone/base-diplomacy/lib/offers");
 const wars_1 = require("../../diplomacy/lib/wars");
 const base_attitude_1 = require("@civ-clone/base-attitude");
 const Approaching_1 = require("../Rules/Approaching");
+const GoldTerm_1 = require("@civ-clone/base-deal-term-gold/GoldTerm");
 const enemies_1 = require("../../diplomacy/lib/enemies");
 const dependencies_1 = require("../../diplomacy/lib/dependencies");
 const power_1 = require("../../power/lib/power");
@@ -82,8 +83,16 @@ const takeAnswers = (leader, game) => (0, offers_1.takeNews)((0, dependencies_1.
     .forEach((offer) => {
     var _a;
     const person = offer.to(), why = offer.why(), [accepted, refused] = (_a = REMEMBERED[why]) !== null && _a !== void 0 ? _a : [], 
-    // No answer is one too. That it couldn't be done any more is nobody's doing.
-    isRefused = offer.outcome() === 'declined' || offer.lapse() === 'unanswered';
+    // No answer is one too. That it couldn't be done any more is nobody's doing, but for gold they no longer have.
+    isRefused = offer.outcome() === 'declined' ||
+        offer.lapse() === 'unanswered' ||
+        (offer.lapse() === 'invalid' &&
+            why === 'DemandTribute' &&
+            offer
+                .deal()
+                .terms()
+                .some((term) => term instanceof GoldTerm_1.default) &&
+            !(0, enemies_1.areEnemies)(leader, person, game));
     if (offer.outcome() === 'accepted') {
         if (accepted !== undefined) {
             (0, base_attitude_1.remember)(game, leader, person, accepted, 1);

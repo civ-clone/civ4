@@ -1,6 +1,11 @@
 import { adoptCivics, civicsToAdopt } from '../../civics/lib/revolution';
 import { adoptReligion, religionsToAdopt } from '../../religion/lib/convert';
-import { goToWar, mayDeclareWar, promisePeace } from '../../diplomacy/lib/wars';
+import {
+  atWarWith,
+  goToWar,
+  mayDeclareWar,
+  promisePeace,
+} from '../../diplomacy/lib/wars';
 import { kindIs, termIs } from '@civ-clone/core-deal/criteria';
 import { remember } from '@civ-clone/base-attitude';
 import AdoptCivicTerm from '../terms/AdoptCivicTerm';
@@ -22,7 +27,7 @@ import TermCarriedOut from '@civ-clone/core-deal/Rules/TermCarriedOut';
 import TermInRules from '@civ-clone/core-deal/Rules/TermInRules';
 import TermOffered from '@civ-clone/base-diplomacy/Rules/TermOffered';
 import TermValid from '@civ-clone/core-deal/Rules/TermValid';
-import { agreementsBetween } from '../lib/agreements';
+import { Agreement, agreements } from '@civ-clone/core-agreement/Agreement';
 import { areEnemies } from '../../diplomacy/lib/enemies';
 import { breakOff } from '@civ-clone/core-agreement/agreeing';
 import { civilizations } from '@civ-clone/base-game-end/lib/civilizations';
@@ -54,6 +59,9 @@ export const getRules = (
       new Effect((term: Term): void => carryOut(term as T))
     ),
   ];
+
+  const sharedBy = (term: StopTradingTerm): Agreement[] =>
+    game.extension(agreements).getByPlayers(term.from(), term.against());
 
   return [
     ...[AdvanceTerm, GoldTerm, RightOfPassageTerm].map(
@@ -91,7 +99,10 @@ export const getRules = (
     ...kind(
       JoinWarTerm,
       'join-war',
-      (term) => mayDeclareWar(term.from(), term.against(), game),
+      // For as long as there's a war to join, and somebody to fight.
+      (term) =>
+        atWarWith(term.to(), game).includes(term.against()) &&
+        mayDeclareWar(term.from(), term.against(), game),
       (term): void => {
         if (goToWar(term.from(), term.against(), game)) {
           remember(game, term.against(), term.to(), 'HiredWarAlly', 1);
@@ -101,10 +112,10 @@ export const getRules = (
     ...kind(
       StopTradingTerm,
       'stop-trading',
-      (term) => agreementsBetween(term.from(), term.against(), game).length > 0,
+      (term) => sharedBy(term).length > 0,
       (term): void => {
-        agreementsBetween(term.from(), term.against(), game).forEach(
-          (agreement) => breakOff(game, agreement, term.from())
+        sharedBy(term).forEach((agreement) =>
+          breakOff(game, agreement, term.from())
         );
         remember(game, term.against(), term.from(), 'StoppedTrading', 1);
         remember(game, term.against(), term.to(), 'HiredTradeEmbargo', 1);

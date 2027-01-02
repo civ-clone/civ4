@@ -13,6 +13,7 @@ import {
 } from '../../diplomacy/lib/wars';
 import { remember, remembered, setRemembered } from '@civ-clone/base-attitude';
 import Approaching from '../Rules/Approaching';
+import GoldTerm from '@civ-clone/base-deal-term-gold/GoldTerm';
 import { Game } from '@civ-clone/core-game';
 import Player from '@civ-clone/core-player/Player';
 import { areEnemies } from '../../diplomacy/lib/enemies';
@@ -138,9 +139,17 @@ export const takeAnswers = (leader: Player, game: Game): void =>
       const person = offer.to(),
         why = offer.why(),
         [accepted, refused] = REMEMBERED[why] ?? [],
-        // No answer is one too. That it couldn't be done any more is nobody's doing.
+        // No answer is one too. That it couldn't be done any more is nobody's doing, but for gold they no longer have.
         isRefused =
-          offer.outcome() === 'declined' || offer.lapse() === 'unanswered';
+          offer.outcome() === 'declined' ||
+          offer.lapse() === 'unanswered' ||
+          (offer.lapse() === 'invalid' &&
+            why === 'DemandTribute' &&
+            offer
+              .deal()
+              .terms()
+              .some((term) => term instanceof GoldTerm) &&
+            !areEnemies(leader, person, game));
 
       if (offer.outcome() === 'accepted') {
         if (accepted !== undefined) {
