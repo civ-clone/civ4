@@ -1,3 +1,5 @@
+import { tileOwners } from '@civ-clone/core-territory/TileOwner';
+import { playerCivics } from '../civics/PlayerCivics';
 import { areEnemies } from '../diplomacy/lib/enemies';
 import Contact from '@civ-clone/base-diplomacy-interaction-contact/Contact';
 import MayOpenTalks from '@civ-clone/base-diplomacy/Rules/MayOpenTalks';
@@ -828,6 +830,22 @@ describe('what land is worth working', (): void => {
     const before = work.best(tile, player);
 
     learn(player, 'AnimalHusbandry');
-    expect(work.best(tile, player)).to.not.equal(before);
+
+    const learnt = work.best(tile, player);
+
+    expect(learnt).to.not.equal(before);
+    game
+      .extension(playerCivics)
+      .forPlayer(
+        player,
+        civicsOf(player, game).map(({ key }) => key)
+      )
+      .change(['CasteSystem'], 0, 0);
+
+    const changed = work.best(tile, player);
+
+    expect(changed).to.not.equal(learnt);
+    game.extension(tileOwners).release(tile);
+    expect(work.best(tile, player)).to.not.equal(changed);
   });
 });

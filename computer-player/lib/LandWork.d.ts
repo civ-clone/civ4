@@ -26,7 +26,7 @@ export declare class LandWork {
   /**
    * The improvement most worth having on `tile`, of those `player` could begin there, and how much better that is. Each of
    *  their Workers looks over all of their land, so it's worked out once a turn for each tile, and again as what's on
-   *  it, whose it is to work, or what they know changes.
+   *  it, whose it is, or their advances or civics change. Water that reaches it waits until the next turn.
    */
   best(tile: Tile, player: Player): [KnownImprovement, number] | null;
   private bestFor;

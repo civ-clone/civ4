@@ -13,6 +13,8 @@ var __classPrivateFieldGet = (this && this.__classPrivateFieldGet) || function (
 var _LandWork_best, _LandWork_game, _LandWork_land;
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.LandWork = exports.weightsOf = exports.WORTH_CHANGING = exports.UNWORKED = exports.RESOURCE = void 0;
+const civics_1 = require("../../civics/lib/civics");
+const TileOwner_1 = require("@civ-clone/core-territory/TileOwner");
 const Yields_1 = require("../../world/Yields");
 const improvementTable_1 = require("../../improvements/improvementTable");
 const workerJobs_1 = require("../../unit/workerJobs");
@@ -86,10 +88,10 @@ class LandWork {
     /**
      * The improvement most worth having on `tile`, of those `player` could begin there, and how much better that is. Each of
      *  their Workers looks over all of their land, so it's worked out once a turn for each tile, and again as what's on
-     *  it, whose it is to work, or what they know changes.
+     *  it, whose it is, or their advances or civics change. Water that reaches it waits until the next turn.
      */
     best(tile, player) {
-        var _a;
+        var _a, _b;
         const found = __classPrivateFieldGet(this, _LandWork_land, "f").cityFor(tile, player);
         if (found === null) {
             return null;
@@ -97,10 +99,12 @@ class LandWork {
         const [city, worked] = found, when = [
             __classPrivateFieldGet(this, _LandWork_game, "f").turn.value(),
             player.id(),
+            (_a = (0, TileOwner_1.holderOf)(tile)) === null || _a === void 0 ? void 0 : _a.id(),
+            ...(0, civics_1.civicsOf)(player, __classPrivateFieldGet(this, _LandWork_game, "f")).map(({ key }) => key),
             city.id(),
             worked,
             __classPrivateFieldGet(this, _LandWork_game, "f").playerResearch.getByPlayer(player).complete().length,
-            (_a = (0, canHave_1.growingOn)(__classPrivateFieldGet(this, _LandWork_game, "f"), tile)) === null || _a === void 0 ? void 0 : _a.key,
+            (_b = (0, canHave_1.growingOn)(__classPrivateFieldGet(this, _LandWork_game, "f"), tile)) === null || _b === void 0 ? void 0 : _b.key,
             ...__classPrivateFieldGet(this, _LandWork_game, "f").tileImprovements
                 .getByTile(tile)
                 .map((improvement) => improvement.id()),
