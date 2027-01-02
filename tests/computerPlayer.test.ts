@@ -630,7 +630,7 @@ describe('what computer players build and learn', (): void => {
   });
 
   it('should be worth more for what it lets them trade, once there’s somebody to trade it with', async (): Promise<void> => {
-    const { game, player, rival } = await play(),
+    const { game, learn, player, rival } = await play(),
       keys = ['Alphabet', 'Writing', 'Agriculture'],
       more = (change: () => void): boolean[] => {
         const before = keys.map((key) =>
@@ -665,6 +665,14 @@ describe('what computer players build and learn', (): void => {
         }
       })
     ).to.eql([true, true, false]);
+
+    // One of the two knowing is enough.
+    const alphabet = (): number =>
+        advanceWorth(advanceOf('Alphabet'), player, game),
+      unknown = alphabet();
+
+    learn(rival, 'Alphabet');
+    expect(alphabet()).to.be.lessThan(unknown);
   });
 
   it('should have each leader on the side the table puts them', (): void => {

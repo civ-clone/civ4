@@ -3,7 +3,7 @@ import { Game } from '@civ-clone/core-game';
 import Player from '@civ-clone/core-player/Player';
 import { builds } from '../../tables/builds';
 import { buildingTable } from '../../buildings/buildingTable';
-import { Tradable, hasDeals } from '../../diplomacy/lib/trading';
+import { Tradable, hasDeals, knowsTrading } from '../../diplomacy/lib/trading';
 import { areEnemies } from '../../diplomacy/lib/enemies';
 import { civilizations } from '@civ-clone/base-game-end/lib/civilizations';
 import { eras, knownAdvance } from '../../science/advanceTable';
@@ -79,15 +79,20 @@ export const advanceWorth = (
     religion = religionTable.find(
       ({ entry: { techPrereq } }) => techPrereq === entry.key
     ),
-    partners = Math.min(
-      MOST_PARTNERS,
-      civilizations(game.players.entries(), game.rules).filter(
-        (other) =>
-          other !== player &&
-          hasMet(player, other, game) &&
-          !areEnemies(player, other, game)
-      ).length
+    partners = civilizations(game.players.entries(), game.rules).filter(
+      (other) =>
+        other !== player &&
+        hasMet(player, other, game) &&
+        !areEnemies(player, other, game)
     ),
+    // One of the two knowing is enough, so it brings nobody who knows already, and nothing where the player does.
+    newPartners = (what: Tradable): number =>
+      knowsTrading(player, what, game)
+        ? 0
+        : Math.min(
+            MOST_PARTNERS,
+            partners.filter((other) => !knowsTrading(other, what, game)).length
+          ),
     trades = (Object.entries(TRADES) as [Tradable, number][])
       .filter(
         ([what]) =>
@@ -95,7 +100,7 @@ export const advanceWorth = (
           // Borders are opened in any game, but for the rest it takes somewhere to trade it.
           (what === 'openBordersTrading' || hasDeals(game))
       )
-      .reduce((total, [, worth]) => total + worth * partners, 0),
+      .reduce((total, [what, worth]) => total + worth * newPartners(what), 0),
     early = eras.indexOf(entry.era as (typeof eras)[number]) === 0 ? 2 : 1;
 
   return (

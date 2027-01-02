@@ -52,13 +52,17 @@ const advanceWorth = (AdvanceType, player, game) => {
     if (known === undefined) {
         return 0;
     }
-    const { cost, entry } = known, likes = (_e = (_d = (_c = (0, leaderTable_1.knownLeader)((_b = (_a = player.civilization()) === null || _a === void 0 ? void 0 : _a.leader()) !== null && _b !== void 0 ? _b : null)) === null || _c === void 0 ? void 0 : _c.entry) === null || _d === void 0 ? void 0 : _d.flavors) !== null && _e !== void 0 ? _e : {}, suits = Object.entries(entry.flavors).reduce((total, [flavor, amount]) => { var _a; return total + (amount * (1 + ((_a = likes[flavor]) !== null && _a !== void 0 ? _a : 0) / 5)) / 10; }, 0), religion = religionTable_1.religionTable.find(({ entry: { techPrereq } }) => techPrereq === entry.key), partners = Math.min(MOST_PARTNERS, (0, civilizations_1.civilizations)(game.players.entries(), game.rules).filter((other) => other !== player &&
+    const { cost, entry } = known, likes = (_e = (_d = (_c = (0, leaderTable_1.knownLeader)((_b = (_a = player.civilization()) === null || _a === void 0 ? void 0 : _a.leader()) !== null && _b !== void 0 ? _b : null)) === null || _c === void 0 ? void 0 : _c.entry) === null || _d === void 0 ? void 0 : _d.flavors) !== null && _e !== void 0 ? _e : {}, suits = Object.entries(entry.flavors).reduce((total, [flavor, amount]) => { var _a; return total + (amount * (1 + ((_a = likes[flavor]) !== null && _a !== void 0 ? _a : 0) / 5)) / 10; }, 0), religion = religionTable_1.religionTable.find(({ entry: { techPrereq } }) => techPrereq === entry.key), partners = (0, civilizations_1.civilizations)(game.players.entries(), game.rules).filter((other) => other !== player &&
         (0, hasMet_1.hasMet)(player, other, game) &&
-        !(0, enemies_1.areEnemies)(player, other, game)).length), trades = Object.entries(TRADES)
+        !(0, enemies_1.areEnemies)(player, other, game)), 
+    // One of the two knowing is enough, so it brings nobody who knows already, and nothing where the player does.
+    newPartners = (what) => (0, trading_1.knowsTrading)(player, what, game)
+        ? 0
+        : Math.min(MOST_PARTNERS, partners.filter((other) => !(0, trading_1.knowsTrading)(other, what, game)).length), trades = Object.entries(TRADES)
         .filter(([what]) => entry[what] === true &&
         // Borders are opened in any game, but for the rest it takes somewhere to trade it.
         (what === 'openBordersTrading' || (0, trading_1.hasDeals)(game)))
-        .reduce((total, [, worth]) => total + worth * partners, 0), early = advanceTable_1.eras.indexOf(entry.era) === 0 ? 2 : 1;
+        .reduce((total, [what, worth]) => total + worth * newPartners(what), 0), early = advanceTable_1.eras.indexOf(entry.era) === 0 ? 2 : 1;
     return (((USUAL +
         suits +
         trades +
